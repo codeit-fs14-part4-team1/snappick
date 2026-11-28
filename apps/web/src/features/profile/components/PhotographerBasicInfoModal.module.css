@@ -87,6 +87,48 @@
   padding: 0 14px;
 }
 
+/* 활동명 입력창과 중복 확인 버튼의 배치 기준을 설정함 */
+.nicknameInputWrapper {
+  position: relative;
+  width: 100%;
+}
+
+/* 활동명 입력값과 중복 확인 버튼이 겹치지 않도록 처리함 */
+.nicknameInputWrapper .input {
+  padding-right: 92px;
+}
+
+/* 활동명 입력창 오른쪽 내부에 중복 확인 버튼을 표시함 */
+.nicknameCheckButton {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.nicknameCheckButton:disabled {
+  border-color: transparent;
+  background: var(--color-bg-subtle);
+  color: var(--color-text-tertiary);
+  cursor: not-allowed;
+}
+
+.nicknameCheckButton:focus-visible {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: 2px;
+}
+
 /* 경력 입력창과 년 단위의 배치 기준을 설정함 */
 .careerInputWrapper {
   position: relative;

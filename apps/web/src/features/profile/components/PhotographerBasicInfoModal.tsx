@@ -10,6 +10,8 @@ import Modal from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/ToastProvider';
 
 import { CategoryLabel, RegionLabel } from '@/constants/enum-labels';
+import { useAuth } from '@/features/auth/context/AuthContext';
+import { checkNicknameAvailability } from '@/features/profile/api';
 import type {
   PhotographerProfile,
   UpdatePhotographerProfileInput,
@@ -19,6 +21,13 @@ import styles from './PhotographerBasicInfoModal.module.css';
 
 // 서버에서 허용하는 프로필 이미지 최대 크기를 5MB로 정의함
 const PROFILE_IMAGE_MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+// 활동명 중복 확인 상태 (checkedNickname: 마지막으로 확인한 활동명)
+type NicknameCheck =
+  | { status: 'idle' }
+  | { status: 'checking'; checkedNickname: string }
+  | { status: 'available' | 'taken'; checkedNickname: string }
+  | { status: 'error'; checkedNickname: string };
 
 // 기본 정보 수정 모달에서 사용할 Props 정의
 type PhotographerBasicInfoModalProps = {
@@ -42,8 +51,14 @@ export default function PhotographerBasicInfoModal({
 }: PhotographerBasicInfoModalProps) {
   // 입력 폼과 각 입력 요소의 고유 ID를 생성함
   const formId = useId();
+  const { fetchWithAuth } = useAuth();
   const [nickname, setNickname] = useState(photographer.nickname);
   const [nicknameTooShort, setNicknameTooShort] = useState(false);
+
+  // 활동명을 바꾸면 중복 확인을 마쳐야 적용할 수 있음
+  const [nicknameCheck, setNicknameCheck] = useState<NicknameCheck>({
+    status: 'idle',
+  });
 
   // 경력 미입력 상태와 0년을 구분하여 관리함
   const [careerInput, setCareerInput] = useState(
@@ -200,6 +215,7 @@ export default function PhotographerBasicInfoModal({
     formRef.current?.reset();
     setNickname(photographer.nickname);
     setNicknameTooShort(false);
+    setNicknameCheck({ status: 'idle' });
     setCareerInput(photographer.career?.toString() ?? '');
     setCareerError('');
     setIntroduction(photographer.introduction ?? '');
@@ -221,9 +237,77 @@ export default function PhotographerBasicInfoModal({
   };
 
   // 필수 항목의 유효성을 확인함
-  const nicknameLength = nickname.trim().length;
+  const trimmedNickname = nickname.trim();
+  const nicknameLength = trimmedNickname.length;
+  const isNicknameLengthValid = nicknameLength >= 2 && nicknameLength <= 20;
   const introductionLength = introduction.trim().length;
   const parsedCareer = Number(careerInput);
+
+  // 현재 활동명을 그대로 쓰면 중복 확인 없이 통과함
+  const isNicknameUnchanged = trimmedNickname === photographer.nickname.trim();
+
+  // 마지막으로 확인한 활동명과 지금 입력한 활동명이 같을 때만 확인 결과를 사용함
+  const isCheckForCurrentNickname =
+    nicknameCheck.status !== 'idle' &&
+    nicknameCheck.checkedNickname === trimmedNickname;
+
+  const isNicknameVerified =
+    isNicknameUnchanged ||
+    (isCheckForCurrentNickname && nicknameCheck.status === 'available');
+
+  const isCheckingNickname =
+    isCheckForCurrentNickname && nicknameCheck.status === 'checking';
+
+  // 지금 입력한 활동명이 이미 사용 중으로 확인됨
+  const isNicknameTaken =
+    isCheckForCurrentNickname && nicknameCheck.status === 'taken';
+
+  // 확인 결과는 버튼 문구로만 보여줌 (입력값이 바뀌면 다시 '중복 확인'으로 돌아감)
+  const nicknameCheckLabel = isCheckingNickname
+    ? '확인 중'
+    : isNicknameVerified
+      ? '확인 완료'
+      : isNicknameTaken
+        ? '사용 중'
+        : isCheckForCurrentNickname && nicknameCheck.status === 'error'
+          ? '다시 확인'
+          : '중복 확인';
+
+  // 입력한 활동명이 이미 사용 중인지 서버에 확인함
+  const handleCheckNickname = async () => {
+    if (
+      isSavingEdit ||
+      isCheckingNickname ||
+      !isNicknameLengthValid ||
+      isNicknameUnchanged
+    ) {
+      return;
+    }
+
+    const target = trimmedNickname;
+    setNicknameCheck({ status: 'checking', checkedNickname: target });
+
+    try {
+      const available = await checkNicknameAvailability(target, fetchWithAuth);
+
+      // 확인하는 동안 활동명을 다시 바꿨다면 이전 결과는 반영하지 않음
+      setNicknameCheck((current) =>
+        current.status === 'checking' && current.checkedNickname === target
+          ? {
+              status: available ? 'available' : 'taken',
+              checkedNickname: target,
+            }
+          : current,
+      );
+    } catch (error) {
+      console.error('활동명 중복 확인 실패:', error);
+      setNicknameCheck((current) =>
+        current.status === 'checking' && current.checkedNickname === target
+          ? { status: 'error', checkedNickname: target }
+          : current,
+      );
+    }
+  };
 
   const hasProfileImage = Boolean(
     selectedImage?.file || photographer.profileImageUrl?.trim(),
@@ -233,8 +317,8 @@ export default function PhotographerBasicInfoModal({
   const canApply =
     !isSavingEdit &&
     hasProfileImage &&
-    nicknameLength >= 2 &&
-    nicknameLength <= 20 &&
+    isNicknameLengthValid &&
+    isNicknameVerified &&
     careerInput.trim() !== '' &&
     Number.isInteger(parsedCareer) &&
     parsedCareer >= 0 &&
@@ -301,6 +385,12 @@ export default function PhotographerBasicInfoModal({
               '활동명은 앞뒤 공백을 제외하고 2~20자로 입력해 주세요.',
               'error',
             );
+            return;
+          }
+
+          // 활동명을 바꿨다면 중복 확인을 마쳐야 적용할 수 있음
+          if (!isNicknameVerified) {
+            showToast('활동명 중복 확인을 해 주세요.', 'error');
             return;
           }
 
@@ -433,37 +523,57 @@ export default function PhotographerBasicInfoModal({
               </p>
             </div>
 
-            <input
-              id={`${formId}-nickname`}
-              name="nickname"
-              type="text"
-              className={styles.input}
-              value={nickname}
-              onFocus={() => setNicknameTooShort(false)}
-              onBlur={(event) =>
-                setNicknameTooShort(
-                  event.currentTarget.value.trim().length === 1,
-                )
-              }
-              onChange={(event) => {
-                const input = event.currentTarget;
-                if (input.value.length > input.maxLength) {
-                  input.value = nickname;
-                  return;
+            {/* 활동명 입력창 오른쪽 안에 중복 확인 버튼을 둠 */}
+            <div className={styles.nicknameInputWrapper}>
+              <input
+                id={`${formId}-nickname`}
+                name="nickname"
+                type="text"
+                className={styles.input}
+                value={nickname}
+                onFocus={() => setNicknameTooShort(false)}
+                onBlur={(event) =>
+                  setNicknameTooShort(
+                    event.currentTarget.value.trim().length === 1,
+                  )
                 }
-                setNickname(input.value);
-              }}
-              minLength={2}
-              maxLength={20}
-              aria-invalid={nicknameTooShort || undefined}
-              aria-describedby={
-                nicknameTooShort
-                  ? `${formId}-nickname-count ${formId}-nickname-error`
-                  : `${formId}-nickname-count`
-              }
-              disabled={isSavingEdit}
-              required
-            />
+                onChange={(event) => {
+                  const input = event.currentTarget;
+                  if (input.value.length > input.maxLength) {
+                    input.value = nickname;
+                    return;
+                  }
+                  setNickname(input.value);
+                }}
+                minLength={2}
+                maxLength={20}
+                aria-invalid={nicknameTooShort || isNicknameTaken || undefined}
+                aria-describedby={
+                  nicknameTooShort
+                    ? `${formId}-nickname-count ${formId}-nickname-error`
+                    : `${formId}-nickname-count`
+                }
+                disabled={isSavingEdit}
+                required
+              />
+
+              <button
+                type="button"
+                className={styles.nicknameCheckButton}
+                onClick={() => void handleCheckNickname()}
+                disabled={
+                  isSavingEdit ||
+                  isCheckingNickname ||
+                  !isNicknameLengthValid ||
+                  isNicknameVerified ||
+                  isNicknameTaken
+                }
+                // 화면 낭독기에는 버튼 문구로 확인 결과를 알림
+                aria-live="polite"
+              >
+                {nicknameCheckLabel}
+              </button>
+            </div>
             <p
               id={`${formId}-nickname-error`}
               className={styles.fieldError}
