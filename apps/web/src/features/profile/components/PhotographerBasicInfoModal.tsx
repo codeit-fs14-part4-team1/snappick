@@ -362,7 +362,7 @@ export default function PhotographerBasicInfoModal({
             size="lg"
             disabled={!canApply}
           >
-            적용
+            저장하기
           </Button>
         </>
       }
@@ -449,7 +449,7 @@ export default function PhotographerBasicInfoModal({
 
           // 선택한 이미지와 기본 정보가 임시 상태에 반영되었음을 안내함
           showToast(
-            '기본 정보를 임시 적용했어요. 수정 완료를 눌러 저장해 주세요.',
+            '기본 정보를 임시 저장했어요. 수정 완료를 눌러 저장해 주세요.',
           );
 
           onClose();
