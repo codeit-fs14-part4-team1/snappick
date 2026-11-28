@@ -589,9 +589,15 @@ export default function PhotographerBasicInfoModal({
 
           {/* 경력 입력 */}
           <div className={styles.field}>
-            <label htmlFor={`${formId}-career`} className={styles.label}>
-              경력 <span className={styles.requiredMark}>*</span>
-            </label>
+            {/* 경력 라벨 옆에 1년 미만 입력 기준을 안내함 (활동명 글자 수와 같은 배치) */}
+            <div className={styles.labelWithCount}>
+              <label htmlFor={`${formId}-career`} className={styles.label}>
+                경력 <span className={styles.requiredMark}>*</span>
+              </label>
+              <p id={`${formId}-career-hint`} className={styles.careerHint}>
+                1년 미만은 0으로 입력해 주세요.
+              </p>
+            </div>
 
             {/* 경력 미입력 상태와 1년 미만인 경우를 구분함 */}
             <div className={styles.careerInputWrapper}>
@@ -645,11 +651,6 @@ export default function PhotographerBasicInfoModal({
               </span>
             </div>
 
-            {/* 경력이 1년 미만인 작가에게 입력 기준을 안내함 */}
-            <p id={`${formId}-career-hint`} className={styles.careerHint}>
-              <span className={styles.careerHintIcon}>※</span>
-              <span>경력 1년 미만은 0으로 입력해 주세요.</span>
-            </p>
             <p
               id={`${formId}-career-error`}
               className={styles.fieldError}

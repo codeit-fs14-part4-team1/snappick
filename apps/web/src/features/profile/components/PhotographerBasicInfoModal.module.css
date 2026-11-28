@@ -193,21 +193,6 @@
   line-height: 20px;
 }
 
-.careerHintIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: auto;
-  height: 20px;
-  padding: 0 3px;
-  border-radius: 4px;
-  color: var(--color-text-primary);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
 /* 상세 소개 입력 영역 */
 .textarea {
   height: 140px;
