@@ -196,7 +196,8 @@ export default function PhotographerBasicInfoModal({
     triggerRef: regionPickerTriggerRef,
   });
 
-  // 선택 창을 + 지역 추가 버튼 바로 위(8px 간격)에 버튼 왼쪽 끝을 맞춰 띄움
+  // 선택 창이 + 지역 추가 버튼을 덮도록, 버튼 아래쪽 끝과 왼쪽 끝에 맞춰 띄움
+  // (버튼 위에 띄울 때보다 버튼 높이만큼 위쪽 공간을 덜 씀)
   // 버튼 위치는 선택된 지역 칩 개수에 따라 달라지므로 열릴 때마다 계산하고,
   // 오른쪽으로 넘치면 영역 안으로 당겨 붙임
   useLayoutEffect(() => {
@@ -210,7 +211,8 @@ export default function PhotographerBasicInfoModal({
     const updatePosition = () => {
       const maxLeft = anchor.clientWidth - panel.offsetWidth;
       const left = Math.max(0, Math.min(trigger.offsetLeft, maxLeft));
-      const bottom = anchor.clientHeight - trigger.offsetTop + 8;
+      const bottom =
+        anchor.clientHeight - (trigger.offsetTop + trigger.offsetHeight);
 
       panel.style.left = `${left}px`;
       panel.style.bottom = `${bottom}px`;

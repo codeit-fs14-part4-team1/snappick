@@ -307,12 +307,12 @@
   cursor: pointer;
 }
 
-/* 활동 지역 선택 팝오버를 + 지역 추가 버튼 바로 위에 표시함 */
-/* (left·bottom 기본값은 영역 왼쪽 위, 열릴 때 버튼 위치에 맞춰 스크립트로 다시 계산함) */
+/* 활동 지역 선택 팝오버가 + 지역 추가 버튼을 덮도록 표시함 */
+/* (left·bottom 기본값은 영역 왼쪽 아래, 열릴 때 버튼 위치에 맞춰 스크립트로 다시 계산함) */
 .regionPicker {
   position: absolute;
   z-index: 10;
-  bottom: calc(100% + 8px);
+  bottom: 0;
   left: 0;
   box-sizing: border-box;
   width: 272px;
