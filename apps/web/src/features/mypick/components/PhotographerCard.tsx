@@ -16,8 +16,17 @@ export default function PhotographerCard({
 }: {
   photographer: SavedPhotographer;
 }) {
-  const { photographerId, nickname, profileImageUrl, coverImageUrl } =
-    photographer;
+  const {
+    photographerId,
+    nickname,
+    profileImageUrl,
+    coverImageUrl,
+    ratingAvg,
+    reviewCount,
+  } = photographer;
+
+  // 사진 상세의 작가 표기와 같은 형식 (리뷰가 없으면 별점은 —)
+  const ratingText = ratingAvg === null ? '—' : ratingAvg.toFixed(1);
   const { showToast } = useToast();
   const saveMutation = useTogglePhotographerSave();
 
@@ -73,6 +82,20 @@ export default function PhotographerCard({
               ))}
             </ul>
           )}
+          {/* 카테고리 칩 아래에 평균 별점과 리뷰 수를 표시함 */}
+          <p
+            className={styles.rating}
+            aria-label={
+              ratingAvg === null
+                ? `리뷰 ${reviewCount}개`
+                : `평균 별점 ${ratingText}점, 리뷰 ${reviewCount}개`
+            }
+          >
+            <span className={styles.star} aria-hidden="true">
+              ★
+            </span>{' '}
+            {ratingText} (리뷰 {reviewCount.toLocaleString('ko-KR')})
+          </p>
         </div>
       </Link>
       <button
