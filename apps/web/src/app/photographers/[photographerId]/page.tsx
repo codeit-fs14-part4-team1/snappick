@@ -41,7 +41,9 @@ import PhotographerReviews, {
   type PhotographerReview,
 } from '@/features/profile/components/PhotographerReviews';
 
-import PhotographerPreparing from '@/features/profile/components/PhotographerPreparing';
+import StateMessage from '@/components/ui/StateMessage';
+import { saveReturnPath } from '@/features/auth/returnPath';
+import stateStyles from '@/features/profile/components/ProfileStateMessage.module.css';
 import PhotoUploadModal from '@/features/photos-upload/components/PhotoUploadModal';
 import PhotoManageModal from '@/features/photos-upload/components/PhotoManageModal';
 import styles from './PhotographerProfileEdit.module.css';
@@ -200,6 +202,8 @@ export default function PhotographerProfilePage() {
     data: photographer,
     isPending,
     isError,
+    error: profileError,
+    isRefetching: isRefetchingPhotographer,
     refetch: refetchPhotographer,
   } = usePhotographerProfile(photographerId);
 
@@ -583,16 +587,83 @@ export default function PhotographerProfilePage() {
   if (isPending) {
     return (
       <PageContainer width="default">
-        <p role="status">작가 프로필을 불러오는 중이에요.</p>
+        <StateMessage
+          className={stateStyles.page}
+          role="status"
+          title="작가 프로필을 불러오는 중이에요."
+        />
       </PageContainer>
     );
   }
 
-  // 프로필 조회 실패 시 오류 표시
+  // 프로필 조회 실패 시 원인에 따라 안내를 나눠 표시함
   if (isError || !photographer) {
+    const status =
+      profileError instanceof ApiError ? profileError.status : undefined;
+
+    // /photographers/me를 비로그인 상태로 열었을 때 (401)
+    if (status === 401) {
+      return (
+        <PageContainer width="default">
+          <StateMessage
+            className={stateStyles.page}
+            title="로그인이 필요해요"
+            description="로그인 후 이용할 수 있어요."
+            button={{
+              label: '로그인',
+              onClick: () => {
+                saveReturnPath();
+                router.push('/login');
+              },
+            }}
+          />
+        </PageContainer>
+      );
+    }
+
+    // /photographers/me를 일반 회원 계정으로 열었을 때 (403 ACCOUNT_TYPE_NOT_ALLOWED)
+    if (status === 403) {
+      return (
+        <PageContainer width="default">
+          <StateMessage
+            className={stateStyles.page}
+            role="alert"
+            title="작가 계정만 이용할 수 있어요"
+            description="프로필 관리는 작가 계정으로 로그인했을 때 이용할 수 있어요."
+            link={{ label: '메인으로', href: '/' }}
+          />
+        </PageContainer>
+      );
+    }
+
+    // 없는 작가 주소로 들어왔을 때 (404)
+    if (status === 404) {
+      return (
+        <PageContainer width="default">
+          <StateMessage
+            className={stateStyles.page}
+            role="alert"
+            title="작가를 찾을 수 없어요"
+            description="주소가 바뀌었거나 더 이상 활동하지 않는 작가예요."
+            link={{ label: '메인으로', href: '/' }}
+          />
+        </PageContainer>
+      );
+    }
+
     return (
       <PageContainer width="default">
-        <p role="alert">작가 프로필을 불러오지 못했어요.</p>
+        <StateMessage
+          className={stateStyles.page}
+          role="alert"
+          title="작가 프로필을 불러오지 못했어요"
+          description="잠시 후 다시 시도해 주세요."
+          button={{
+            label: '다시 시도',
+            onClick: () => void refetchPhotographer(),
+            disabled: isRefetchingPhotographer,
+          }}
+        />
       </PageContainer>
     );
   }
@@ -601,7 +672,14 @@ export default function PhotographerProfilePage() {
   if (!photographer.isReady && !photographer.isSelf) {
     return (
       <PageContainer width="default">
-        <PhotographerPreparing onExplore={() => router.push('/')} />
+        <StateMessage
+          className={stateStyles.page}
+          title="준비 중인 작가예요"
+          description={
+            '작가님이 프로필을 준비하고 있어요.\n다른 작가의 사진을 둘러보세요.'
+          }
+          link={{ label: '탐색으로 가기', href: '/' }}
+        />
       </PageContainer>
     );
   }
@@ -740,6 +818,8 @@ export default function PhotographerProfilePage() {
           data={reviewSummaryQuery.data}
           isPending={reviewSummaryQuery.isPending}
           isError={reviewSummaryQuery.isError}
+          onRetry={() => void reviewSummaryQuery.refetch()}
+          isRetrying={reviewSummaryQuery.isRefetching}
         />
       )}
 
@@ -762,24 +842,25 @@ export default function PhotographerProfilePage() {
         />
       )}
 
-      {/* 실제 포트폴리오 사진 목록 표시 */}
-      {photosQuery.isPending ? (
-        <p role="status">포트폴리오를 불러오는 중이에요.</p>
-      ) : photosQuery.isError && portfolioPhotos.length === 0 ? (
-        <p role="alert">포트폴리오를 불러오지 못했어요.</p>
-      ) : (
-        <PhotographerPortfolio
-          photos={portfolioPhotos}
-          totalCount={portfolioTotalCount}
-          hasNextPage={photosQuery.hasNextPage}
-          isFetchingNextPage={photosQuery.isFetchingNextPage}
-          onLoadMore={() => void photosQuery.fetchNextPage()}
-          isSelf={photographer.isSelf}
-          isEditing={isEditingProfile && photographer.isSelf}
-          onManagePhotos={() => setIsManageModalOpen(true)}
-          onUploadPhotos={() => setIsUploadModalOpen(true)}
-        />
-      )}
+      {/* 실제 포트폴리오 사진 목록 표시 (로딩·실패 안내는 섹션 제목 아래에 표시) */}
+      <PhotographerPortfolio
+        photos={portfolioPhotos}
+        totalCount={portfolioTotalCount}
+        hasNextPage={photosQuery.hasNextPage}
+        isFetchingNextPage={photosQuery.isFetchingNextPage}
+        onLoadMore={() => void photosQuery.fetchNextPage()}
+        isSelf={photographer.isSelf}
+        isEditing={isEditingProfile && photographer.isSelf}
+        onManagePhotos={() => setIsManageModalOpen(true)}
+        onUploadPhotos={() => setIsUploadModalOpen(true)}
+        loadStatus={{
+          isPending: photosQuery.isPending,
+          // 이미 받은 사진이 있으면 다음 페이지 실패만으로 목록을 가리지 않음
+          isError: photosQuery.isError && portfolioPhotos.length === 0,
+          onRetry: () => void photosQuery.refetch(),
+          isRetrying: photosQuery.isRefetching,
+        }}
+      />
 
       {/* 작가 본인일 때만 포트폴리오 사진 올리기 · 관리 모달을 둠 (열림은 open으로) */}
       {photographer.isSelf && (
@@ -796,58 +877,56 @@ export default function PhotographerProfilePage() {
         </>
       )}
 
-      {/* 실제 촬영 상품 목록 표시 */}
-      {productsQuery.isPending ? (
-        <p role="status">촬영 상품을 불러오는 중이에요.</p>
-      ) : productsQuery.isError ? (
-        <p role="alert">촬영 상품을 불러오지 못했어요.</p>
-      ) : (
-        <PhotographerProducts
-          products={products}
-          isSelf={photographer.isSelf}
-          isReady={photographer.isReady}
-          isEditing={isEditingProfile && photographer.isSelf}
-          isSavingEdit={isSavingEdit}
-          isBasicInfoComplete={isBasicInfoComplete}
-          onApplyProduct={handleApplyProduct}
-          onDeleteProduct={handleDeleteProduct}
-        />
-      )}
+      {/* 실제 촬영 상품 목록 표시 (로딩·실패 안내는 섹션 제목 아래에 표시) */}
+      <PhotographerProducts
+        products={products}
+        isSelf={photographer.isSelf}
+        isReady={photographer.isReady}
+        isEditing={isEditingProfile && photographer.isSelf}
+        isSavingEdit={isSavingEdit}
+        isBasicInfoComplete={isBasicInfoComplete}
+        onApplyProduct={handleApplyProduct}
+        onDeleteProduct={handleDeleteProduct}
+        loadStatus={{
+          isPending: productsQuery.isPending,
+          isError: productsQuery.isError,
+          onRetry: () => void productsQuery.refetch(),
+          isRetrying: productsQuery.isRefetching,
+        }}
+      />
 
-      {/* 실제 리뷰 및 작가 답글 목록 표시 */}
-      {reviewsQuery.isPending ? (
-        <p role="status">리뷰를 불러오는 중이에요.</p>
-      ) : reviewsQuery.isError ? (
-        <p role="alert">리뷰를 불러오지 못했어요.</p>
-      ) : (
-        <PhotographerReviews
-          reviews={reviews}
-          reviewCount={reviewCount}
-          ratingAvg={photographer.ratingAvg}
-          pagination={{
-            currentPage: reviewPage,
-            totalPages: reviewsQuery.data?.totalPages ?? 0,
-            onPageChange: setReviewPage,
-          }}
-          isSelf={photographer.isSelf}
-          isReady={photographer.isReady}
-          onCreateReply={(reviewId, comment) =>
-            createReplyMutation.mutateAsync({
-              reviewId,
-              comment,
-            })
-          }
-          onUpdateReply={(reviewId, comment) =>
-            updateReplyMutation.mutateAsync({
-              reviewId,
-              comment,
-            })
-          }
-          onDeleteReply={(reviewId) =>
-            deleteReplyMutation.mutateAsync(reviewId)
-          }
-        />
-      )}
+      {/* 실제 리뷰 및 작가 답글 목록 표시 (로딩·실패 안내는 섹션 제목 아래에 표시) */}
+      <PhotographerReviews
+        loadStatus={{
+          isPending: reviewsQuery.isPending,
+          isError: reviewsQuery.isError,
+          onRetry: () => void reviewsQuery.refetch(),
+          isRetrying: reviewsQuery.isRefetching,
+        }}
+        reviews={reviews}
+        reviewCount={reviewCount}
+        ratingAvg={photographer.ratingAvg}
+        pagination={{
+          currentPage: reviewPage,
+          totalPages: reviewsQuery.data?.totalPages ?? 0,
+          onPageChange: setReviewPage,
+        }}
+        isSelf={photographer.isSelf}
+        isReady={photographer.isReady}
+        onCreateReply={(reviewId, comment) =>
+          createReplyMutation.mutateAsync({
+            reviewId,
+            comment,
+          })
+        }
+        onUpdateReply={(reviewId, comment) =>
+          updateReplyMutation.mutateAsync({
+            reviewId,
+            comment,
+          })
+        }
+        onDeleteReply={(reviewId) => deleteReplyMutation.mutateAsync(reviewId)}
+      />
     </PageContainer>
   );
 }

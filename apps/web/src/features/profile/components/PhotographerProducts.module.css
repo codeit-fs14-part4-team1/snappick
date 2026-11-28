@@ -103,45 +103,6 @@
   line-height: 20px;
 }
 
-/* 등록된 상품이 없는 경우 안내 */
-.emptyState {
-  padding: 48px 0;
-  color: var(--color-text-secondary, #777);
-  text-align: center;
-}
-
-/* 작가 본인 미설정 상태의 촬영 상품 빈 카드 */
-.emptyStateOwn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 146px;
-  padding: 20px 16px;
-  border-radius: 12px;
-  background-color: var(--color-bg-subtle);
-  text-align: center;
-}
-
-/* 촬영 상품 미등록 안내 제목 */
-.emptyStateOwnTitle {
-  margin: 0;
-  color: var(--color-text-primary);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 22px;
-}
-
-/* 촬영 상품 등록 안내 문구 */
-.emptyStateOwnDescription {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: 14px;
-  line-height: 22px;
-}
-
 /* 촬영 상품 제목과 등록 버튼 배치 */
 .heading {
   display: flex;
