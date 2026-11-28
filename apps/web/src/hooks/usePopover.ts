@@ -52,6 +52,8 @@ export function usePopover({
     //esc
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;
+      // 모달 안의 팝오버라면 ESC가 모달까지 닫지 않도록 기본 동작을 막음
+      event.preventDefault();
       onCloseRef.current();
       triggerRef.current?.focus();
     }
@@ -59,6 +61,9 @@ export function usePopover({
     function handleFocusOut(event: FocusEvent) {
       const next = event.relatedTarget;
       if (!(next instanceof Node)) return;
+      // 팝오버 안의 빈 곳을 눌러 포커스가 바깥 조상(모달 스크롤 영역 등)으로 옮겨간 경우는 닫지 않음
+      // (진짜 바깥 클릭은 pointerdown에서 닫음)
+      if (container && next.contains(container)) return;
       if (!container?.contains(next)) onCloseRef.current();
     }
 

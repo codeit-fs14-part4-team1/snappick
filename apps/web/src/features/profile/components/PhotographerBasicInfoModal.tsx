@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Category, Region } from '@snappick/shared';
 
@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { CategoryLabel, RegionLabel } from '@/constants/enum-labels';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { checkNicknameAvailability } from '@/features/profile/api';
+import { usePopover } from '@/hooks/usePopover';
 import type {
   PhotographerProfile,
   UpdatePhotographerProfileInput,
@@ -181,6 +182,46 @@ export default function PhotographerBasicInfoModal({
     });
   };
 
+  // 활동 지역 선택 창도 피드 지역 필터처럼 바깥 클릭·ESC·Tab 이탈 시 닫음
+  // (닫으면 고르던 지역은 반영하지 않고, 다시 열 때 현재 선택값으로 초기화됨)
+  const regionPickerContainerRef = useRef<HTMLDivElement>(null);
+  const regionPickerPanelRef = useRef<HTMLDivElement>(null);
+  const regionPickerTriggerRef = useRef<HTMLButtonElement>(null);
+
+  const { closeAndRestoreFocus: closeRegionPicker } = usePopover({
+    isOpen: isRegionPickerOpen,
+    onClose: () => setIsRegionPickerOpen(false),
+    containerRef: regionPickerContainerRef,
+    panelRef: regionPickerPanelRef,
+    triggerRef: regionPickerTriggerRef,
+  });
+
+  // 선택 창을 + 지역 추가 버튼 바로 위(8px 간격)에 버튼 왼쪽 끝을 맞춰 띄움
+  // 버튼 위치는 선택된 지역 칩 개수에 따라 달라지므로 열릴 때마다 계산하고,
+  // 오른쪽으로 넘치면 영역 안으로 당겨 붙임
+  useLayoutEffect(() => {
+    if (!isRegionPickerOpen) return;
+
+    const anchor = regionPickerContainerRef.current;
+    const trigger = regionPickerTriggerRef.current;
+    const panel = regionPickerPanelRef.current;
+    if (!anchor || !trigger || !panel) return;
+
+    const updatePosition = () => {
+      const maxLeft = anchor.clientWidth - panel.offsetWidth;
+      const left = Math.max(0, Math.min(trigger.offsetLeft, maxLeft));
+      const bottom = anchor.clientHeight - trigger.offsetTop + 8;
+
+      panel.style.left = `${left}px`;
+      panel.style.bottom = `${bottom}px`;
+    };
+
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+
+    return () => window.removeEventListener('resize', updatePosition);
+  }, [isRegionPickerOpen, selectedRegions]);
+
   // 팝오버를 열 때 현재 선택된 지역을 임시 상태에 복사함
   const handleOpenRegionPicker = () => {
     if (isRegionPickerOpen) {
@@ -209,7 +250,7 @@ export default function PhotographerBasicInfoModal({
   // 팝오버에서 선택한 활동 지역을 폼에 반영함
   const handleApplyRegions = () => {
     setSelectedRegions([...draftRegions]);
-    setIsRegionPickerOpen(false);
+    closeRegionPicker();
   };
 
   // 모달을 닫을 때 저장하지 않은 입력값과 선택 상태를 초기화함
@@ -704,7 +745,10 @@ export default function PhotographerBasicInfoModal({
             활동 지역 <span className={styles.requiredMark}>*</span>
           </span>
 
-          <div className={styles.regionPickerAnchor}>
+          <div
+            className={styles.regionPickerAnchor}
+            ref={regionPickerContainerRef}
+          >
             {/* 적용된 활동 지역과 지역 추가 버튼을 표시함 */}
             <div className={styles.regionChips}>
               {selectedRegions.map((region) => (
@@ -715,6 +759,7 @@ export default function PhotographerBasicInfoModal({
 
               <button
                 type="button"
+                ref={regionPickerTriggerRef}
                 className={styles.addRegionButton}
                 aria-expanded={isRegionPickerOpen}
                 aria-controls={`${formId}-region-picker`}
@@ -729,6 +774,7 @@ export default function PhotographerBasicInfoModal({
             {isRegionPickerOpen && (
               <div
                 id={`${formId}-region-picker`}
+                ref={regionPickerPanelRef}
                 className={styles.regionPicker}
                 role="group"
                 aria-labelledby={`${formId}-region-picker-title`}
@@ -743,11 +789,7 @@ export default function PhotographerBasicInfoModal({
                 {/* 전체 활동 지역을 체크박스로 표시함 */}
                 <div className={styles.regionOptions}>
                   {Object.values(Region).map((region) => (
-                    <label
-                      key={region}
-                      className={styles.regionOption}
-                      data-selected={draftRegions.includes(region)}
-                    >
+                    <label key={region} className={styles.regionOption}>
                       <input
                         type="checkbox"
                         className={styles.regionCheckbox}

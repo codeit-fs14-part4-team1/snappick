@@ -307,15 +307,16 @@
   cursor: pointer;
 }
 
-/* 활동 지역 선택 팝오버를 기존 입력 영역 위에 표시함 */
+/* 활동 지역 선택 팝오버를 + 지역 추가 버튼 바로 위에 표시함 */
+/* (left·bottom 기본값은 영역 왼쪽 위, 열릴 때 버튼 위치에 맞춰 스크립트로 다시 계산함) */
 .regionPicker {
   position: absolute;
   z-index: 10;
-  bottom: -24px;
-  left: 176px;
+  bottom: calc(100% + 8px);
+  left: 0;
   box-sizing: border-box;
   width: 272px;
-  max-width: calc(100% - 176px);
+  max-width: 100%;
   padding: 12px;
   border: 1px solid var(--color-border);
   border-radius: 14px;
@@ -334,12 +335,13 @@
 }
 
 /* 활동 지역 17개를 세로 순서의 2열로 배치함 */
+/* 피드 지역 필터(RegionFilter)와 같은 디자인을 사용함 */
 .regionOptions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(9, 34px);
+  grid-template-rows: repeat(9, auto);
   grid-auto-flow: column;
-  gap: 4px 6px;
+  gap: 2px 8px;
 }
 
 /* 각 활동 지역의 체크박스와 이름을 배치함 */
@@ -347,58 +349,35 @@
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 8px;
-  padding: 0 8px;
+  gap: 10px;
+  padding: 9px 10px;
   border-radius: 8px;
-  background: transparent;
   color: var(--color-text-primary);
-  font-size: 13px;
+  font-size: 15px;
   cursor: pointer;
   user-select: none;
 }
 
-/* 선택된 활동 지역을 연두색 배경으로 강조함 */
-.regionOption[data-selected='true'] {
-  background: var(--color-accent);
-  color: var(--color-accent-strong);
-}
-
-/* 선택하지 않은 지역에 마우스를 올렸을 때 강조함 */
-.regionOption:not([data-selected='true']):hover {
+/* 마우스를 올린 지역을 강조함 */
+.regionOption:hover {
   background: var(--color-bg-subtle);
 }
 
-/* 활동 지역 선택 체크박스의 기본 스타일을 설정함 */
+/* 선택된 활동 지역을 연한 연두색 배경과 굵은 글씨로 강조함 */
+.regionOption:has(.regionCheckbox:checked) {
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-strong);
+  font-weight: 600;
+}
+
+/* 브라우저 기본 체크박스에 서비스 강조색을 적용함 */
 .regionCheckbox {
-  appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
   margin: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 5px;
-  background: var(--color-bg-base);
+  accent-color: var(--color-accent);
   cursor: pointer;
-}
-
-/* 선택된 체크박스를 연두색으로 표시함 */
-.regionCheckbox:checked {
-  position: relative;
-  border-color: var(--color-accent-soft);
-  background: var(--color-accent-soft);
-}
-
-/* 선택된 체크박스 내부에 체크 표시를 추가함 */
-.regionCheckbox:checked::after {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 7px;
-  height: 4px;
-  border-bottom: 2px solid var(--color-bg-base);
-  border-left: 2px solid var(--color-bg-base);
-  content: '';
-  transform: rotate(-45deg);
 }
 
 /* 팝오버 하단에 초기화와 적용 버튼을 배치함 */
@@ -467,13 +446,8 @@
     line-height: 12px;
   }
 
-  /* 지역 선택 팝오버가 화면 가로로 넘치지 않도록 처리함 */
+  /* 지역 선택 팝오버가 화면 세로로 넘치지 않도록 처리함 (위치는 PC와 같이 버튼 위) */
   .regionPicker {
-    right: auto;
-    bottom: calc(100% + 8px);
-    left: 0;
-    width: min(272px, 100%);
-    max-width: 100%;
     max-height: min(440px, calc(100dvh - 120px));
     overflow-y: auto;
   }
