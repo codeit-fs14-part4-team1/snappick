@@ -67,6 +67,22 @@ export default function PhotoUploadModal({
   const queryClient = useQueryClient();
 
   const [step, setStep] = useState<UploadModalStep>(1);
+
+  // 단계가 바뀌면 이전 단계의 스크롤 위치가 남지 않도록 모달 스크롤을 맨 위로 올림
+  // (태블릿·모바일은 1단계가 길어 2단계로 넘어가면 중간에 머무름)
+  // 모달의 스크롤 영역은 공통 Modal 안에 있어, 단계 표시(stepper)에서 스크롤되는 조상을 찾아 초기화함
+  const stepperRef = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    let element = stepperRef.current?.parentElement ?? null;
+    while (element) {
+      const { overflowY } = getComputedStyle(element);
+      if (overflowY === 'auto' || overflowY === 'scroll') {
+        element.scrollTop = 0;
+      }
+      if (element.tagName === 'DIALOG') break;
+      element = element.parentElement;
+    }
+  }, [step]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [policyAgreed, setPolicyAgreed] = useState(false);
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
@@ -390,7 +406,7 @@ export default function PhotoUploadModal({
         title="포트폴리오 사진 올리기"
         className={`${styles.surface} ${step === 1 ? styles.step1 : styles.step2}`}
       >
-        <ol className={styles.stepper}>
+        <ol ref={stepperRef} className={styles.stepper}>
           {STEPS.map((item) => {
             const state =
               item.step === step
