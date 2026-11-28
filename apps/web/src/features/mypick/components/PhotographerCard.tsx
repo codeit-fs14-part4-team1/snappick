@@ -25,7 +25,7 @@ export default function PhotographerCard({
     reviewCount,
   } = photographer;
 
-  // 사진 상세의 작가 표기와 같은 형식 (리뷰가 없으면 별점은 —)
+  // 시안 형식: ★ 4.8 · 리뷰 5 (리뷰가 없으면 별점은 —)
   const ratingText = ratingAvg === null ? '—' : ratingAvg.toFixed(1);
   const { showToast } = useToast();
   const saveMutation = useTogglePhotographerSave();
@@ -94,7 +94,7 @@ export default function PhotographerCard({
             <span className={styles.star} aria-hidden="true">
               ★
             </span>{' '}
-            {ratingText} (리뷰 {reviewCount.toLocaleString('ko-KR')})
+            {ratingText} · 리뷰 {reviewCount.toLocaleString('ko-KR')}
           </p>
         </div>
       </Link>
