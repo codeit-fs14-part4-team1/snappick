@@ -280,12 +280,16 @@ export default function PhotographerBasicInfoModal({
 
   // 입력한 활동명이 이미 사용 중인지 서버에 확인함
   const handleCheckNickname = async () => {
-    if (
-      isSavingEdit ||
-      isCheckingNickname ||
-      !isNicknameLengthValid ||
-      isNicknameUnchanged
-    ) {
+    if (isSavingEdit || isCheckingNickname || isNicknameUnchanged) {
+      return;
+    }
+
+    // 공백만 넣는 등 길이 조건을 벗어나면 서버에 묻기 전에 안내함
+    if (!isNicknameLengthValid) {
+      showToast(
+        '활동명은 앞뒤 공백을 제외하고 2~20자로 입력해 주세요.',
+        'error',
+      );
       return;
     }
 
@@ -384,6 +388,7 @@ export default function PhotographerBasicInfoModal({
           ).trim();
 
           // 활동명이 2~20자인지 확인함
+          // (버튼 비활성화를 개발자 도구로 우회해 제출한 경우를 막는 보조 검사)
           if (nickname.length < 2 || nickname.length > 20) {
             showToast(
               '활동명은 앞뒤 공백을 제외하고 2~20자로 입력해 주세요.',
@@ -565,10 +570,10 @@ export default function PhotographerBasicInfoModal({
                 type="button"
                 className={styles.nicknameCheckButton}
                 onClick={() => void handleCheckNickname()}
+                // 길이 조건을 벗어나도 눌러서 안내 토스트를 볼 수 있게 활성 상태로 둠
                 disabled={
                   isSavingEdit ||
                   isCheckingNickname ||
-                  !isNicknameLengthValid ||
                   isNicknameVerified ||
                   isNicknameTaken
                 }
