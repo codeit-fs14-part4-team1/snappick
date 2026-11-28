@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { useToast } from '@/components/ui/ToastProvider';
 
 import PageContainer from '@/components/layout/PageContainer';
@@ -41,8 +41,10 @@ import PhotographerReviews, {
   type PhotographerReview,
 } from '@/features/profile/components/PhotographerReviews';
 
+import AccessDenied from '@/components/ui/AccessDenied';
+import AuthCheckFailed from '@/components/ui/AuthCheckFailed';
+import LoginRequired from '@/components/ui/LoginRequired';
 import StateMessage from '@/components/ui/StateMessage';
-import { saveReturnPath } from '@/features/auth/returnPath';
 import stateStyles from '@/features/profile/components/ProfileStateMessage.module.css';
 import PhotoUploadModal from '@/features/photos-upload/components/PhotoUploadModal';
 import PhotoManageModal from '@/features/photos-upload/components/PhotoManageModal';
@@ -142,10 +144,8 @@ function sameProduct(a: PhotographerProduct, b: PhotographerProduct) {
 }
 
 export default function PhotographerProfilePage() {
-  const router = useRouter();
-
   // 현재 로그인한 사용자 정보와 인증 API 및 갱신 함수를 가져옴
-  const { user, fetchWithAuth, refreshUser } = useAuth();
+  const { user, authStatus, fetchWithAuth, refreshUser } = useAuth();
 
   // 프로필 수정 완료 및 필수 항목 누락 안내에 사용함
   const { showToast } = useToast();
@@ -601,54 +601,24 @@ export default function PhotographerProfilePage() {
     const status =
       profileError instanceof ApiError ? profileError.status : undefined;
 
-    // /photographers/me를 비로그인 상태로 열었을 때 (401)
     if (status === 401) {
-      return (
-        <PageContainer width="default">
-          <StateMessage
-            className={stateStyles.page}
-            title="로그인이 필요해요"
-            description="로그인 후 이용할 수 있어요."
-            button={{
-              label: '로그인',
-              onClick: () => {
-                saveReturnPath();
-                router.push('/login');
-              },
-            }}
-          />
-        </PageContainer>
-      );
+      // 서버·네트워크 문제로 로그인 확인 자체에 실패했다면 로그인을 요구하지 않고 다시 확인하게 함
+      if (authStatus === 'error') {
+        return <AuthCheckFailed />;
+      }
+
+      // 로그인이 필요한 경우 (비로그인으로 /photographers/me): 보호 경로와 같은 공통 안내
+      return <LoginRequired />;
     }
 
-    // /photographers/me를 일반 회원 계정으로 열었을 때 (403 ACCOUNT_TYPE_NOT_ALLOWED)
+    // 권한이 없는 경우 (일반 회원으로 /photographers/me): 결제 화면과 같은 공통 안내
     if (status === 403) {
-      return (
-        <PageContainer width="default">
-          <StateMessage
-            className={stateStyles.page}
-            role="alert"
-            title="작가 계정만 이용할 수 있어요"
-            description="프로필 관리는 작가 계정으로 로그인했을 때 이용할 수 있어요."
-            link={{ label: '메인으로', href: '/' }}
-          />
-        </PageContainer>
-      );
+      return <AccessDenied />;
     }
 
-    // 없는 작가 주소로 들어왔을 때 (404)
+    // 없는 작가 주소: 예약 상세와 같이 공통 404 페이지를 표시함
     if (status === 404) {
-      return (
-        <PageContainer width="default">
-          <StateMessage
-            className={stateStyles.page}
-            role="alert"
-            title="작가를 찾을 수 없어요"
-            description="주소가 바뀌었거나 더 이상 활동하지 않는 작가예요."
-            link={{ label: '메인으로', href: '/' }}
-          />
-        </PageContainer>
-      );
+      notFound();
     }
 
     return (
