@@ -22,6 +22,11 @@ import styles from './PhotographerBasicInfoModal.module.css';
 // 서버에서 허용하는 프로필 이미지 최대 크기를 5MB로 정의함
 const PROFILE_IMAGE_MAX_FILE_SIZE = 5 * 1024 * 1024;
 
+// 경력은 숫자만 허용함 (number 입력창이 받는 지수 e, 부호, 소수점 제외)
+const CAREER_PATTERN = /^\d+$/;
+const CAREER_BLOCKED_KEYS = ['e', 'E', '+', '-', '.'];
+const CAREER_INTEGER_MESSAGE = '경력은 0~80 사이의 정수로 입력해 주세요.';
+
 // 활동명 중복 확인 상태 (checkedNickname: 마지막으로 확인한 활동명)
 type NicknameCheck =
   | { status: 'idle' }
@@ -319,8 +324,7 @@ export default function PhotographerBasicInfoModal({
     hasProfileImage &&
     isNicknameLengthValid &&
     isNicknameVerified &&
-    careerInput.trim() !== '' &&
-    Number.isInteger(parsedCareer) &&
+    CAREER_PATTERN.test(careerInput.trim()) &&
     parsedCareer >= 0 &&
     parsedCareer <= 80 &&
     introductionLength > 0 &&
@@ -405,13 +409,13 @@ export default function PhotographerBasicInfoModal({
 
           const careerYears = Number(career);
 
-          // 경력이 0~80 사이의 정수인지 확인함
+          // 경력이 숫자로만 된 0~80 사이의 정수인지 확인함 (1e1 같은 지수 표기 차단)
           if (
-            !Number.isInteger(careerYears) ||
+            !CAREER_PATTERN.test(career) ||
             careerYears < 0 ||
             careerYears > 80
           ) {
-            showToast('경력은 0~80 사이의 정수로 입력해 주세요.', 'error');
+            showToast(CAREER_INTEGER_MESSAGE, 'error');
             return;
           }
 
@@ -601,11 +605,26 @@ export default function PhotographerBasicInfoModal({
                 min={0}
                 max={80}
                 step={1}
+                inputMode="numeric"
+                // 지수(e)·부호·소수점은 입력되지 않게 막음
+                onKeyDown={(event) => {
+                  if (CAREER_BLOCKED_KEYS.includes(event.key)) {
+                    event.preventDefault();
+                  }
+                }}
                 onFocus={() => setCareerError('')}
                 onBlur={(event) => {
-                  const { rangeOverflow, rangeUnderflow } =
-                    event.currentTarget.validity;
-                  if (rangeOverflow) {
+                  const input = event.currentTarget;
+                  const { rangeOverflow, rangeUnderflow, badInput } =
+                    input.validity;
+                  const value = input.value.trim();
+                  if (
+                    badInput ||
+                    (value !== '' && !CAREER_PATTERN.test(value))
+                  ) {
+                    // 붙여넣기 등으로 들어온 지수·소수 값을 안내함
+                    setCareerError(CAREER_INTEGER_MESSAGE);
+                  } else if (rangeOverflow) {
                     setCareerError('경력은 80년 이하로 입력해 주세요.');
                   } else if (rangeUnderflow) {
                     setCareerError('경력은 0년 이상으로 입력해 주세요.');
