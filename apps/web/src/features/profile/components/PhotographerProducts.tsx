@@ -148,7 +148,8 @@ export default function PhotographerProducts({
                   variant="outline"
                   size="sm"
                   onClick={handleCreateProduct}
-                  disabled={isSavingEdit}
+                  // 기본 정보를 모두 채우기 전에는 상품 추가를 비활성화함
+                  disabled={isSavingEdit || !isBasicInfoComplete}
                 >
                   + 상품 추가
                 </Button>
@@ -208,14 +209,16 @@ export default function PhotographerProducts({
               {/* 작가 본인 편집 모드에서 상품 수정 버튼을 표시함 */}
               {isSelf && isEditing && (
                 <div className={styles.productEditAction}>
-                  <button
-                    type="button"
-                    className={styles.editButton}
+                  {/* 수정 모드의 다른 버튼과 같은 공통 버튼 크기(sm)를 사용함 */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    fullWidth
                     onClick={() => handleEditProduct(product)}
-                    disabled={isSavingEdit}
+                    disabled={isSavingEdit || !isBasicInfoComplete}
                   >
                     상품 수정
-                  </button>
+                  </Button>
                 </div>
               )}
             </li>

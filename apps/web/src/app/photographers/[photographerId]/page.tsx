@@ -776,6 +776,7 @@ export default function PhotographerProfilePage() {
           onLoadMore={() => void photosQuery.fetchNextPage()}
           isSelf={photographer.isSelf}
           isEditing={isEditingProfile && photographer.isSelf}
+          isBasicInfoComplete={isBasicInfoComplete}
           onManagePhotos={() => setIsManageModalOpen(true)}
           onUploadPhotos={() => setIsUploadModalOpen(true)}
         />
@@ -814,8 +815,9 @@ export default function PhotographerProfilePage() {
         />
       )}
 
-      {/* 실제 리뷰 및 작가 답글 목록 표시 */}
-      {reviewsQuery.isPending ? (
+      {/* 실제 리뷰 및 작가 답글 목록 표시 (프로필 수정 중에는 숨김) */}
+      {isEditingProfile &&
+      photographer.isSelf ? null : reviewsQuery.isPending ? (
         <p role="status">리뷰를 불러오는 중이에요.</p>
       ) : reviewsQuery.isError ? (
         <p role="alert">리뷰를 불러오지 못했어요.</p>
