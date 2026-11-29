@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/context/AuthContext';
+import { keepPreviousPage } from '@/lib/keepPreviousPage';
 import { queryKeys } from '@/lib/queryKeys';
 import { getPhotographerReviews } from '../api';
 
@@ -11,12 +12,16 @@ export function usePhotographerReviews(
   page: number = 1,
 ) {
   const { authStatus, fetchWithAuth } = useAuth();
+  const queryKey = queryKeys.reviews.byPhotographer(photographerId ?? '', {
+    page,
+    pageSize: REVIEW_PAGE_SIZE,
+  });
 
   return useQuery({
-    queryKey: queryKeys.reviews.byPhotographer(photographerId ?? '', {
-      page,
-      pageSize: REVIEW_PAGE_SIZE,
-    }),
+    queryKey,
+
+    // 같은 작가의 리뷰 페이지를 넘기는 동안 이전 페이지를 유지함 (작가가 바뀌면 유지하지 않음)
+    placeholderData: keepPreviousPage(queryKey),
 
     // 선택한 페이지의 리뷰 3개를 조회함
     queryFn: () =>
