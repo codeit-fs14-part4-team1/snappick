@@ -1,6 +1,12 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import {
+  useId,
+  useState,
+  type ClipboardEvent,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react';
 
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
@@ -37,6 +43,43 @@ function formatPrice(value: string) {
   return digits ? Number(digits).toLocaleString('ko-KR') : '';
 }
 
+// 기본 가격은 1원 이상 1억 원 이하의 정수만 허용함 (빈 값은 required가 확인함)
+// 쉼표 표시 때문에 type="text"를 써서 min·max를 쓸 수 없어 브라우저 검증 문구를 직접 지정함
+function getPriceError(value: string) {
+  const amount = Number(value.replaceAll(',', ''));
+
+  return value === '' ||
+    (Number.isInteger(amount) && amount >= 1 && amount <= 100_000_000)
+    ? ''
+    : '기본 가격은 1~100,000,000원으로 입력해 주세요.';
+}
+
+// 숫자 입력칸은 지수 표기(1e1)와 부호(+, -)를 숫자로 인정하므로 해당 문자 입력을 막음 (소수점은 허용)
+const BLOCKED_NUMBER_CHARS = /[eE+-]/;
+
+function blockNumberKeys(event: KeyboardEvent<HTMLInputElement>) {
+  if (BLOCKED_NUMBER_CHARS.test(event.key) && event.key.length === 1) {
+    event.preventDefault();
+  }
+}
+
+function blockNumberPaste(event: ClipboardEvent<HTMLInputElement>) {
+  if (BLOCKED_NUMBER_CHARS.test(event.clipboardData.getData('text'))) {
+    event.preventDefault();
+  }
+}
+
+// 촬영 시간이 1분 단위가 아니면 안내 문구를 반환함 (빈 값·범위는 required·min·max가 확인함)
+function getDurationUnitError(value: string) {
+  const minutes = Number(value) * 60;
+
+  return value.trim() !== '' &&
+    Number.isFinite(minutes) &&
+    Math.abs(minutes - Math.round(minutes)) > 0.000001
+    ? '촬영 시간은 1분 단위로 입력해 주세요.'
+    : '';
+}
+
 export default function PhotographerProductModal({
   open,
   product,
@@ -58,12 +101,10 @@ export default function PhotographerProductModal({
   const [price, setPrice] = useState(
     product ? product.price.toLocaleString('ko-KR') : '',
   );
-  const [priceError, setPriceError] = useState('');
 
   const [durationHours, setDurationHours] = useState(
     product ? String(product.durationMinutes / 60) : '',
   );
-  const [durationError, setDurationError] = useState('');
 
   const [photoCount, setPhotoCount] = useState(
     product ? String(product.photoCount) : '',
@@ -83,26 +124,15 @@ export default function PhotographerProductModal({
   const minutesValue = hoursValue * 60;
   const durationMinutes = Math.round(minutesValue);
 
-  // 기본 가격은 1원 이상 1억 원 이하의 정수만 허용함
-  const priceValidation =
-    Number.isInteger(priceValue) && priceValue >= 1 && priceValue <= 100_000_000
-      ? ''
-      : '1~100,000,000원으로 입력해 주세요.';
+  const priceValidation = getPriceError(price);
 
   const durationValidation =
     !Number.isFinite(hoursValue) || hoursValue < 1 || hoursValue > 48
       ? '촬영 시간은 1~48시간 범위로 입력해 주세요.'
-      : Math.abs(minutesValue - durationMinutes) > 0.000001
-        ? '촬영 시간은 1분 단위로 입력해 주세요.'
-        : '';
+      : getDurationUnitError(durationHours);
 
-  // 필수 항목과 입력값이 유효한 경우에만 적용을 허용함
-  const canApply =
-    Boolean(name.trim() && price && durationHours && photoCount) &&
-    !priceValidation &&
-    !durationValidation &&
-    !priceError &&
-    !durationError;
+  // 필수 항목을 모두 입력한 경우에만 적용을 허용함 (값의 범위는 적용 시 브라우저가 확인함)
+  const canApply = Boolean(name.trim() && price && durationHours && photoCount);
 
   // 서버 저장 중에는 모달을 닫지 않도록 보호함
   const handleClose = () => {
@@ -128,10 +158,14 @@ export default function PhotographerProductModal({
       return;
     }
 
-    // 기본 가격을 확인함
-    if (priceValidation || durationValidation) {
-      setPriceError(priceValidation);
-      setDurationError(durationValidation);
+    // 기본 가격과 촬영 시간을 확인함 (브라우저 기본 검증을 거치지 못한 경우를 대비함)
+    if (priceValidation) {
+      showToast(priceValidation, 'error');
+      return;
+    }
+
+    if (durationValidation) {
+      showToast(durationValidation, 'error');
       return;
     }
 
@@ -294,32 +328,17 @@ export default function PhotographerProductModal({
                   pattern="[0-9,]+"
                   value={price}
                   onChange={(event) => {
-                    setPrice(formatPrice(event.target.value));
-                    setPriceError('');
-                  }}
-                  aria-invalid={Boolean(priceError) || undefined}
-                  onBlur={() => setPriceError(price ? priceValidation : '')}
-                  aria-describedby={
-                    priceError ? `${formId}-price-error` : undefined
-                  }
-                  onInvalid={(event) => {
-                    if (event.currentTarget.validity.valueMissing) {
-                      event.preventDefault();
-                      setPriceError('기본 가격을 입력해 주세요.');
-                    }
+                    const formatted = formatPrice(event.target.value);
+                    setPrice(formatted);
+                    event.currentTarget.setCustomValidity(
+                      getPriceError(formatted),
+                    );
                   }}
                   required
                 />
 
                 <span className={styles.inputUnit}>원</span>
               </div>
-              <p
-                id={`${formId}-price-error`}
-                className={styles.fieldError}
-                role="alert"
-              >
-                {priceError}
-              </p>
             </div>
 
             <div className={styles.field}>
@@ -332,31 +351,25 @@ export default function PhotographerProductModal({
                   id={`${formId}-hours`}
                   className={styles.input}
                   type="number"
+                  min={1}
+                  max={48}
                   step="any"
                   value={durationHours}
                   onChange={(event) => {
                     setDurationHours(event.target.value);
-                    setDurationError('');
+
+                    // 1분 단위는 step으로 표현할 수 없어 브라우저 검증 문구를 직접 지정함
+                    event.currentTarget.setCustomValidity(
+                      getDurationUnitError(event.target.value),
+                    );
                   }}
-                  aria-invalid={Boolean(durationError) || undefined}
-                  onBlur={() =>
-                    setDurationError(durationHours ? durationValidation : '')
-                  }
-                  aria-describedby={
-                    durationError ? `${formId}-hours-error` : undefined
-                  }
+                  onKeyDown={blockNumberKeys}
+                  onPaste={blockNumberPaste}
                   required
                 />
 
                 <span className={styles.inputUnit}>시간</span>
               </div>
-              <p
-                id={`${formId}-hours-error`}
-                className={styles.fieldError}
-                role="alert"
-              >
-                {durationError}
-              </p>
             </div>
           </div>
 
@@ -376,6 +389,8 @@ export default function PhotographerProductModal({
                 step={1}
                 value={photoCount}
                 onChange={(event) => setPhotoCount(event.target.value)}
+                onKeyDown={blockNumberKeys}
+                onPaste={blockNumberPaste}
                 required
               />
 

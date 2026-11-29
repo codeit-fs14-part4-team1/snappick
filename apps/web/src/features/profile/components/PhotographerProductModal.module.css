@@ -131,20 +131,6 @@
   line-height: 20px;
 }
 
-.field:has(> .fieldError) {
-  position: relative;
-}
-
-.fieldError {
-  position: absolute;
-  inset-block-start: calc(100% + 2px);
-  inset-inline: 0;
-  margin: 0;
-  color: var(--color-danger);
-  font-size: 13px;
-  line-height: 20px;
-}
-
 /* 원본 제공 선택 버튼 영역 */
 .choiceGroup {
   display: flex;
@@ -200,12 +186,6 @@
 
   .fieldRow {
     grid-template-columns: 1fr;
-  }
-
-  .fieldError {
-    inset-block-start: 100%;
-    font-size: 12px;
-    line-height: 12px;
   }
 
   .footerActions {
