@@ -4,9 +4,11 @@ import { useEffect, useState } from 'react';
 import { notFound, useParams } from 'next/navigation';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useBeforeUnloadWarning } from '@/hooks/useBeforeUnloadWarning';
+import { useLinkLeaveConfirm } from '@/hooks/useLinkLeaveConfirm';
 
 import PageContainer from '@/components/layout/PageContainer';
 import Button from '@/components/ui/Button';
+import Modal from '@/components/ui/Modal';
 import PhotographerBasicInfoModal from '@/features/profile/components/PhotographerBasicInfoModal';
 
 import { CategoryLabel, RegionLabel } from '@/constants/enum-labels';
@@ -233,9 +235,12 @@ export default function PhotographerProfilePage() {
     };
   }, [draftImagePreviewUrl]);
 
-  // 저장하지 않은 변경 사항이 있으면 새로고침·탭 닫기 전에 확인함
+  // 저장하지 않은 변경 사항이 있으면 새로고침·탭 닫기·사이트 안 링크 이동 전에 확인함
   // 저장 중에도 유지해 일부만 저장된 채로 떠나지 않도록 함
-  useBeforeUnloadWarning(editDraft !== null && hasDraftChanges(editDraft));
+  const hasUnsavedChanges = editDraft !== null && hasDraftChanges(editDraft);
+  useBeforeUnloadWarning(hasUnsavedChanges);
+  const { isLeaveConfirmOpen, confirmLeave, cancelLeave } =
+    useLinkLeaveConfirm(hasUnsavedChanges);
 
   // 기존 API 훅은 최종 수정 완료 시에만 사용함
   const updateProfileMutation = useUpdatePhotographerProfile();
@@ -844,6 +849,26 @@ export default function PhotographerProfilePage() {
           isRetrying={reviewSummaryQuery.isRefetching}
         />
       )}
+
+      {/* 저장하지 않은 변경 사항이 있을 때 사이트 안 링크로 이동하면 확인함 */}
+      <Modal
+        open={isLeaveConfirmOpen}
+        onClose={cancelLeave}
+        variant="confirm"
+        title="저장하지 않고 나갈까요?"
+        description="수정 완료를 누르지 않은 변경 사항은 사라져요."
+        className={styles.confirm}
+        footer={
+          <>
+            <Button variant="outline" onClick={cancelLeave}>
+              계속 수정
+            </Button>
+            <Button variant="danger" onClick={confirmLeave}>
+              나가기
+            </Button>
+          </>
+        }
+      />
 
       {/* 작가 본인이 모달을 열었을 때만 기본 정보 수정 모달을 렌더링함 */}
       {isBasicInfoModalOpen && isEditingProfile && photographer.isSelf && (
