@@ -897,37 +897,40 @@ export default function PhotographerProfilePage() {
       />
 
       {/* 실제 리뷰 및 작가 답글 목록 표시 (로딩·실패 안내는 섹션 제목 아래에 표시) */}
-       {!(isEditingProfile && photographer.isSelf) && ( <PhotographerReviews
-        loadStatus={{
-          isPending: reviewsQuery.isPending,
-          isError: reviewsQuery.isError,
-          onRetry: () => void reviewsQuery.refetch(),
-          isRetrying: reviewsQuery.isRefetching,
-        }}
-        reviews={reviews}
-        reviewCount={reviewCount}
-        ratingAvg={photographer.ratingAvg}
-        pagination={{
-          currentPage: reviewPage,
-          totalPages: reviewsQuery.data?.totalPages ?? 0,
-          onPageChange: setReviewPage,
-        }}
-        isSelf={photographer.isSelf}
-        isReady={photographer.isReady}
-        onCreateReply={(reviewId, comment) =>
-          createReplyMutation.mutateAsync({
-            reviewId,
-            comment,
-          })
-        }
-        onUpdateReply={(reviewId, comment) =>
-          updateReplyMutation.mutateAsync({
-            reviewId,
-            comment,
-          })
-        }
-        onDeleteReply={(reviewId) => deleteReplyMutation.mutateAsync(reviewId)}
-      />
+             {!(isEditingProfile && photographer.isSelf) && (
+        <PhotographerReviews
+          loadStatus={{
+            isPending: reviewsQuery.isPending,
+            isError: reviewsQuery.isError,
+            onRetry: () => void reviewsQuery.refetch(),
+            isRetrying: reviewsQuery.isRefetching,
+          }}
+          reviews={reviews}
+          reviewCount={reviewCount}
+          ratingAvg={photographer.ratingAvg}
+          pagination={{
+            currentPage: reviewPage,
+            totalPages: reviewsQuery.data?.totalPages ?? 0,
+            onPageChange: setReviewPage,
+          }}
+          isSelf={photographer.isSelf}
+          isReady={photographer.isReady}
+          onCreateReply={(reviewId, comment) =>
+            createReplyMutation.mutateAsync({
+              reviewId,
+              comment,
+            })
+          }
+          onUpdateReply={(reviewId, comment) =>
+            updateReplyMutation.mutateAsync({
+              reviewId,
+              comment,
+            })
+          }
+          onDeleteReply={(reviewId) =>
+            deleteReplyMutation.mutateAsync(reviewId)
+          }
+        />
       )}
     </PageContainer>
   );
