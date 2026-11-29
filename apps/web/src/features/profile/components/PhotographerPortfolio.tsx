@@ -27,6 +27,9 @@ type PhotographerPortfolioProps = {
   // 프로필 수정 모드 여부를 전달함
   isEditing?: boolean;
 
+  // 기본 정보를 모두 채우기 전에는 사진 관리·올리기 버튼을 비활성화함
+  isBasicInfoComplete?: boolean;
+
   // 사진 관리 모달을 열기 위한 콜백을 정의함
   onManagePhotos?: () => void;
 
@@ -67,6 +70,7 @@ export default function PhotographerPortfolio({
   onLoadMore,
   isSelf = false,
   isEditing = false,
+  isBasicInfoComplete = true,
   onManagePhotos,
   onUploadPhotos,
 }: PhotographerPortfolioProps) {
@@ -92,21 +96,24 @@ export default function PhotographerPortfolio({
         {/* 작가 본인이 프로필 수정 중일 때만 관리 버튼을 표시함 */}
         {isSelf && isEditing && (
           <div className={styles.headerActions}>
-            <button
-              type="button"
-              className={styles.actionButton}
+            {/* 상품 추가 버튼과 같은 공통 버튼 크기(sm)를 사용함 */}
+            <Button
+              variant="outline"
+              size="sm"
               onClick={onManagePhotos}
+              disabled={!isBasicInfoComplete}
             >
               사진 관리
-            </button>
+            </Button>
 
-            <button
-              type="button"
-              className={styles.actionButton}
+            <Button
+              variant="outline"
+              size="sm"
               onClick={onUploadPhotos}
+              disabled={!isBasicInfoComplete}
             >
               + 사진 올리기
-            </button>
+            </Button>
           </div>
         )}
       </div>
