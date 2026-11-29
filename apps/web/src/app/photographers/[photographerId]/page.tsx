@@ -139,6 +139,35 @@ function sameProduct(a: PhotographerProduct, b: PhotographerProduct) {
   );
 }
 
+// 수정 완료 중 실패한 단계 (토스트에 무엇을 저장하지 못했는지 보여줌, 조사까지 포함)
+type SaveStage = '기본 정보를' | '프로필 이미지를' | '촬영 상품을' | '프로필을';
+
+// 저장 실패 원인에 따라 사용자가 할 일을 알려주는 토스트 문구를 만듦
+// 브라우저가 만든 영어 문구(Failed to fetch)나 상태 코드(API 요청 실패: 500)를 그대로 노출하지 않음
+function toSaveErrorMessage(error: unknown, stage: SaveStage): string {
+  const failed = `${stage} 저장하지 못했어요.`;
+
+  // 요청 차단·네트워크 끊김: fetch가 TypeError로 실패함
+  if (error instanceof TypeError) {
+    return `${failed} 네트워크 연결을 확인하고 [수정 완료]를 다시 눌러 주세요.`;
+  }
+
+  // 서버 오류: 서버가 보낸 안내 문구가 있으면 함께 보여줌
+  if (error instanceof ApiError) {
+    const detail = error.serverMessage?.trim();
+    return detail
+      ? `${failed} ${detail}`
+      : `${failed} 잠시 후 [수정 완료]를 다시 눌러 주세요.`;
+  }
+
+  // 형식·크기 확인처럼 화면에서 직접 만든 안내 문구는 그대로 사용함
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+
+  return `${failed} 잠시 후 다시 시도해 주세요.`;
+}
+
 export default function PhotographerProfilePage() {
   const router = useRouter();
 
@@ -451,10 +480,14 @@ export default function PhotographerProfilePage() {
     setIsSavingEdit(true);
     let requestedServerChange = false;
 
+    // 오류 안내에 쓸 현재 저장 단계
+    let stage: SaveStage = '프로필을';
+
     try {
       // 활동명 중복 오류 발생 시 이미지와 상품이 먼저 저장되지 않도록
       // 기본 정보 변경 사항을 가장 먼저 서버에 저장함
       if (isBasicInfoChanged) {
+        stage = '기본 정보를';
         requestedServerChange = true;
 
         try {
@@ -485,6 +518,7 @@ export default function PhotographerProfilePage() {
 
       // 기본 정보 저장 이후 변경된 프로필 이미지를 저장함
       if (editDraft.profileImageFile) {
+        stage = '프로필 이미지를';
         await savePhotographerProfileImage(
           editDraft.profileImageFile,
           fetchWithAuth,
@@ -498,6 +532,7 @@ export default function PhotographerProfilePage() {
       }
 
       // 최대 3개 제한을 유지하기 위해 삭제를 신규 등록보다 먼저 처리함
+      stage = '촬영 상품을';
       for (const product of deletedProducts) {
         requestedServerChange = true;
         await deleteMutation.mutateAsync(product.productId);
@@ -566,13 +601,8 @@ export default function PhotographerProfilePage() {
           'error',
         );
       } else {
-        // 서버 변경이 확인되지 않은 경우 오류 내용을 안내하고 편집 상태를 유지함
-        showToast(
-          error instanceof Error
-            ? error.message
-            : '프로필을 저장하지 못했어요. 다시 시도해 주세요.',
-          'error',
-        );
+        // 서버 변경이 확인되지 않은 경우 실패한 단계와 할 일을 안내하고 편집 상태를 유지함
+        showToast(toSaveErrorMessage(error, stage), 'error');
       }
     } finally {
       setIsSavingEdit(false);
