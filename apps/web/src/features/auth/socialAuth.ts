@@ -15,6 +15,32 @@ type PendingSocialAuth = SocialAuthRequestIntent & {
   createdAt: number;
 };
 
+// 요청 정보가 유효 시간을 넘겨 만료된 경우, 같은 목적으로 다시 인증을 시작할 수 있도록 원래 요청을 담음
+export class SocialAuthExpiredError extends Error {
+  readonly provider: SocialProvider;
+  readonly intent: SocialAuthRequestIntent;
+
+  constructor(pendingAuth: PendingSocialAuth) {
+    super('소셜 인증 요청이 만료되었어요. 다시 시도해 주세요.');
+    this.name = 'SocialAuthExpiredError';
+    this.provider = pendingAuth.provider;
+    this.intent = toIntent(pendingAuth);
+  }
+}
+
+// 저장된 요청 정보에서 인증 목적만 꺼냄 (state 등 요청 정보는 다시 시작할 때 새로 만듦)
+function toIntent(pendingAuth: PendingSocialAuth): SocialAuthRequestIntent {
+  if (pendingAuth.mode === 'signup') {
+    return { mode: 'signup', accountType: pendingAuth.accountType };
+  }
+
+  if (pendingAuth.mode === 'link') {
+    return { mode: 'link', accountId: pendingAuth.accountId };
+  }
+
+  return { mode: 'login' };
+}
+
 // 소셜 인증 요청 정보의 저장 키 및 유효 시간 정의
 const SOCIAL_AUTH_STORAGE_KEY = 'snappick:social-auth';
 const SOCIAL_AUTH_TTL_MS = 10 * 60 * 1000;
@@ -157,12 +183,20 @@ export function consumeSocialAuth(returnedState: string): PendingSocialAuth {
     throw new Error('소셜 인증 요청 정보가 올바르지 않아요.');
   }
 
-  if (
-    !isPendingSocialAuth(pendingAuth) ||
-    pendingAuth.createdAt > Date.now() ||
-    Date.now() - pendingAuth.createdAt > SOCIAL_AUTH_TTL_MS
-  ) {
+  if (!isPendingSocialAuth(pendingAuth) || pendingAuth.createdAt > Date.now()) {
     sessionStorage.removeItem(SOCIAL_AUTH_STORAGE_KEY);
+    throw new Error('소셜 인증 요청 정보가 올바르지 않아요.');
+  }
+
+  // 유효 시간이 지난 요청은 지우고, 이 탭에서 시작한 요청(state 일치)이면 원래 목적을 담아 알림
+  // state가 다르면 다른 곳에서 만든 콜백 주소일 수 있으므로 다시 시작하지 않음
+  if (Date.now() - pendingAuth.createdAt > SOCIAL_AUTH_TTL_MS) {
+    sessionStorage.removeItem(SOCIAL_AUTH_STORAGE_KEY);
+
+    if (pendingAuth.state === returnedState) {
+      throw new SocialAuthExpiredError(pendingAuth);
+    }
+
     throw new Error('소셜 인증 요청이 만료되었어요. 다시 시도해 주세요.');
   }
 
