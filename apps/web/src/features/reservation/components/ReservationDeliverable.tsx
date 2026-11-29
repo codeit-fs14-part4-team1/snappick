@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import type { ReservationStatus } from '@snappick/shared';
+import StateMessage from '@/components/ui/StateMessage';
 import { useReservationReviewEligibility } from '../hooks/useReservationReview';
 import type { ReviewBooking } from '@/features/my/reviews/types';
 import { formatDateWithWeekday } from '@/utils/dateTime';
@@ -334,25 +335,34 @@ export default function ReservationDeliverable({
     );
   }
 
-  // 결과물 조회 중
+  // 결과물 조회 중: 공통 StateMessage로 안내
   if (hasDeliverable && deliverableQuery.isPending) {
-    return <p role="status">결과물 정보를 불러오는 중이에요.</p>;
+    return (
+      <section className={styles.deliverableSection} aria-label="결과물 전달">
+        <StateMessage
+          className={styles.deliverableState}
+          role="status"
+          title="결과물 정보를 불러오는 중이에요."
+        />
+      </section>
+    );
   }
 
-  // 결과물 조회 실패
+  // 결과물 조회 실패: 공통 StateMessage의 다시 시도 버튼 사용
   if (hasDeliverable && deliverableQuery.isError && !deliverable) {
     return (
-      <section aria-label="결과물 조회 오류">
-        <p role="alert">결과물 정보를 불러오지 못했어요.</p>
-
-        <Button
-          variant="outline"
-          size="md"
-          onClick={() => void deliverableQuery.refetch()}
-          disabled={deliverableQuery.isFetching}
-        >
-          다시 시도
-        </Button>
+      <section className={styles.deliverableSection} aria-label="결과물 전달">
+        <StateMessage
+          className={styles.deliverableState}
+          role="alert"
+          title="결과물 정보를 불러오지 못했어요"
+          description="잠시 후 다시 시도해 주세요."
+          button={{
+            label: '다시 시도',
+            onClick: () => void deliverableQuery.refetch(),
+            disabled: deliverableQuery.isFetching,
+          }}
+        />
       </section>
     );
   }
