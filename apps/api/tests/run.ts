@@ -36,6 +36,7 @@ const LABELS: Record<string, string> = {
   upload: 'UPLOAD · 사진 업로드 주소 발급 · 등록 (로컬 저장소)',
   manage: 'MANAGE · 포트폴리오 사진 일괄 수정 · 삭제 · 대표 변경',
   detail: 'DETAIL · 사진 상세 · 작가의 다른 사진',
+  'user-preferences': 'PREF · 사용자 취향 만들기 (가짜 LLM)',
 };
 
 // QA 문서에 BE·AC 줄이 없어 서버로 검증할 것이 없는 파트 (화면 동작만 있음)

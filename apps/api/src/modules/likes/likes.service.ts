@@ -1,6 +1,7 @@
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../utils/http-error.js';
 import { createUserActionLog } from '../interactions/interactions.service.js';
+import { requestUserPreferenceBuild } from '../user-preferences/user-preference.service.js';
 
 const photoNotFound = () =>
   new HttpError(404, 'PHOTO_NOT_FOUND', '사진을 찾을 수 없어요.');
@@ -30,7 +31,7 @@ const countLikes = (photoId: string) =>
 
 export async function likePhoto(userId: string, photoId: string) {
   await assertPhotoExists(photoId);
-  await prisma.$transaction(async (tx) => {
+  const changed = await prisma.$transaction(async (tx) => {
     const { count } = await tx.photo_likes.createMany({
       data: [{ user_id: userId, photo_id: photoId }],
       skipDuplicates: true,
@@ -39,20 +40,25 @@ export async function likePhoto(userId: string, photoId: string) {
     if (count > 0) {
       await createUserActionLog({ userId, type: 'LIKE', photoId }, tx);
     }
+    return count > 0;
   });
+  // 사용자 취향 다시 만들기 (기다리지 않음. 필요한지는 취향 모듈이 판단)
+  if (changed) requestUserPreferenceBuild(userId);
   return { photoId, liked: true, likeCount: await countLikes(photoId) };
 }
 
 export async function unlikePhoto(userId: string, photoId: string) {
   await assertPhotoExists(photoId);
-  await prisma.$transaction(async (tx) => {
+  const changed = await prisma.$transaction(async (tx) => {
     const { count } = await tx.photo_likes.deleteMany({
       where: { user_id: userId, photo_id: photoId },
     });
     if (count > 0) {
       await createUserActionLog({ userId, type: 'UNLIKE', photoId }, tx);
     }
+    return count > 0;
   });
+  if (changed) requestUserPreferenceBuild(userId);
   return { photoId, liked: false, likeCount: await countLikes(photoId) };
 }
 
