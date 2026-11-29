@@ -897,7 +897,7 @@ export default function PhotographerProfilePage() {
       />
 
       {/* 실제 리뷰 및 작가 답글 목록 표시 (로딩·실패 안내는 섹션 제목 아래에 표시) */}
-             {!(isEditingProfile && photographer.isSelf) && (
+      {!(isEditingProfile && photographer.isSelf) && (
         <PhotographerReviews
           loadStatus={{
             isPending: reviewsQuery.isPending,
