@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Category, Region } from '@snappick/shared';
 
@@ -10,6 +10,9 @@ import Modal from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/ToastProvider';
 
 import { CategoryLabel, RegionLabel } from '@/constants/enum-labels';
+import { useAuth } from '@/features/auth/context/AuthContext';
+import { checkNicknameAvailability } from '@/features/profile/api';
+import { usePopover } from '@/hooks/usePopover';
 import type {
   PhotographerProfile,
   UpdatePhotographerProfileInput,
@@ -19,6 +22,18 @@ import styles from './PhotographerBasicInfoModal.module.css';
 
 // 서버에서 허용하는 프로필 이미지 최대 크기를 5MB로 정의함
 const PROFILE_IMAGE_MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+// 경력은 숫자만 허용함 (number 입력창이 받는 지수 e, 부호, 소수점 제외)
+const CAREER_PATTERN = /^\d+$/;
+const CAREER_BLOCKED_KEYS = ['e', 'E', '+', '-', '.'];
+const CAREER_INTEGER_MESSAGE = '경력은 0~80 사이의 정수로 입력해 주세요.';
+
+// 활동명 중복 확인 상태 (checkedNickname: 마지막으로 확인한 활동명)
+type NicknameCheck =
+  | { status: 'idle' }
+  | { status: 'checking'; checkedNickname: string }
+  | { status: 'available' | 'taken'; checkedNickname: string }
+  | { status: 'error'; checkedNickname: string };
 
 // 기본 정보 수정 모달에서 사용할 Props 정의
 type PhotographerBasicInfoModalProps = {
@@ -42,8 +57,14 @@ export default function PhotographerBasicInfoModal({
 }: PhotographerBasicInfoModalProps) {
   // 입력 폼과 각 입력 요소의 고유 ID를 생성함
   const formId = useId();
+  const { fetchWithAuth } = useAuth();
   const [nickname, setNickname] = useState(photographer.nickname);
   const [nicknameTooShort, setNicknameTooShort] = useState(false);
+
+  // 활동명을 바꾸면 중복 확인을 마쳐야 적용할 수 있음
+  const [nicknameCheck, setNicknameCheck] = useState<NicknameCheck>({
+    status: 'idle',
+  });
 
   // 경력 미입력 상태와 0년을 구분하여 관리함
   const [careerInput, setCareerInput] = useState(
@@ -161,6 +182,48 @@ export default function PhotographerBasicInfoModal({
     });
   };
 
+  // 활동 지역 선택 창도 피드 지역 필터처럼 바깥 클릭·ESC·Tab 이탈 시 닫음
+  // (닫으면 고르던 지역은 반영하지 않고, 다시 열 때 현재 선택값으로 초기화됨)
+  const regionPickerContainerRef = useRef<HTMLDivElement>(null);
+  const regionPickerPanelRef = useRef<HTMLDivElement>(null);
+  const regionPickerTriggerRef = useRef<HTMLButtonElement>(null);
+
+  const { closeAndRestoreFocus: closeRegionPicker } = usePopover({
+    isOpen: isRegionPickerOpen,
+    onClose: () => setIsRegionPickerOpen(false),
+    containerRef: regionPickerContainerRef,
+    panelRef: regionPickerPanelRef,
+    triggerRef: regionPickerTriggerRef,
+  });
+
+  // 선택 창이 + 지역 추가 버튼을 덮도록, 버튼 아래쪽 끝과 왼쪽 끝에 맞춰 띄움
+  // (버튼 위에 띄울 때보다 버튼 높이만큼 위쪽 공간을 덜 씀)
+  // 버튼 위치는 선택된 지역 칩 개수에 따라 달라지므로 열릴 때마다 계산하고,
+  // 오른쪽으로 넘치면 영역 안으로 당겨 붙임
+  useLayoutEffect(() => {
+    if (!isRegionPickerOpen) return;
+
+    const anchor = regionPickerContainerRef.current;
+    const trigger = regionPickerTriggerRef.current;
+    const panel = regionPickerPanelRef.current;
+    if (!anchor || !trigger || !panel) return;
+
+    const updatePosition = () => {
+      const maxLeft = anchor.clientWidth - panel.offsetWidth;
+      const left = Math.max(0, Math.min(trigger.offsetLeft, maxLeft));
+      const bottom =
+        anchor.clientHeight - (trigger.offsetTop + trigger.offsetHeight);
+
+      panel.style.left = `${left}px`;
+      panel.style.bottom = `${bottom}px`;
+    };
+
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+
+    return () => window.removeEventListener('resize', updatePosition);
+  }, [isRegionPickerOpen, selectedRegions]);
+
   // 팝오버를 열 때 현재 선택된 지역을 임시 상태에 복사함
   const handleOpenRegionPicker = () => {
     if (isRegionPickerOpen) {
@@ -189,7 +252,7 @@ export default function PhotographerBasicInfoModal({
   // 팝오버에서 선택한 활동 지역을 폼에 반영함
   const handleApplyRegions = () => {
     setSelectedRegions([...draftRegions]);
-    setIsRegionPickerOpen(false);
+    closeRegionPicker();
   };
 
   // 모달을 닫을 때 저장하지 않은 입력값과 선택 상태를 초기화함
@@ -200,6 +263,7 @@ export default function PhotographerBasicInfoModal({
     formRef.current?.reset();
     setNickname(photographer.nickname);
     setNicknameTooShort(false);
+    setNicknameCheck({ status: 'idle' });
     setCareerInput(photographer.career?.toString() ?? '');
     setCareerError('');
     setIntroduction(photographer.introduction ?? '');
@@ -221,9 +285,81 @@ export default function PhotographerBasicInfoModal({
   };
 
   // 필수 항목의 유효성을 확인함
-  const nicknameLength = nickname.trim().length;
+  const trimmedNickname = nickname.trim();
+  const nicknameLength = trimmedNickname.length;
+  const isNicknameLengthValid = nicknameLength >= 2 && nicknameLength <= 20;
   const introductionLength = introduction.trim().length;
   const parsedCareer = Number(careerInput);
+
+  // 현재 활동명을 그대로 쓰면 중복 확인 없이 통과함
+  const isNicknameUnchanged = trimmedNickname === photographer.nickname.trim();
+
+  // 마지막으로 확인한 활동명과 지금 입력한 활동명이 같을 때만 확인 결과를 사용함
+  const isCheckForCurrentNickname =
+    nicknameCheck.status !== 'idle' &&
+    nicknameCheck.checkedNickname === trimmedNickname;
+
+  const isNicknameVerified =
+    isNicknameUnchanged ||
+    (isCheckForCurrentNickname && nicknameCheck.status === 'available');
+
+  const isCheckingNickname =
+    isCheckForCurrentNickname && nicknameCheck.status === 'checking';
+
+  // 지금 입력한 활동명이 이미 사용 중으로 확인됨
+  const isNicknameTaken =
+    isCheckForCurrentNickname && nicknameCheck.status === 'taken';
+
+  // 확인 결과는 버튼 문구로만 보여줌 (입력값이 바뀌면 다시 '중복 확인'으로 돌아감)
+  const nicknameCheckLabel = isCheckingNickname
+    ? '확인 중'
+    : isNicknameVerified
+      ? '확인 완료'
+      : isNicknameTaken
+        ? '사용 중'
+        : isCheckForCurrentNickname && nicknameCheck.status === 'error'
+          ? '다시 확인'
+          : '중복 확인';
+
+  // 입력한 활동명이 이미 사용 중인지 서버에 확인함
+  const handleCheckNickname = async () => {
+    if (isSavingEdit || isCheckingNickname || isNicknameUnchanged) {
+      return;
+    }
+
+    // 공백만 넣는 등 길이 조건을 벗어나면 서버에 묻기 전에 안내함
+    if (!isNicknameLengthValid) {
+      showToast(
+        '활동명은 앞뒤 공백을 제외하고 2~20자로 입력해 주세요.',
+        'error',
+      );
+      return;
+    }
+
+    const target = trimmedNickname;
+    setNicknameCheck({ status: 'checking', checkedNickname: target });
+
+    try {
+      const available = await checkNicknameAvailability(target, fetchWithAuth);
+
+      // 확인하는 동안 활동명을 다시 바꿨다면 이전 결과는 반영하지 않음
+      setNicknameCheck((current) =>
+        current.status === 'checking' && current.checkedNickname === target
+          ? {
+              status: available ? 'available' : 'taken',
+              checkedNickname: target,
+            }
+          : current,
+      );
+    } catch (error) {
+      console.error('활동명 중복 확인 실패:', error);
+      setNicknameCheck((current) =>
+        current.status === 'checking' && current.checkedNickname === target
+          ? { status: 'error', checkedNickname: target }
+          : current,
+      );
+    }
+  };
 
   const hasProfileImage = Boolean(
     selectedImage?.file || photographer.profileImageUrl?.trim(),
@@ -233,10 +369,9 @@ export default function PhotographerBasicInfoModal({
   const canApply =
     !isSavingEdit &&
     hasProfileImage &&
-    nicknameLength >= 2 &&
-    nicknameLength <= 20 &&
-    careerInput.trim() !== '' &&
-    Number.isInteger(parsedCareer) &&
+    isNicknameLengthValid &&
+    isNicknameVerified &&
+    CAREER_PATTERN.test(careerInput.trim()) &&
     parsedCareer >= 0 &&
     parsedCareer <= 80 &&
     introductionLength > 0 &&
@@ -270,7 +405,7 @@ export default function PhotographerBasicInfoModal({
             size="lg"
             disabled={!canApply}
           >
-            적용
+            저장하기
           </Button>
         </>
       }
@@ -296,11 +431,18 @@ export default function PhotographerBasicInfoModal({
           ).trim();
 
           // 활동명이 2~20자인지 확인함
+          // (버튼 비활성화를 개발자 도구로 우회해 제출한 경우를 막는 보조 검사)
           if (nickname.length < 2 || nickname.length > 20) {
             showToast(
               '활동명은 앞뒤 공백을 제외하고 2~20자로 입력해 주세요.',
               'error',
             );
+            return;
+          }
+
+          // 활동명을 바꿨다면 중복 확인을 마쳐야 적용할 수 있음
+          if (!isNicknameVerified) {
+            showToast('활동명 중복 확인을 해 주세요.', 'error');
             return;
           }
 
@@ -315,13 +457,13 @@ export default function PhotographerBasicInfoModal({
 
           const careerYears = Number(career);
 
-          // 경력이 0~80 사이의 정수인지 확인함
+          // 경력이 숫자로만 된 0~80 사이의 정수인지 확인함 (1e1 같은 지수 표기 차단)
           if (
-            !Number.isInteger(careerYears) ||
+            !CAREER_PATTERN.test(career) ||
             careerYears < 0 ||
             careerYears > 80
           ) {
-            showToast('경력은 0~80 사이의 정수로 입력해 주세요.', 'error');
+            showToast(CAREER_INTEGER_MESSAGE, 'error');
             return;
           }
 
@@ -350,7 +492,7 @@ export default function PhotographerBasicInfoModal({
 
           // 선택한 이미지와 기본 정보가 임시 상태에 반영되었음을 안내함
           showToast(
-            '기본 정보를 임시 적용했어요. 수정 완료를 눌러 저장해 주세요.',
+            '기본 정보를 임시 저장했어요. 수정 완료를 눌러 저장해 주세요.',
           );
 
           onClose();
@@ -433,37 +575,57 @@ export default function PhotographerBasicInfoModal({
               </p>
             </div>
 
-            <input
-              id={`${formId}-nickname`}
-              name="nickname"
-              type="text"
-              className={styles.input}
-              value={nickname}
-              onFocus={() => setNicknameTooShort(false)}
-              onBlur={(event) =>
-                setNicknameTooShort(
-                  event.currentTarget.value.trim().length === 1,
-                )
-              }
-              onChange={(event) => {
-                const input = event.currentTarget;
-                if (input.value.length > input.maxLength) {
-                  input.value = nickname;
-                  return;
+            {/* 활동명 입력창 오른쪽 안에 중복 확인 버튼을 둠 */}
+            <div className={styles.nicknameInputWrapper}>
+              <input
+                id={`${formId}-nickname`}
+                name="nickname"
+                type="text"
+                className={styles.input}
+                value={nickname}
+                onFocus={() => setNicknameTooShort(false)}
+                onBlur={(event) =>
+                  setNicknameTooShort(
+                    event.currentTarget.value.trim().length === 1,
+                  )
                 }
-                setNickname(input.value);
-              }}
-              minLength={2}
-              maxLength={20}
-              aria-invalid={nicknameTooShort || undefined}
-              aria-describedby={
-                nicknameTooShort
-                  ? `${formId}-nickname-count ${formId}-nickname-error`
-                  : `${formId}-nickname-count`
-              }
-              disabled={isSavingEdit}
-              required
-            />
+                onChange={(event) => {
+                  const input = event.currentTarget;
+                  if (input.value.length > input.maxLength) {
+                    input.value = nickname;
+                    return;
+                  }
+                  setNickname(input.value);
+                }}
+                minLength={2}
+                maxLength={20}
+                aria-invalid={nicknameTooShort || isNicknameTaken || undefined}
+                aria-describedby={
+                  nicknameTooShort
+                    ? `${formId}-nickname-count ${formId}-nickname-error`
+                    : `${formId}-nickname-count`
+                }
+                disabled={isSavingEdit}
+                required
+              />
+
+              <button
+                type="button"
+                className={styles.nicknameCheckButton}
+                onClick={() => void handleCheckNickname()}
+                // 길이 조건을 벗어나도 눌러서 안내 토스트를 볼 수 있게 활성 상태로 둠
+                disabled={
+                  isSavingEdit ||
+                  isCheckingNickname ||
+                  isNicknameVerified ||
+                  isNicknameTaken
+                }
+                // 화면 낭독기에는 버튼 문구로 확인 결과를 알림
+                aria-live="polite"
+              >
+                {nicknameCheckLabel}
+              </button>
+            </div>
             <p
               id={`${formId}-nickname-error`}
               className={styles.fieldError}
@@ -475,9 +637,15 @@ export default function PhotographerBasicInfoModal({
 
           {/* 경력 입력 */}
           <div className={styles.field}>
-            <label htmlFor={`${formId}-career`} className={styles.label}>
-              경력 <span className={styles.requiredMark}>*</span>
-            </label>
+            {/* 경력 라벨 옆에 1년 미만 입력 기준을 안내함 (활동명 글자 수와 같은 배치) */}
+            <div className={styles.labelWithCount}>
+              <label htmlFor={`${formId}-career`} className={styles.label}>
+                경력 <span className={styles.requiredMark}>*</span>
+              </label>
+              <p id={`${formId}-career-hint`} className={styles.careerHint}>
+                1년 미만은 0으로 입력해 주세요.
+              </p>
+            </div>
 
             {/* 경력 미입력 상태와 1년 미만인 경우를 구분함 */}
             <div className={styles.careerInputWrapper}>
@@ -491,11 +659,26 @@ export default function PhotographerBasicInfoModal({
                 min={0}
                 max={80}
                 step={1}
+                inputMode="numeric"
+                // 지수(e)·부호·소수점은 입력되지 않게 막음
+                onKeyDown={(event) => {
+                  if (CAREER_BLOCKED_KEYS.includes(event.key)) {
+                    event.preventDefault();
+                  }
+                }}
                 onFocus={() => setCareerError('')}
                 onBlur={(event) => {
-                  const { rangeOverflow, rangeUnderflow } =
-                    event.currentTarget.validity;
-                  if (rangeOverflow) {
+                  const input = event.currentTarget;
+                  const { rangeOverflow, rangeUnderflow, badInput } =
+                    input.validity;
+                  const value = input.value.trim();
+                  if (
+                    badInput ||
+                    (value !== '' && !CAREER_PATTERN.test(value))
+                  ) {
+                    // 붙여넣기 등으로 들어온 지수·소수 값을 안내함
+                    setCareerError(CAREER_INTEGER_MESSAGE);
+                  } else if (rangeOverflow) {
                     setCareerError('경력은 80년 이하로 입력해 주세요.');
                   } else if (rangeUnderflow) {
                     setCareerError('경력은 0년 이상으로 입력해 주세요.');
@@ -516,11 +699,6 @@ export default function PhotographerBasicInfoModal({
               </span>
             </div>
 
-            {/* 경력이 1년 미만인 작가에게 입력 기준을 안내함 */}
-            <p id={`${formId}-career-hint`} className={styles.careerHint}>
-              <span className={styles.careerHintIcon}>※</span>
-              <span>경력 1년 미만은 0으로 입력해 주세요.</span>
-            </p>
             <p
               id={`${formId}-career-error`}
               className={styles.fieldError}
@@ -569,7 +747,10 @@ export default function PhotographerBasicInfoModal({
             활동 지역 <span className={styles.requiredMark}>*</span>
           </span>
 
-          <div className={styles.regionPickerAnchor}>
+          <div
+            className={styles.regionPickerAnchor}
+            ref={regionPickerContainerRef}
+          >
             {/* 적용된 활동 지역과 지역 추가 버튼을 표시함 */}
             <div className={styles.regionChips}>
               {selectedRegions.map((region) => (
@@ -580,6 +761,7 @@ export default function PhotographerBasicInfoModal({
 
               <button
                 type="button"
+                ref={regionPickerTriggerRef}
                 className={styles.addRegionButton}
                 aria-expanded={isRegionPickerOpen}
                 aria-controls={`${formId}-region-picker`}
@@ -594,6 +776,7 @@ export default function PhotographerBasicInfoModal({
             {isRegionPickerOpen && (
               <div
                 id={`${formId}-region-picker`}
+                ref={regionPickerPanelRef}
                 className={styles.regionPicker}
                 role="group"
                 aria-labelledby={`${formId}-region-picker-title`}
@@ -608,11 +791,7 @@ export default function PhotographerBasicInfoModal({
                 {/* 전체 활동 지역을 체크박스로 표시함 */}
                 <div className={styles.regionOptions}>
                   {Object.values(Region).map((region) => (
-                    <label
-                      key={region}
-                      className={styles.regionOption}
-                      data-selected={draftRegions.includes(region)}
-                    >
+                    <label key={region} className={styles.regionOption}>
                       <input
                         type="checkbox"
                         className={styles.regionCheckbox}

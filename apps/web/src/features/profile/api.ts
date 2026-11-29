@@ -271,6 +271,23 @@ export async function getPhotographerReadiness(
   return response;
 }
 
+// 활동명 사용 가능 여부를 조회함 (로그인한 본인의 현재 활동명은 사용 가능으로 응답함)
+export async function checkNicknameAvailability(
+  nickname: string,
+  fetchWithAuth: FetchWithAuth,
+): Promise<boolean> {
+  const response = await fetchWithAuth<{ available: boolean }>(
+    `/auth/nickname/availability?nickname=${encodeURIComponent(nickname)}`,
+    { cache: 'no-store' },
+  );
+
+  if (!response) {
+    throw new Error('활동명 중복 여부를 확인하지 못했어요.');
+  }
+
+  return response.available;
+}
+
 // 사진작가 본인의 촬영 상품을 등록함
 export async function createPhotographerProduct(
   input: CreatePhotographerProductInput,
