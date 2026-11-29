@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 
-import Button from '@/components/ui/Button';
+import PageContainer from '@/components/layout/PageContainer';
 import StateMessage from '@/components/ui/StateMessage';
 
 import { useAuth } from '@/features/auth/context/AuthContext';
@@ -18,6 +18,7 @@ import {
   SocialAuthExpiredError,
   startSocialAuth,
 } from '../socialAuth';
+import styles from './SocialAuthCallback.module.css';
 import type {
   SocialAuthIntent,
   SocialAuthResponse,
@@ -540,31 +541,31 @@ export default function SocialAuthCallback() {
     return cleanup;
   }, [login, authStatus, user, fetchWithAuth, queryClient, router]);
 
+  // 404·403 공통 안내와 같은 레이아웃(PageContainer + StateMessage)으로 진행·오류 상태를 표시함
   return (
-    <section aria-label="소셜 인증">
+    <PageContainer>
       {failure ? (
-        <>
-          <p role="alert">{failure.message}</p>
-
-          <Button
-            variant="outline"
-            size="md"
-            fullWidth
-            onClick={() => router.replace(failure.target.href)}
-          >
-            {failure.target.label}
-          </Button>
-        </>
+        <StateMessage
+          className={styles.state}
+          role="alert"
+          title={failure.message}
+          button={{
+            label: failure.target.label,
+            // 오류 화면으로 뒤로가기 되지 않도록 replace로 이동함
+            onClick: () => router.replace(failure.target.href),
+          }}
+        />
       ) : (
         <StateMessage
+          className={styles.state}
+          role="status"
           title={
             isRestarting
               ? '인증 요청이 만료되어 다시 연결하고 있어요.'
               : '소셜 인증을 처리하고 있어요.'
           }
-          role="status"
         />
       )}
-    </section>
+    </PageContainer>
   );
 }
