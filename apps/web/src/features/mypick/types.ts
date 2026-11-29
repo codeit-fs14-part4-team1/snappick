@@ -28,6 +28,9 @@ export type SavedPhotographer = {
   coverImageUrl: string | null;
   categories: Category[];
   regions: Region[];
+  // 평균 별점 (소수 첫째 자리, 리뷰가 없으면 null)과 리뷰 수
+  ratingAvg: number | null;
+  reviewCount: number;
   savedAt: string;
 };
 

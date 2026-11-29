@@ -90,6 +90,18 @@
   white-space: nowrap;
 }
 
+/* 카테고리 칩 아래 평균 별점·리뷰 수 */
+.rating {
+  margin: 0;
+  color: var(--color-text-tertiary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.star {
+  color: var(--color-text-primary);
+}
+
 .save {
   position: absolute;
   top: 12px;
