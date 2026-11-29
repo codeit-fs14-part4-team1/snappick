@@ -11,8 +11,8 @@ import ReservationCard from './ReservationCard';
 
 import ReservationTabs, { type ReservationTab } from './ReservationTabs';
 
-// 한 페이지에 표시할 예약 개수를 정의
-const PAGE_SIZE = 10;
+// 한 페이지에 표시할 예약 개수를 정의 (내 리뷰 목록 REVIEW_PAGE_SIZE와 같은 5개)
+const PAGE_SIZE = 5;
 
 // 예약 화면의 탭을 서버에서 지원하는 필터로 변환
 const TAB_FILTERS: Record<ReservationTab, ReservationListFilter> = {
