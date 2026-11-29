@@ -16,6 +16,10 @@ export function usePhotographerProfile(photographerId: string | undefined) {
     queryFn: () => getPhotographerProfile(photographerId!, fetchWithAuth),
 
     // 인증 초기화가 끝났고 작가 id가 있을 때 조회함
-    enabled: authStatus !== 'initializing' && !!photographerId,
+    // 본인 프로필(me)은 로그인한 상태에서만 조회함 (로그아웃 시 401 요청을 보내지 않음)
+    enabled:
+      authStatus !== 'initializing' &&
+      !!photographerId &&
+      (photographerId !== 'me' || authStatus === 'authenticated'),
   });
 }
