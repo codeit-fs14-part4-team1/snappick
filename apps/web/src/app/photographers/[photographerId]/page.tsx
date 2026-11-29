@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { notFound, useParams } from 'next/navigation';
 import { useToast } from '@/components/ui/ToastProvider';
+import { useBeforeUnloadWarning } from '@/hooks/useBeforeUnloadWarning';
 
 import PageContainer from '@/components/layout/PageContainer';
 import Button from '@/components/ui/Button';
@@ -143,6 +144,23 @@ function sameProduct(a: PhotographerProduct, b: PhotographerProduct) {
   );
 }
 
+// 편집 시작 시점과 비교해 저장하지 않은 변경 사항이 있는지 확인함
+function hasDraftChanges(draft: ProfileEditDraft) {
+  if (draft.profileImageFile) return true;
+  if (!sameBasicInfo(draft.originalBasicInfo, draft.basicInfo)) return true;
+  if (draft.originalProducts.length !== draft.products.length) return true;
+
+  const originalById = new Map(
+    draft.originalProducts.map((product) => [product.productId, product]),
+  );
+
+  // 새로 추가했거나 내용이 바뀐 상품이 있으면 변경으로 봄
+  return draft.products.some((product) => {
+    const original = originalById.get(product.productId);
+    return original === undefined || !sameProduct(original, product);
+  });
+}
+
 // 수정 완료 중 실패한 단계 (토스트에 무엇을 저장하지 못했는지 보여줌, 조사까지 포함)
 type SaveStage = '기본 정보를' | '프로필 이미지를' | '촬영 상품을' | '프로필을';
 
@@ -214,6 +232,10 @@ export default function PhotographerProfilePage() {
       URL.revokeObjectURL(draftImagePreviewUrl);
     };
   }, [draftImagePreviewUrl]);
+
+  // 저장하지 않은 변경 사항이 있으면 새로고침·탭 닫기 전에 확인함
+  // 저장 중에도 유지해 일부만 저장된 채로 떠나지 않도록 함
+  useBeforeUnloadWarning(editDraft !== null && hasDraftChanges(editDraft));
 
   // 기존 API 훅은 최종 수정 완료 시에만 사용함
   const updateProfileMutation = useUpdatePhotographerProfile();
