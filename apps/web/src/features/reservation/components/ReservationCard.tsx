@@ -99,7 +99,10 @@ export default function ReservationCard({ reservation }: ReservationCardProps) {
             unoptimized
           />
         ) : (
-          <span className={styles.avatarFallback} aria-hidden="true" />
+          // 헤더 프로필과 같이 프로필 사진이 없으면 닉네임 첫 글자를 표시함
+          <span className={styles.avatarFallback} aria-hidden="true">
+            {counterpart?.nickname.trim().charAt(0)}
+          </span>
         )}
         <strong className={styles.counterpartName}>
           {counterpart?.nickname ?? '상대방 정보 없음'}
