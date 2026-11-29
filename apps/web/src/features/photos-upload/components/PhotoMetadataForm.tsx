@@ -198,6 +198,10 @@ export default function PhotoMetadataForm({
       <div className={styles.descriptionField}>
         <label className={styles.label} htmlFor={`${id}-description`}>
           한 줄 설명
+          {/* 다른 라벨의 개수 표시처럼 입력한 글자 수를 표시함 (읽기 이름에는 넣지 않음) */}
+          <span className={styles.meta} aria-hidden="true">
+            {description.length}/{MAX_DESCRIPTION_LENGTH}
+          </span>
         </label>
         <input
           id={`${id}-description`}
@@ -205,7 +209,14 @@ export default function PhotoMetadataForm({
           value={description}
           maxLength={MAX_DESCRIPTION_LENGTH}
           placeholder="사진을 한 줄로 소개해 주세요"
-          onChange={(e) => onDescriptionChange(e.target.value)}
+          onChange={(e) => {
+            // 한글 조합 중에는 maxLength가 잠시 적용되지 않아 51번째 글자가 보였다 사라지므로
+            // 입력할 때마다 최대 길이로 잘라 입력란에 바로 반영함
+            const input = e.currentTarget;
+            const value = input.value.slice(0, MAX_DESCRIPTION_LENGTH);
+            if (input.value !== value) input.value = value;
+            onDescriptionChange(value);
+          }}
         />
       </div>
     </div>
