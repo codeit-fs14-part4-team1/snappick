@@ -52,6 +52,11 @@
   overflow-wrap: anywhere;
 }
 
+/* 안내사항 내용 앞에 중점 표시 (추가·공통 안내사항 공통) */
+.noticeContent::before {
+  content: '· ';
+}
+
 /* 모바일 */
 @media (max-width: 767px) {
   .section {

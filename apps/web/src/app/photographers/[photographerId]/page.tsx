@@ -5,9 +5,12 @@ import { notFound, useParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/ui/ToastProvider';
 import { queryKeys } from '@/lib/queryKeys';
+import { useBeforeUnloadWarning } from '@/hooks/useBeforeUnloadWarning';
+import { useLinkLeaveConfirm } from '@/hooks/useLinkLeaveConfirm';
 
 import PageContainer from '@/components/layout/PageContainer';
 import Button from '@/components/ui/Button';
+import Modal from '@/components/ui/Modal';
 import PhotographerBasicInfoModal from '@/features/profile/components/PhotographerBasicInfoModal';
 
 import { CategoryLabel, RegionLabel } from '@/constants/enum-labels';
@@ -145,6 +148,23 @@ function sameProduct(a: PhotographerProduct, b: PhotographerProduct) {
   );
 }
 
+// 편집 시작 시점과 비교해 저장하지 않은 변경 사항이 있는지 확인함
+function hasDraftChanges(draft: ProfileEditDraft) {
+  if (draft.profileImageFile) return true;
+  if (!sameBasicInfo(draft.originalBasicInfo, draft.basicInfo)) return true;
+  if (draft.originalProducts.length !== draft.products.length) return true;
+
+  const originalById = new Map(
+    draft.originalProducts.map((product) => [product.productId, product]),
+  );
+
+  // 새로 추가했거나 내용이 바뀐 상품이 있으면 변경으로 봄
+  return draft.products.some((product) => {
+    const original = originalById.get(product.productId);
+    return original === undefined || !sameProduct(original, product);
+  });
+}
+
 // 수정 완료 중 실패한 단계 (토스트에 무엇을 저장하지 못했는지 보여줌, 조사까지 포함)
 type SaveStage = '기본 정보를' | '프로필 이미지를' | '촬영 상품을' | '프로필을';
 
@@ -219,6 +239,13 @@ export default function PhotographerProfilePage() {
       URL.revokeObjectURL(draftImagePreviewUrl);
     };
   }, [draftImagePreviewUrl]);
+
+  // 저장하지 않은 변경 사항이 있으면 새로고침·탭 닫기·사이트 안 링크 이동 전에 확인함
+  // 저장 중에도 유지해 일부만 저장된 채로 떠나지 않도록 함
+  const hasUnsavedChanges = editDraft !== null && hasDraftChanges(editDraft);
+  useBeforeUnloadWarning(hasUnsavedChanges);
+  const { isLeaveConfirmOpen, confirmLeave, cancelLeave } =
+    useLinkLeaveConfirm(hasUnsavedChanges);
 
   // 기존 API 훅은 최종 수정 완료 시에만 사용함
   const updateProfileMutation = useUpdatePhotographerProfile();
@@ -844,6 +871,26 @@ export default function PhotographerProfilePage() {
           isRetrying={reviewSummaryQuery.isRefetching}
         />
       )}
+
+      {/* 저장하지 않은 변경 사항이 있을 때 사이트 안 링크로 이동하면 확인함 */}
+      <Modal
+        open={isLeaveConfirmOpen}
+        onClose={cancelLeave}
+        variant="confirm"
+        title="저장하지 않고 나갈까요?"
+        description="수정 완료를 누르지 않은 변경 사항은 사라져요."
+        className={styles.confirm}
+        footer={
+          <>
+            <Button variant="outline" onClick={cancelLeave}>
+              계속 수정
+            </Button>
+            <Button variant="danger" onClick={confirmLeave}>
+              나가기
+            </Button>
+          </>
+        }
+      />
 
       {/* 작가 본인이 모달을 열었을 때만 기본 정보 수정 모달을 렌더링함 */}
       {isBasicInfoModalOpen && isEditingProfile && photographer.isSelf && (

@@ -137,6 +137,25 @@
   border-bottom: 1px solid var(--color-border);
 }
 
+/* 결과물 조회 중·실패 안내 (공통 StateMessage를 결과물 카드 크기에 맞춤) */
+.deliverableState {
+  gap: 16px;
+  padding: 32px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+}
+
+/* 섹션 안 안내라 페이지 전체 안내보다 글자를 작게 표시 (첫 문단이 제목, 다음 문단이 설명) */
+.deliverableState p:first-child {
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.deliverableState p + p {
+  font-size: 13px;
+  line-height: 20px;
+}
+
 /* 결과물 전달 정보 카드 */
 .deliverableCard {
   display: flex;
