@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Pagination from '@/components/ui/Pagination';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useAuth } from '@/features/auth/context/AuthContext';
+import { keepPreviousPage } from '@/lib/keepPreviousPage';
 import { queryKeys } from '@/lib/queryKeys';
 import {
   getEligibleReviews,
@@ -51,11 +52,14 @@ export default function MyReviews() {
   const queryClient = useQueryClient();
   const [editor, setEditor] = useState<Editor | null>(null);
   const [deleting, setDeleting] = useState<MyReview | null>(null);
+  const eligibleQueryKey = queryKeys.reviews.eligible({
+    page: tab === 'available' ? page : 1,
+    pageSize: REVIEW_PAGE_SIZE,
+  });
   const eligibleQuery = useQuery({
-    queryKey: queryKeys.reviews.eligible({
-      page: tab === 'available' ? page : 1,
-      pageSize: REVIEW_PAGE_SIZE,
-    }),
+    queryKey: eligibleQueryKey,
+    // 페이지를 넘기는 동안 이전 페이지를 유지해 목록·개수·페이지 번호(포커스)가 사라지지 않게 함
+    placeholderData: keepPreviousPage(eligibleQueryKey),
     queryFn: () =>
       getEligibleReviews(fetchWithAuth, tab === 'available' ? page : 1),
     enabled: user?.accountType === 'USER',
@@ -72,11 +76,13 @@ export default function MyReviews() {
       shootDate: item.shootAt,
     }),
   );
+  const myReviewsQueryKey = queryKeys.reviews.me({
+    page: tab === 'written' ? page : 1,
+    pageSize: REVIEW_PAGE_SIZE,
+  });
   const query = useQuery({
-    queryKey: queryKeys.reviews.me({
-      page: tab === 'written' ? page : 1,
-      pageSize: REVIEW_PAGE_SIZE,
-    }),
+    queryKey: myReviewsQueryKey,
+    placeholderData: keepPreviousPage(myReviewsQueryKey),
     queryFn: () => getMyReviews(fetchWithAuth, tab === 'written' ? page : 1),
     enabled: user?.accountType === 'USER',
     retry: false,
