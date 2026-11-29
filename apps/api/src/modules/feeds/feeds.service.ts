@@ -142,28 +142,48 @@ export async function getPhotographerPhotos(
     ...(query.excludePhotoId && { id: { not: query.excludePhotoId } }),
   };
 
-  const [totalCount, rows] = await Promise.all([
+  const photoSelect = {
+    id: true,
+    storage_location: true,
+    width: true,
+    height: true,
+    _count: { select: { photoLike: true } },
+  } satisfies Prisma.photosSelect;
+
+  // 대표 사진은 목록 맨 앞에 두고, 나머지는 최신순으로 이어 붙인다
+  // (제외한 사진이 대표면 대표 없이 최신순)
+  const representativeId = photographer.representativePhoto?.photo_id;
+  const pinnedId =
+    representativeId && representativeId !== query.excludePhotoId
+      ? representativeId
+      : undefined;
+  const [totalCount, pinned] = await Promise.all([
     prisma.photos.count({ where }),
-    prisma.photos.findMany({
-      where,
-      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      skip: offset,
-      take: query.limit + 1,
-      select: {
-        id: true,
-        storage_location: true,
-        width: true,
-        height: true,
-        _count: { select: { photoLike: true } },
-      },
-    }),
+    pinnedId
+      ? prisma.photos.findFirst({
+          where: { ...where, id: pinnedId },
+          select: photoSelect,
+        })
+      : null,
   ]);
-  const page = rows.slice(0, query.limit);
+
+  // 목록 = [대표, ...나머지 최신순]이라고 보고 offset을 나눠 계산한다
+  // 첫 페이지는 대표 1장 + 나머지 limit-1장, 다음 페이지부터는 나머지에서 대표 1장만큼 앞당겨 가져옴
+  const includePinned = pinned !== null && offset === 0;
+  const restTake = includePinned ? query.limit - 1 : query.limit;
+  const rest = await prisma.photos.findMany({
+    where: pinned ? { AND: [where, { id: { not: pinned.id } }] } : where,
+    orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+    skip: pinned ? Math.max(0, offset - 1) : offset,
+    take: restTake + 1,
+    select: photoSelect,
+  });
+  const hasMore = rest.length > restTake;
+  const page = [...(includePinned ? [pinned] : []), ...rest.slice(0, restTake)];
   const liked = await likedPhotoIds(
     viewer,
     page.map(({ id }) => id),
   );
-  const representativeId = photographer.representativePhoto?.photo_id;
 
   return {
     items: page.map((photo) => ({
@@ -176,8 +196,7 @@ export async function getPhotographerPhotos(
       isRepresentative: photo.id === representativeId,
     })),
     totalCount,
-    nextCursor:
-      rows.length > query.limit ? nextCursor(offset + query.limit, key) : null,
+    nextCursor: hasMore ? nextCursor(offset + query.limit, key) : null,
   };
 }
 
