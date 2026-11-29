@@ -160,25 +160,25 @@ function ReservationContent({
   // 선택한 예약 상태에 따라 빈 목록 안내를 표시함
   if (!data || data.totalCount === 0) {
     if (selectedTab === 'completed') {
-      return <StateMessage title="완료 된 건이 없어요." />;
+      return <StateMessage title="완료된 건이 없어요." />;
     }
 
     if (selectedTab === 'canceled') {
-      return <StateMessage title="취소 된 건이 없어요." />;
+      return <StateMessage title="취소된 건이 없어요." />;
     }
 
     if (selectedTab === 'inProgress') {
-      return <StateMessage title="진행 중인 건이 없어요." />;
+      return <StateMessage title="진행중인 건이 없어요." />;
     }
 
     // 사진작가 계정은 일반 사용자용 결제 안내를 표시하지 않음
     if (accountType === 'PHOTOGRAPHER') {
-      return <StateMessage title="예정 된 내역이 없어요." />;
+      return <StateMessage title="예정된 내역이 없어요." />;
     }
 
     return (
       <StateMessage
-        title="예정 된 내역이 없어요."
+        title="예정된 내역이 없어요."
         description="작가에게 문의하고 견적을 결제하면 여기에 보여요."
         link={{
           label: '작가 찾아보기',
