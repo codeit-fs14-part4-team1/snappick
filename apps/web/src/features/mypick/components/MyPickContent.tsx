@@ -5,6 +5,7 @@ import StateMessage from '@/components/ui/StateMessage';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { useLikedPhotos } from '../hooks/useLikedPhotos';
 import { useSavedPhotographers } from '../hooks/useSavedPhotographers';
+import { useEffect } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import LikedPhotoList from './LikedPhotoList';
 import SavedPhotographerList from './SavedPhotographerList';
@@ -27,10 +28,10 @@ export default function MyPickContent() {
 }
 
 // URL의 tab 값이 없거나 알 수 없으면 좋아요한 사진 탭을 보여줌
-type MyPickTab = 'photos' | 'photographers';
+type MyPickTab = 'likes' | 'photographers';
 
 function getSelectedTab(value: string | null): MyPickTab {
-  return value === 'photographers' ? 'photographers' : 'photos';
+  return value === 'photographers' ? 'photographers' : 'likes';
 }
 
 function MyPickTabs() {
@@ -42,7 +43,19 @@ function MyPickTabs() {
   const searchParams = useSearchParams();
 
   // 작가 프로필 등으로 갔다가 뒤로가기로 돌아와도 선택한 탭이 유지되도록 URL을 기준으로 탭을 정함
-  const tab = getSelectedTab(searchParams.get('tab'));
+  const tabParam = searchParams.get('tab');
+  const tab = getSelectedTab(tabParam);
+
+  // tab 없이 들어왔거나(헤더 메뉴의 /mypick) 알 수 없는 값이면 주소를 ?tab=likes로 맞춤
+  // 방문 기록을 늘리지 않도록 replace로 바꿈
+  useEffect(() => {
+    if (tabParam === tab) return;
+
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', tab);
+
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }, [tabParam, tab, searchParams, pathname, router]);
 
   // 선택한 탭을 URL에 반영함 (탭 전환이 방문 기록에 쌓이지 않도록 replace 사용)
   const handleTabChange = (value: string) => {
@@ -50,22 +63,14 @@ function MyPickTabs() {
     if (nextTab === tab) return;
 
     const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', nextTab);
 
-    if (nextTab === 'photos') {
-      params.delete('tab');
-    } else {
-      params.set('tab', nextTab);
-    }
-
-    const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, {
-      scroll: false,
-    });
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
   const mypickItems = [
     {
-      value: 'photos',
+      value: 'likes',
       label: '좋아요한 사진',
       count: likedPhotos?.pages[0]?.totalCount,
     },
@@ -86,7 +91,7 @@ function MyPickTabs() {
         className={styles.tabs}
       />
 
-      {tab === 'photos' ? <LikedPhotoList /> : <SavedPhotographerList />}
+      {tab === 'likes' ? <LikedPhotoList /> : <SavedPhotographerList />}
     </>
   );
 }
