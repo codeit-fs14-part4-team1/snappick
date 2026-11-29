@@ -1,0 +1,38 @@
+/* 작가 프로필 화면에서 공통 StateMessage에 붙이는 크기·배경 */
+
+/* 페이지 전체 상태 (프로필 로딩·조회 실패·준비 중·접근 제한): 헤더 아래 화면을 채움 */
+.page {
+  min-height: calc(100dvh - 81px - var(--page-padding));
+}
+
+/* 섹션 안 상태 (포트폴리오·상품·리뷰·AI 요약의 로딩·실패·빈 상태): 기존 빈 카드 크기와 배경 유지 */
+.section {
+  min-height: 146px;
+  gap: 16px;
+  padding: 20px 16px;
+  border-radius: 12px;
+  background-color: var(--color-bg-subtle);
+}
+
+/* 섹션 안 상태는 페이지 전체 상태보다 글자를 작게 표시함 (기존 빈 카드 글자 크기) */
+/* StateMessage 안의 첫 번째 문단이 제목, 그다음 문단이 설명 */
+.section p:first-child {
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.section p + p {
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* 섹션 안 로딩·조회 실패 안내: 빈 상태 카드와 구분되도록 배경 없이 표시 */
+.sectionLoad {
+  background-color: transparent;
+}
+
+@media (max-width: 767px) {
+  .page {
+    min-height: calc(100dvh - 57px - var(--page-padding));
+  }
+}

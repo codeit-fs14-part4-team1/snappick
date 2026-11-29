@@ -3,12 +3,18 @@
 import { useState } from 'react';
 
 import Button from '@/components/ui/Button';
+import StateMessage from '@/components/ui/StateMessage';
 import { useToast } from '@/components/ui/ToastProvider';
 
 import PhotographerProductModal from './PhotographerProductModal';
 
 import type { CreatePhotographerProductInput } from '../types';
 
+import SectionLoadState, {
+  isSectionLoading,
+  type SectionLoadStatus,
+} from './SectionLoadState';
+import stateStyles from './ProfileStateMessage.module.css';
 import styles from './PhotographerProducts.module.css';
 
 // 촬영 상품 데이터 타입 정의
@@ -38,6 +44,9 @@ type PhotographerProductsProps = {
     input: CreatePhotographerProductInput,
   ) => void;
   onDeleteProduct?: (productId: string) => void;
+
+  // 상품 목록 조회 상태 (로딩·실패면 제목 아래에 안내를 표시함)
+  loadStatus?: SectionLoadStatus;
 };
 
 // 촬영 시간을 시간과 분으로 변환함
@@ -60,7 +69,11 @@ export default function PhotographerProducts({
   isBasicInfoComplete,
   onApplyProduct,
   onDeleteProduct,
+  loadStatus,
 }: PhotographerProductsProps) {
+  // 상품 목록을 아직 받지 못했으면 개수에 따라 달라지는 UI는 숨김
+  const isLoadingProducts = isSectionLoading(loadStatus);
+
   // 상품 등록 제한 및 처리 결과를 안내하는 Toast를 사용함
   const { showToast } = useToast();
 
@@ -135,7 +148,7 @@ export default function PhotographerProducts({
         </h2>
 
         {/* 작가 본인의 편집 모드에서 상품 등록 안내와 추가 버튼을 표시함 */}
-        {isSelf && isEditing && (
+        {isSelf && isEditing && !isLoadingProducts && (
           <div className={styles.headingActions}>
             <p className={styles.productLimitNotice}>
               상품은 최대 3개까지 등록할 수 있어요
@@ -158,20 +171,22 @@ export default function PhotographerProducts({
           </div>
         )}
       </div>
-      {/* 상품이 없는 경우 준비 상태와 관계없이 빈 상태 박스를 표시함 */}
-      {products.length === 0 ? (
-        <div className={styles.emptyStateOwn}>
-          <p className={styles.emptyStateOwnTitle}>
-            {isSelf ? '아직 등록한 상품이 없어요' : '아직 등록된 상품이 없어요'}
-          </p>
-
-          {/* 본인 프로필이 준비되지 않은 경우 상품 등록 제한을 안내함 */}
-          {isSelf && !isReady && (
-            <p className={styles.emptyStateOwnDescription}>
-              상품은 최대 3개까지 등록할 수 있어요.
-            </p>
-          )}
-        </div>
+      {/* 조회 중·실패면 제목은 두고 안내를, 상품이 없으면 빈 상태를 표시함 */}
+      {isLoadingProducts ? (
+        <SectionLoadState subject="촬영 상품을" {...loadStatus} />
+      ) : products.length === 0 ? (
+        <StateMessage
+          className={stateStyles.section}
+          title={
+            isSelf ? '아직 등록한 상품이 없어요' : '아직 등록된 상품이 없어요'
+          }
+          // 본인 프로필이 준비되지 않은 경우 상품 등록 제한을 안내함
+          description={
+            isSelf && !isReady
+              ? '상품은 최대 3개까지 등록할 수 있어요.'
+              : undefined
+          }
+        />
       ) : (
         <ul className={styles.productList}>
           {products.map((product) => (

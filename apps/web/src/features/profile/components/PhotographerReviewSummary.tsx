@@ -1,4 +1,7 @@
+import StateMessage from '@/components/ui/StateMessage';
 import type { PhotographerReviewSummaryResponse } from '../types';
+import SectionLoadState from './SectionLoadState';
+import stateStyles from './ProfileStateMessage.module.css';
 import styles from './PhotographerReviewSummary.module.css';
 
 // AI 리뷰 요약 컴포넌트에서 사용할 Props를 정의함
@@ -6,6 +9,10 @@ type PhotographerReviewSummaryProps = {
   data?: PhotographerReviewSummaryResponse;
   isPending?: boolean;
   isError?: boolean;
+
+  // 조회 실패 시 다시 불러오기 (없으면 다시 시도 버튼을 표시하지 않음)
+  onRetry?: () => void;
+  isRetrying?: boolean;
 };
 
 // 실제 API 응답에 따라 AI 리뷰 요약 카드를 표시함
@@ -13,6 +20,8 @@ export default function PhotographerReviewSummary({
   data,
   isPending = false,
   isError = false,
+  onRetry,
+  isRetrying = false,
 }: PhotographerReviewSummaryProps) {
   // API 연결 전에는 예시 데이터나 빈 카드를 표시하지 않음
   if (!data && !isPending && !isError) {
@@ -32,14 +41,14 @@ export default function PhotographerReviewSummary({
       </h2>
 
       {/* API 조회 상태와 실제 요약 데이터에 따라 내용을 표시함 */}
-      {isPending ? (
-        <p className={styles.description} role="status">
-          AI 리뷰 요약을 불러오는 중이에요.
-        </p>
-      ) : isError ? (
-        <p className={styles.description} role="alert">
-          AI 리뷰 요약을 불러오지 못했어요.
-        </p>
+      {isPending || isError ? (
+        <SectionLoadState
+          subject="AI 리뷰 요약을"
+          isPending={isPending}
+          isError={isError}
+          onRetry={onRetry}
+          isRetrying={isRetrying}
+        />
       ) : data && hasSummary ? (
         <>
           {/* AI가 생성한 실제 리뷰 요약 문장을 표시함 */}
@@ -64,17 +73,23 @@ export default function PhotographerReviewSummary({
           </p>
         </>
       ) : data?.status === 'UPDATING' ? (
-        <p className={styles.description} role="status">
-          AI가 리뷰를 분석하고 있어요.
-        </p>
+        <StateMessage
+          className={stateStyles.section}
+          role="status"
+          title="AI가 리뷰를 분석하고 있어요"
+          description="잠시 후 요약을 확인할 수 있어요."
+        />
       ) : data?.status === 'NOT_ENOUGH' ? (
-        <p className={styles.description}>
-          리뷰가 3개 이상 등록되면 AI 요약을 생성할 수 있어요.
-        </p>
+        <StateMessage
+          className={stateStyles.section}
+          title="아직 요약할 리뷰가 부족해요"
+          description="리뷰가 3개 이상 등록되면 AI 요약을 생성할 수 있어요."
+        />
       ) : (
-        <p className={styles.description}>
-          현재 AI 리뷰 요약을 제공할 수 없어요.
-        </p>
+        <StateMessage
+          className={stateStyles.section}
+          title="현재 AI 리뷰 요약을 제공할 수 없어요"
+        />
       )}
     </section>
   );

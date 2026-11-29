@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { useToast } from '@/components/ui/ToastProvider';
 
 import PageContainer from '@/components/layout/PageContainer';
@@ -41,7 +41,11 @@ import PhotographerReviews, {
   type PhotographerReview,
 } from '@/features/profile/components/PhotographerReviews';
 
-import PhotographerPreparing from '@/features/profile/components/PhotographerPreparing';
+import AccessDenied from '@/components/ui/AccessDenied';
+import AuthCheckFailed from '@/components/ui/AuthCheckFailed';
+import LoginRequired from '@/components/ui/LoginRequired';
+import StateMessage from '@/components/ui/StateMessage';
+import stateStyles from '@/features/profile/components/ProfileStateMessage.module.css';
 import PhotoUploadModal from '@/features/photos-upload/components/PhotoUploadModal';
 import PhotoManageModal from '@/features/photos-upload/components/PhotoManageModal';
 import styles from './PhotographerProfileEdit.module.css';
@@ -169,10 +173,8 @@ function toSaveErrorMessage(error: unknown, stage: SaveStage): string {
 }
 
 export default function PhotographerProfilePage() {
-  const router = useRouter();
-
   // 현재 로그인한 사용자 정보와 인증 API 및 갱신 함수를 가져옴
-  const { user, fetchWithAuth, refreshUser } = useAuth();
+  const { user, authStatus, fetchWithAuth, refreshUser } = useAuth();
 
   // 프로필 수정 완료 및 필수 항목 누락 안내에 사용함
   const { showToast } = useToast();
@@ -229,6 +231,8 @@ export default function PhotographerProfilePage() {
     data: photographer,
     isPending,
     isError,
+    error: profileError,
+    isRefetching: isRefetchingPhotographer,
     refetch: refetchPhotographer,
   } = usePhotographerProfile(photographerId);
 
@@ -613,16 +617,53 @@ export default function PhotographerProfilePage() {
   if (isPending) {
     return (
       <PageContainer width="default">
-        <p role="status">작가 프로필을 불러오는 중이에요.</p>
+        <StateMessage
+          className={stateStyles.page}
+          role="status"
+          title="작가 프로필을 불러오는 중이에요."
+        />
       </PageContainer>
     );
   }
 
-  // 프로필 조회 실패 시 오류 표시
+  // 프로필 조회 실패 시 원인에 따라 안내를 나눠 표시함
   if (isError || !photographer) {
+    const status =
+      profileError instanceof ApiError ? profileError.status : undefined;
+
+    if (status === 401) {
+      // 서버·네트워크 문제로 로그인 확인 자체에 실패했다면 로그인을 요구하지 않고 다시 확인하게 함
+      if (authStatus === 'error') {
+        return <AuthCheckFailed />;
+      }
+
+      // 로그인이 필요한 경우 (비로그인으로 /photographers/me): 보호 경로와 같은 공통 안내
+      return <LoginRequired />;
+    }
+
+    // 권한이 없는 경우 (일반 회원으로 /photographers/me): 결제 화면과 같은 공통 안내
+    if (status === 403) {
+      return <AccessDenied />;
+    }
+
+    // 없는 작가 주소: 예약 상세와 같이 공통 404 페이지를 표시함
+    if (status === 404) {
+      notFound();
+    }
+
     return (
       <PageContainer width="default">
-        <p role="alert">작가 프로필을 불러오지 못했어요.</p>
+        <StateMessage
+          className={stateStyles.page}
+          role="alert"
+          title="작가 프로필을 불러오지 못했어요"
+          description="잠시 후 다시 시도해 주세요."
+          button={{
+            label: '다시 시도',
+            onClick: () => void refetchPhotographer(),
+            disabled: isRefetchingPhotographer,
+          }}
+        />
       </PageContainer>
     );
   }
@@ -631,7 +672,14 @@ export default function PhotographerProfilePage() {
   if (!photographer.isReady && !photographer.isSelf) {
     return (
       <PageContainer width="default">
-        <PhotographerPreparing onExplore={() => router.push('/')} />
+        <StateMessage
+          className={stateStyles.page}
+          title="준비 중인 작가예요"
+          description={
+            '작가님이 프로필을 준비하고 있어요.\n다른 작가의 사진을 둘러보세요.'
+          }
+          link={{ label: '탐색으로 가기', href: '/' }}
+        />
       </PageContainer>
     );
   }
@@ -770,6 +818,8 @@ export default function PhotographerProfilePage() {
           data={reviewSummaryQuery.data}
           isPending={reviewSummaryQuery.isPending}
           isError={reviewSummaryQuery.isError}
+          onRetry={() => void reviewSummaryQuery.refetch()}
+          isRetrying={reviewSummaryQuery.isRefetching}
         />
       )}
 
@@ -792,25 +842,26 @@ export default function PhotographerProfilePage() {
         />
       )}
 
-      {/* 실제 포트폴리오 사진 목록 표시 */}
-      {photosQuery.isPending ? (
-        <p role="status">포트폴리오를 불러오는 중이에요.</p>
-      ) : photosQuery.isError && portfolioPhotos.length === 0 ? (
-        <p role="alert">포트폴리오를 불러오지 못했어요.</p>
-      ) : (
-        <PhotographerPortfolio
-          photos={portfolioPhotos}
-          totalCount={portfolioTotalCount}
-          hasNextPage={photosQuery.hasNextPage}
-          isFetchingNextPage={photosQuery.isFetchingNextPage}
-          onLoadMore={() => void photosQuery.fetchNextPage()}
-          isSelf={photographer.isSelf}
-          isEditing={isEditingProfile && photographer.isSelf}
-          isBasicInfoComplete={isBasicInfoComplete}
-          onManagePhotos={() => setIsManageModalOpen(true)}
-          onUploadPhotos={() => setIsUploadModalOpen(true)}
-        />
-      )}
+      {/* 실제 포트폴리오 사진 목록 표시 (로딩·실패 안내는 섹션 제목 아래에 표시) */}
+      <PhotographerPortfolio
+        photos={portfolioPhotos}
+        totalCount={portfolioTotalCount}
+        hasNextPage={photosQuery.hasNextPage}
+        isFetchingNextPage={photosQuery.isFetchingNextPage}
+        onLoadMore={() => void photosQuery.fetchNextPage()}
+        isSelf={photographer.isSelf}
+        isEditing={isEditingProfile && photographer.isSelf}
+        isBasicInfoComplete={isBasicInfoComplete}
+        onManagePhotos={() => setIsManageModalOpen(true)}
+        onUploadPhotos={() => setIsUploadModalOpen(true)}
+        loadStatus={{
+          isPending: photosQuery.isPending,
+          // 이미 받은 사진이 있으면 다음 페이지 실패만으로 목록을 가리지 않음
+          isError: photosQuery.isError && portfolioPhotos.length === 0,
+          onRetry: () => void photosQuery.refetch(),
+          isRetrying: photosQuery.isRefetching,
+        }}
+      />
 
       {/* 작가 본인일 때만 포트폴리오 사진 올리기 · 관리 모달을 둠 (열림은 open으로) */}
       {photographer.isSelf && (
@@ -827,32 +878,33 @@ export default function PhotographerProfilePage() {
         </>
       )}
 
-      {/* 실제 촬영 상품 목록 표시 */}
-      {productsQuery.isPending ? (
-        <p role="status">촬영 상품을 불러오는 중이에요.</p>
-      ) : productsQuery.isError ? (
-        <p role="alert">촬영 상품을 불러오지 못했어요.</p>
-      ) : (
-        <PhotographerProducts
-          products={products}
-          isSelf={photographer.isSelf}
-          isReady={photographer.isReady}
-          isEditing={isEditingProfile && photographer.isSelf}
-          isSavingEdit={isSavingEdit}
-          isBasicInfoComplete={isBasicInfoComplete}
-          onApplyProduct={handleApplyProduct}
-          onDeleteProduct={handleDeleteProduct}
-        />
-      )}
+      {/* 실제 촬영 상품 목록 표시 (로딩·실패 안내는 섹션 제목 아래에 표시) */}
+      <PhotographerProducts
+        products={products}
+        isSelf={photographer.isSelf}
+        isReady={photographer.isReady}
+        isEditing={isEditingProfile && photographer.isSelf}
+        isSavingEdit={isSavingEdit}
+        isBasicInfoComplete={isBasicInfoComplete}
+        onApplyProduct={handleApplyProduct}
+        onDeleteProduct={handleDeleteProduct}
+        loadStatus={{
+          isPending: productsQuery.isPending,
+          isError: productsQuery.isError,
+          onRetry: () => void productsQuery.refetch(),
+          isRetrying: productsQuery.isRefetching,
+        }}
+      />
 
-      {/* 실제 리뷰 및 작가 답글 목록 표시 (프로필 수정 중에는 숨김) */}
-      {isEditingProfile &&
-      photographer.isSelf ? null : reviewsQuery.isPending ? (
-        <p role="status">리뷰를 불러오는 중이에요.</p>
-      ) : reviewsQuery.isError ? (
-        <p role="alert">리뷰를 불러오지 못했어요.</p>
-      ) : (
+      {/* 실제 리뷰 및 작가 답글 목록 표시 (로딩·실패 안내는 섹션 제목 아래에 표시) */}
+      {!(isEditingProfile && photographer.isSelf) && (
         <PhotographerReviews
+          loadStatus={{
+            isPending: reviewsQuery.isPending,
+            isError: reviewsQuery.isError,
+            onRetry: () => void reviewsQuery.refetch(),
+            isRetrying: reviewsQuery.isRefetching,
+          }}
           reviews={reviews}
           reviewCount={reviewCount}
           ratingAvg={photographer.ratingAvg}

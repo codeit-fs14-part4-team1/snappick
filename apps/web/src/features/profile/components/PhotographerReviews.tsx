@@ -4,8 +4,14 @@ import { useState } from 'react';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import Pagination from '@/components/ui/Pagination';
+import StateMessage from '@/components/ui/StateMessage';
 import { useToast } from '@/components/ui/ToastProvider';
 import { formatRelativeTime } from '@/utils/formatRelativeTime';
+import SectionLoadState, {
+  isSectionLoading,
+  type SectionLoadStatus,
+} from './SectionLoadState';
+import stateStyles from './ProfileStateMessage.module.css';
 import styles from './PhotographerReviews.module.css';
 
 // 한 페이지에 표시할 리뷰 개수
@@ -51,6 +57,9 @@ type PhotographerReviewsProps = {
 
   // 사진작가가 기존 답글을 삭제할 때 호출함
   onDeleteReply?: (reviewId: string) => Promise<void>;
+
+  // 리뷰 목록 조회 상태 (로딩·실패면 제목 아래에 안내를 표시함)
+  loadStatus?: SectionLoadStatus;
 };
 
 export default function PhotographerReviews({
@@ -62,7 +71,11 @@ export default function PhotographerReviews({
   onCreateReply,
   onUpdateReply,
   onDeleteReply,
+  loadStatus,
 }: PhotographerReviewsProps) {
+  // 리뷰 목록을 아직 받지 못했으면 리뷰 수는 표시하지 않음 (0개로 잘못 보이지 않게)
+  const isLoadingReviews = isSectionLoading(loadStatus);
+
   // API 연결 전 기존 Mock 페이지네이션 상태 유지
   const [mockCurrentPage, setMockCurrentPage] = useState(1);
 
@@ -265,26 +278,30 @@ export default function PhotographerReviews({
           </span>
         )}
 
-        <span className={styles.reviewCount}>
-          {reviewCount.toLocaleString('ko-KR')}개
-        </span>
+        {!isLoadingReviews && (
+          <span className={styles.reviewCount}>
+            {reviewCount.toLocaleString('ko-KR')}개
+          </span>
+        )}
       </div>
 
-      {/* 실제 리뷰가 0개이면 프로필 준비 상태와 관계없이 빈 상태 박스를 표시함 */}
-      {currentReviews.length === 0 ? (
+      {/* 조회 중·실패면 제목은 두고 안내를, 리뷰가 0개이면 빈 상태를 표시함 */}
+      {isLoadingReviews ? (
+        <SectionLoadState subject="리뷰를" {...loadStatus} />
+      ) : currentReviews.length === 0 ? (
         reviewCount === 0 ? (
-          <div className={styles.emptyStateOwn}>
-            <p className={styles.emptyStateOwnTitle}>
-              {isSelf
-                ? '아직 받은 리뷰가 없어요'
-                : '아직 작성된 리뷰가 없습니다.'}
-            </p>
-          </div>
+          <StateMessage
+            className={stateStyles.section}
+            title={
+              isSelf ? '아직 받은 리뷰가 없어요' : '아직 작성된 리뷰가 없어요'
+            }
+          />
         ) : (
           // 리뷰는 있지만 현재 페이지에 표시할 항목이 없는 경우를 처리함
-          <p className={styles.emptyState}>
-            현재 페이지에 표시할 리뷰가 없습니다.
-          </p>
+          <StateMessage
+            className={stateStyles.section}
+            title="현재 페이지에 표시할 리뷰가 없어요"
+          />
         )
       ) : (
         // 리뷰 목록 표시
@@ -500,7 +517,7 @@ export default function PhotographerReviews({
       )}
 
       {/* 리뷰가 있는 경우 페이지네이션 표시 */}
-      {currentReviews.length > 0 && (
+      {!isLoadingReviews && currentReviews.length > 0 && (
         <Pagination
           currentPage={currentPage}
           totalPages={totalPages}

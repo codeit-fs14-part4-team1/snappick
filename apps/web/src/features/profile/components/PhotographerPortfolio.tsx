@@ -3,6 +3,12 @@
 import Image from 'next/image';
 import Button from '@/components/ui/Button';
 import Masonry from '@/components/ui/Masonry';
+import StateMessage from '@/components/ui/StateMessage';
+import SectionLoadState, {
+  isSectionLoading,
+  type SectionLoadStatus,
+} from './SectionLoadState';
+import stateStyles from './ProfileStateMessage.module.css';
 import styles from './PhotographerPortfolio.module.css';
 
 // 포트폴리오 사진 데이터 타입 정의
@@ -35,6 +41,9 @@ type PhotographerPortfolioProps = {
 
   // 사진 업로드 모달을 열기 위한 콜백을 정의함
   onUploadPhotos?: () => void;
+
+  // 사진 목록 조회 상태 (로딩·실패면 제목 아래에 안내를 표시함)
+  loadStatus?: SectionLoadStatus;
 };
 
 // 실제 표시 비율에 맞는 Masonry 계산용 크기 반환
@@ -73,6 +82,7 @@ export default function PhotographerPortfolio({
   isBasicInfoComplete = true,
   onManagePhotos,
   onUploadPhotos,
+  loadStatus,
 }: PhotographerPortfolioProps) {
   // 원본 사진과 배치용 크기를 함께 구성
   const masonryPhotos = photos.map((photo, index) => ({
@@ -119,20 +129,22 @@ export default function PhotographerPortfolio({
       </div>
 
       {/* 사진이 없는 경우 작가 본인 여부에 따라 안내를 구분함 */}
-      {photos.length === 0 ? (
+      {/* 조회 중·실패면 제목과 관리 버튼은 두고 안내를 표시함 */}
+      {isSectionLoading(loadStatus) ? (
+        <SectionLoadState subject="포트폴리오를" {...loadStatus} />
+      ) : photos.length === 0 ? (
         isSelf ? (
-          // 작가 본인 미설정 상태의 포트폴리오 등록 안내
-          <div className={styles.emptyStateOwn}>
-            <p className={styles.emptyStateOwnTitle}>아직 올린 사진이 없어요</p>
-            <p className={styles.emptyStateOwnDescription}>
-              포트폴리오를 3장 이상 등록해 주세요
-            </p>
-          </div>
+          // 작가 본인에게는 포트폴리오 등록 조건을 함께 안내함
+          <StateMessage
+            className={stateStyles.section}
+            title="아직 올린 사진이 없어요"
+            description="포트폴리오를 3장 이상 등록해 주세요."
+          />
         ) : (
-          // 공개 프로필에서는 기존 빈 상태 안내를 유지함
-          <p className={styles.emptyState}>
-            아직 등록된 포트폴리오가 없습니다.
-          </p>
+          <StateMessage
+            className={stateStyles.section}
+            title="아직 등록된 포트폴리오가 없어요"
+          />
         )
       ) : (
         <>
