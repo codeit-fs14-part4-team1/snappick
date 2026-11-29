@@ -84,6 +84,14 @@ function isValidExpirationDate(value: string) {
   return Number(`${match[1]}${match[2]}${match[3]}`) >= getTodayKst();
 }
 
+// 형식이 맞는 유효 기간이 한국 시간 기준 오늘보다 이전이면 만료 (유효 기간 당일까지는 열 수 있음)
+function isExpiredLink(expirationPeriod: string) {
+  return (
+    /^\d{4}\.\d{2}\.\d{2}$/.test(expirationPeriod) &&
+    !isValidExpirationDate(expirationPeriod)
+  );
+}
+
 // 예약 상태와 계정 유형에 따라 결과물 전달 및 조회 영역을 표시
 export default function ReservationDeliverable({
   reservationId,
@@ -490,6 +498,9 @@ export default function ReservationDeliverable({
 
   // 결과물 전달 완료 및 구매 확정 이후 조회 영역
   if (hasDeliverable && deliverable) {
+    // 링크 유효 기간이 지났는지 확인함
+    const isLinkExpired = isExpiredLink(deliverable.expirationPeriod);
+
     const title =
       status === 'PURCHASE_CONFIRMED'
         ? isPhotographer
@@ -510,9 +521,34 @@ export default function ReservationDeliverable({
               <dt>결과물 링크</dt>
 
               <dd className={styles.linkRow}>
-                <span className={styles.linkValue}>{deliverable.link}</span>
+                {/* 유효 기간이 지나면 링크를 오류 색상·취소선으로 표시함 */}
+                <span
+                  className={`${styles.linkValue} ${isLinkExpired ? styles.linkValueExpired : ''}`}
+                >
+                  {deliverable.link}
+                </span>
 
-                {isValidLink(deliverable.link) ? (
+                {/* 만료된 링크는 열 수 없도록 연결을 제거하고 만료 표시로 바꿈 */}
+                {isLinkExpired ? (
+                  <span className={styles.linkExpired}>
+                    만료
+                    <svg
+                      className={styles.linkOpenIcon}
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M5.6 5.6 18.4 18.4" />
+                    </svg>
+                  </span>
+                ) : isValidLink(deliverable.link) ? (
                   <a
                     className={styles.linkOpenButton}
                     href={deliverable.link}
