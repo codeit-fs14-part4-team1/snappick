@@ -14,6 +14,9 @@ export type PortfolioPhoto = {
 
   // 썸네일 표시 비율 지정, 없으면 원본 비율 사용
   displayAspectRatio?: string;
+
+  // 작가가 지정한 대표 사진 여부 (API 응답의 isRepresentative)
+  isRepresentative?: boolean;
 };
 
 type PhotographerPortfolioProps = {
@@ -155,6 +158,10 @@ export default function PhotographerPortfolio({
                     role="img"
                     aria-label={`포트폴리오 예시 사진 ${imageIndex}`}
                   />
+                )}
+
+                {photo.isRepresentative && (
+                  <span className={styles.representativeBadge}>대표</span>
                 )}
               </div>
             )}

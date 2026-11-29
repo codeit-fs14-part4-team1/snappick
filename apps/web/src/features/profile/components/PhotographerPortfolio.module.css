@@ -60,9 +60,25 @@
 
 /* 사진 카드 스타일 */
 .photoItem {
+  position: relative;
   min-width: 0;
   overflow: hidden;
   border-radius: 16px;
+}
+
+/* 대표 사진 배지 (글꼴은 body의 Noto Sans KR을 그대로 사용, Caption/Medium) */
+.representativeBadge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-bg-base);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  pointer-events: none;
 }
 
 /* 사진을 표시 비율에 맞춰 카드에 채움 */
