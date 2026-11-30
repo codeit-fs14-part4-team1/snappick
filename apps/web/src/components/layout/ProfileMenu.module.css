@@ -102,6 +102,11 @@
 }
 
 @media (max-width: 767px) {
+  :global(html):has(.profileMenu),
+  :global(body):has(.profileMenu) {
+    overflow: hidden;
+  }
+
   .nickname,
   .badge,
   .arrow {
@@ -117,5 +122,6 @@
     min-width: 200px;
     border-radius: 16px 0 0 16px;
     overflow-y: auto;
+    overscroll-behavior-y: contain;
   }
 }
