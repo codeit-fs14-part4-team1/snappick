@@ -13,18 +13,23 @@ type PendingSocialAuth = SocialAuthRequestIntent & {
   state: string;
   redirectUri: string;
   createdAt: number;
+
+  // 새 창에서 진행한 인증이면 원래 창을 찾기 위한 ID (만료 후 다시 시작해도 유지함)
+  popupId?: string;
 };
 
 // 요청 정보가 유효 시간을 넘겨 만료된 경우, 같은 목적으로 다시 인증을 시작할 수 있도록 원래 요청을 담음
 export class SocialAuthExpiredError extends Error {
   readonly provider: SocialProvider;
   readonly intent: SocialAuthRequestIntent;
+  readonly popupId: string | undefined;
 
   constructor(pendingAuth: PendingSocialAuth) {
     super('소셜 인증 요청이 만료되었어요. 다시 시도해 주세요.');
     this.name = 'SocialAuthExpiredError';
     this.provider = pendingAuth.provider;
     this.intent = toIntent(pendingAuth);
+    this.popupId = pendingAuth.popupId;
   }
 }
 
@@ -44,6 +49,24 @@ function toIntent(pendingAuth: PendingSocialAuth): SocialAuthRequestIntent {
 // 소셜 인증 요청 정보의 저장 키 및 유효 시간 정의
 const SOCIAL_AUTH_STORAGE_KEY = 'snappick:social-auth';
 const SOCIAL_AUTH_TTL_MS = 10 * 60 * 1000;
+
+// 새 창 인증 설정: 창 이름(같은 창 재사용), 크기, 결과를 원래 창에 알리는 채널
+// 구글 등 제공자 화면을 거치면 보안 정책(COOP)으로 window.opener가 끊길 수 있어 같은 출처의 BroadcastChannel을 사용함
+export const SOCIAL_AUTH_POPUP_NAME = 'snappick-social-auth';
+const SOCIAL_AUTH_POPUP_WIDTH = 500;
+const SOCIAL_AUTH_POPUP_HEIGHT = 700;
+const SOCIAL_AUTH_CHANNEL = 'snappick:social-auth-result';
+
+// 새 창에서 원래 창으로 보내는 인증 결과
+// useReturnPath: 로그인 후 돌아갈 화면은 원래 창의 sessionStorage에 있어 원래 창에서 꺼냄
+export type SocialAuthPopupResult =
+  | { status: 'success'; href: string; useReturnPath?: boolean }
+  | { status: 'error'; message: string };
+
+type SocialAuthPopupMessage = SocialAuthPopupResult & { popupId: string };
+
+// 이 창에서 연 새 창의 ID (다른 탭의 결과에는 반응하지 않도록 비교함)
+let activePopupId: string | null = null;
 
 // 소셜 서비스별 인증 URL 및 환경 변수 정의
 const SOCIAL_AUTH_CONFIG = {
@@ -108,6 +131,7 @@ function isPendingSocialAuth(value: unknown): value is PendingSocialAuth {
     typeof data.redirectUri === 'string' &&
     typeof data.createdAt === 'number' &&
     Number.isFinite(data.createdAt) &&
+    (data.popupId === undefined || typeof data.popupId === 'string') &&
     (data.mode === 'login' ||
       (data.mode === 'signup' &&
         (data.accountType === 'USER' || data.accountType === 'PHOTOGRAPHER')) ||
@@ -117,11 +141,59 @@ function isPendingSocialAuth(value: unknown): value is PendingSocialAuth {
   );
 }
 
+// 요청 정보를 저장함 (새 창 인증은 창 사이에 sessionStorage가 복사되지 않는 브라우저가 있어 localStorage 사용)
+function savePendingAuth(pendingAuth: PendingSocialAuth) {
+  const storage = pendingAuth.popupId ? localStorage : sessionStorage;
+  storage.setItem(SOCIAL_AUTH_STORAGE_KEY, JSON.stringify(pendingAuth));
+}
+
+function readPendingAuth(): string | null {
+  return (
+    sessionStorage.getItem(SOCIAL_AUTH_STORAGE_KEY) ??
+    localStorage.getItem(SOCIAL_AUTH_STORAGE_KEY)
+  );
+}
+
+function clearPendingAuth() {
+  sessionStorage.removeItem(SOCIAL_AUTH_STORAGE_KEY);
+  localStorage.removeItem(SOCIAL_AUTH_STORAGE_KEY);
+}
+
+// 현재 화면 가운데에 새 창을 열 위치와 크기
+function getPopupFeatures(): string {
+  const left = Math.max(
+    0,
+    window.screenX + (window.outerWidth - SOCIAL_AUTH_POPUP_WIDTH) / 2,
+  );
+  const top = Math.max(
+    0,
+    window.screenY + (window.outerHeight - SOCIAL_AUTH_POPUP_HEIGHT) / 2,
+  );
+
+  return [
+    'popup',
+    `width=${SOCIAL_AUTH_POPUP_WIDTH}`,
+    `height=${SOCIAL_AUTH_POPUP_HEIGHT}`,
+    `left=${Math.round(left)}`,
+    `top=${Math.round(top)}`,
+  ].join(',');
+}
+
+type StartSocialAuthOptions = {
+  // popup: 새 창에서 진행 (기본값), current: 지금 창에서 이동
+  target?: 'popup' | 'current';
+
+  // 새 창 안에서 만료 후 다시 시작할 때 원래 창의 ID를 유지함
+  popupId?: string;
+};
+
 // 소셜 회원가입, 로그인 또는 계정 연동을 시작함
+// 새 창을 열었으면 'popup', 새 창이 막혀 지금 창에서 이동하면 'redirect'를 반환함
 export function startSocialAuth(
   provider: SocialProvider,
   intent: SocialAuthRequestIntent,
-): void {
+  options: StartSocialAuthOptions = {},
+): 'popup' | 'redirect' {
   // 계정 연동 요청에는 연동을 시작한 계정 정보가 필요함
   if (intent.mode === 'link' && !intent.accountId.trim()) {
     throw new Error('연동할 계정 정보를 확인하지 못했어요.');
@@ -138,6 +210,7 @@ export function startSocialAuth(
 
   // 인증 요청 위조 방지를 위해 요청마다 고유한 state를 생성함
   const state = window.crypto.randomUUID();
+  const target = options.target ?? 'popup';
 
   const pendingAuth: PendingSocialAuth = {
     ...intent,
@@ -145,10 +218,10 @@ export function startSocialAuth(
     state,
     redirectUri,
     createdAt: Date.now(),
+    popupId:
+      options.popupId ??
+      (target === 'popup' ? window.crypto.randomUUID() : undefined),
   };
-
-  // 소셜 인증 페이지에서 돌아온 후에도 기존 인증 목적을 유지함
-  sessionStorage.setItem(SOCIAL_AUTH_STORAGE_KEY, JSON.stringify(pendingAuth));
 
   // 소셜 서비스별 인가 코드 요청 URL을 생성함
   const authorizeUrl = new URL(config.authorizeUrl);
@@ -163,12 +236,74 @@ export function startSocialAuth(
     authorizeUrl.searchParams.set('scope', 'openid email');
   }
 
+  // 소셜 인증 페이지에서 돌아온 후에도 기존 인증 목적을 유지함
+  clearPendingAuth();
+  savePendingAuth(pendingAuth);
+
+  if (target === 'popup' && pendingAuth.popupId) {
+    // 클릭 직후 동기적으로 열어야 팝업 차단을 피할 수 있음
+    const popup = window.open(
+      authorizeUrl.toString(),
+      SOCIAL_AUTH_POPUP_NAME,
+      getPopupFeatures(),
+    );
+
+    if (popup) {
+      activePopupId = pendingAuth.popupId;
+      popup.focus();
+      return 'popup';
+    }
+
+    // 새 창이 차단되면 지금 창에서 진행함
+    clearPendingAuth();
+    savePendingAuth({ ...pendingAuth, popupId: undefined });
+  }
+
   window.location.assign(authorizeUrl.toString());
+  return 'redirect';
+}
+
+// 새 창에서 인증을 마친 결과를 원래 창에 알림
+export function notifySocialAuthOpener(
+  popupId: string,
+  result: SocialAuthPopupResult,
+) {
+  const channel = new BroadcastChannel(SOCIAL_AUTH_CHANNEL);
+  const message: SocialAuthPopupMessage = { ...result, popupId };
+  channel.postMessage(message);
+  channel.close();
+}
+
+// 원래 창에서 이 창이 연 새 창의 인증 결과를 받음
+export function subscribeSocialAuthResult(
+  onResult: (result: SocialAuthPopupResult) => void,
+): () => void {
+  const channel = new BroadcastChannel(SOCIAL_AUTH_CHANNEL);
+
+  channel.onmessage = (event: MessageEvent<SocialAuthPopupMessage>) => {
+    const message = event.data;
+    if (!message || !activePopupId || message.popupId !== activePopupId) {
+      return;
+    }
+
+    activePopupId = null;
+    onResult(
+      message.status === 'success'
+        ? {
+            status: 'success',
+            href: message.href,
+            useReturnPath: message.useReturnPath,
+          }
+        : { status: 'error', message: message.message },
+    );
+  };
+
+  return () => channel.close();
 }
 
 // 콜백에서 전달받은 state와 기존 인증 요청 정보를 검증함
 export function consumeSocialAuth(returnedState: string): PendingSocialAuth {
-  const storedAuth = sessionStorage.getItem(SOCIAL_AUTH_STORAGE_KEY);
+  const storedAuth = readPendingAuth();
 
   if (!storedAuth) {
     throw new Error('소셜 인증 요청 정보가 없어요. 다시 시도해 주세요.');
@@ -179,19 +314,19 @@ export function consumeSocialAuth(returnedState: string): PendingSocialAuth {
   try {
     pendingAuth = JSON.parse(storedAuth);
   } catch {
-    sessionStorage.removeItem(SOCIAL_AUTH_STORAGE_KEY);
+    clearPendingAuth();
     throw new Error('소셜 인증 요청 정보가 올바르지 않아요.');
   }
 
   if (!isPendingSocialAuth(pendingAuth) || pendingAuth.createdAt > Date.now()) {
-    sessionStorage.removeItem(SOCIAL_AUTH_STORAGE_KEY);
+    clearPendingAuth();
     throw new Error('소셜 인증 요청 정보가 올바르지 않아요.');
   }
 
   // 유효 시간이 지난 요청은 지우고, 이 탭에서 시작한 요청(state 일치)이면 원래 목적을 담아 알림
   // state가 다르면 다른 곳에서 만든 콜백 주소일 수 있으므로 다시 시작하지 않음
   if (Date.now() - pendingAuth.createdAt > SOCIAL_AUTH_TTL_MS) {
-    sessionStorage.removeItem(SOCIAL_AUTH_STORAGE_KEY);
+    clearPendingAuth();
 
     if (pendingAuth.state === returnedState) {
       throw new SocialAuthExpiredError(pendingAuth);
@@ -217,7 +352,7 @@ export function consumeSocialAuth(returnedState: string): PendingSocialAuth {
   }
 
   // 동일한 인증 요청 정보가 재사용되지 않도록 검증 후 제거함
-  sessionStorage.removeItem(SOCIAL_AUTH_STORAGE_KEY);
+  clearPendingAuth();
 
   return pendingAuth;
 }

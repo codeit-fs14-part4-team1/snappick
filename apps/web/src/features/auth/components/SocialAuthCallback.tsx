@@ -15,8 +15,10 @@ import { socialLogin, socialSignup } from '../api';
 import { takeReturnPath } from '../returnPath';
 import {
   consumeSocialAuth,
+  notifySocialAuthOpener,
   SocialAuthExpiredError,
   startSocialAuth,
+  type SocialAuthPopupResult,
 } from '../socialAuth';
 import styles from './SocialAuthCallback.module.css';
 import type {
@@ -60,6 +62,7 @@ type CallbackRestart = {
   status: 'restart';
   provider: PendingSocialAuth['provider'];
   intent: CallbackIntent;
+  popupId: string | undefined;
 };
 
 type CallbackResult =
@@ -287,6 +290,7 @@ function prepareSocialAuth(): PreparedCallback {
         status: 'restart',
         provider: error.provider,
         intent: error.intent,
+        popupId: error.popupId,
       };
     }
 
@@ -328,6 +332,30 @@ function prepareSocialAuth(): PreparedCallback {
     pendingAuth,
     input,
   };
+}
+
+// 새 창에서 진행한 인증이면 원래 창의 ID를 꺼냄 (요청 정보를 읽기 전에 실패하면 알 수 없음)
+function getPopupId(callback: PreparedCallback | null): string | undefined {
+  if (callback?.status === 'ready') return callback.pendingAuth.popupId;
+  if (callback?.status === 'restart') return callback.popupId;
+  return undefined;
+}
+
+// 새 창이면 원래 창에 결과를 알리고 창을 닫음
+// 지금 창에서 진행했거나 창을 닫지 못한 경우(브라우저 정책)에는 이 창에서 결과를 처리함
+function finishSocialAuth(
+  popupId: string | undefined,
+  result: SocialAuthPopupResult,
+  fallback: () => void,
+) {
+  if (!popupId) {
+    fallback();
+    return;
+  }
+
+  notifySocialAuthOpener(popupId, result);
+  window.close();
+  window.setTimeout(fallback, 500);
 }
 
 // 인증 목적에 따라 회원가입, 로그인 또는 계정 연동 요청을 처리함
@@ -493,6 +521,8 @@ export default function SocialAuthCallback() {
       .then((result) => {
         if (!active) return;
 
+        const popupId = getPopupId(callbackRef.current);
+
         if (result.status === 'success') {
           // 계정 연동 성공 시 기존 계정 정보 캐시를 갱신 대상으로 지정함
           if (result.linkedAccountId) {
@@ -502,12 +532,28 @@ export default function SocialAuthCallback() {
             });
           }
 
-          router.replace(result.href);
+          const callback = callbackRef.current;
+
+          finishSocialAuth(
+            popupId,
+            {
+              status: 'success',
+              href: result.href,
+              useReturnPath:
+                callback?.status === 'ready' &&
+                callback.pendingAuth.mode === 'login',
+            },
+            () => router.replace(result.href),
+          );
         } else if (result.status === 'restart') {
           // 새 state로 같은 목적의 인증을 시작해 제공자 인증 창으로 이동함
           try {
             setIsRestarting(true);
-            startSocialAuth(result.provider, result.intent);
+            // 새 창 안에서는 다시 새 창을 열지 않고 이 창에서 이동하되, 원래 창 ID는 유지함
+            startSocialAuth(result.provider, result.intent, {
+              target: 'current',
+              popupId: result.popupId,
+            });
           } catch (error) {
             setIsRestarting(false);
             setFailure(
@@ -522,12 +568,20 @@ export default function SocialAuthCallback() {
         } else if (result.status === 'error') {
           // 연결 결과를 내 정보 화면에서 표시하도록 이동함
           if (result.presentation === 'toast') {
-            router.replace(result.target.href);
+            finishSocialAuth(
+              popupId,
+              { status: 'success', href: result.target.href },
+              () => router.replace(result.target.href),
+            );
             return;
           }
 
-          // 나머지 인증 오류는 기존 콜백 화면에서 안내함
-          setFailure(result);
+          // 나머지 인증 오류는 원래 창에 토스트로 알리고, 지금 창에서 진행했다면 콜백 화면에서 안내함
+          finishSocialAuth(
+            popupId,
+            { status: 'error', message: result.message },
+            () => setFailure(result),
+          );
         }
       })
       .catch(() => {

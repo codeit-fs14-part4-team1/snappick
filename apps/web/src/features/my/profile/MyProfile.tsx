@@ -368,11 +368,18 @@ function AccountCard({ accountId }: { accountId: string }) {
     setConnectingProvider(provider);
 
     try {
-      // 연동을 시작한 계정 정보를 유지하며 소셜 인증 페이지로 이동함
-      startSocialAuth(provider, {
+      // 연동을 시작한 계정 정보를 유지하며 소셜 인증을 새 창에서 진행함
+      const opened = startSocialAuth(provider, {
         mode: 'link',
         accountId,
       });
+
+      // 새 창으로 열었으면 이 화면은 그대로 남으므로 연결 중 상태를 풀어 줌
+      // (결과는 새 창에서 받아 화면을 새로 불러오거나 오류 토스트로 알림)
+      if (opened === 'popup') {
+        connectingRef.current = false;
+        setConnectingProvider(null);
+      }
     } catch {
       connectingRef.current = false;
       setConnectingProvider(null);

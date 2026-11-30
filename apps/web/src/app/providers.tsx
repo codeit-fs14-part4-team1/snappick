@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { AuthProvider } from '@/features/auth/context/AuthContext';
 import { ToastProvider } from '../components/ui/ToastProvider';
 import { GuestLoginProvider } from '../components/ui/GuestLoginProvider';
+import SocialAuthPopupListener from '@/features/auth/components/SocialAuthPopupListener';
 import { ApiError } from '@/lib/api';
 
 // 기본 재시도 횟수 (React Query 기본값과 같음)
@@ -48,7 +49,11 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       <AuthProvider>
         {/* 모든 페이지에서 공통 토스트를 사용할 수 있도록 연결함 */}
         <GuestLoginProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            {/* 소셜 인증 새 창의 결과를 원래 창에서 받아 처리함 */}
+            <SocialAuthPopupListener />
+            {children}
+          </ToastProvider>
         </GuestLoginProvider>
       </AuthProvider>
 
