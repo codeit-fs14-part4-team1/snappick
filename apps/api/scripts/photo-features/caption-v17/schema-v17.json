@@ -1,0 +1,112 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "subject",
+    "place",
+    "time",
+    "weather",
+    "light_source",
+    "light_direction",
+    "exposure",
+    "color",
+    "shot_size",
+    "angle",
+    "people_count",
+    "pose",
+    "gaze",
+    "mood",
+    "look",
+    "look_2",
+    "look_3",
+    "summary"
+  ],
+  "properties": {
+    "subject": {
+      "type": "string",
+      "enum": ["PEOPLE", "ANIMAL", "PEOPLE_AND_ANIMAL", "OBJECT_SCENE"]
+    },
+    "place": {
+      "type": "string",
+      "enum": [
+        "STUDIO",
+        "INDOOR",
+        "SEMI_OUTDOOR",
+        "NATURE",
+        "URBAN",
+        "WATERSIDE",
+        "UNKNOWN"
+      ]
+    },
+    "time": {
+      "type": "string",
+      "enum": ["DAY", "BLUE_HOUR", "GOLDEN_HOUR", "NIGHT", "UNKNOWN"]
+    },
+    "weather": {
+      "type": "string",
+      "enum": ["CLEAR", "OVERCAST", "RAIN", "SNOW", "FOG", "UNKNOWN"]
+    },
+    "light_source": {
+      "type": "string",
+      "enum": ["NATURAL", "STUDIO", "INDOOR_LAMP", "FLASH", "UNKNOWN"]
+    },
+    "light_direction": {
+      "type": "string",
+      "enum": ["FRONT", "SIDE", "BACK", "DIFFUSE", "UNKNOWN"]
+    },
+    "exposure": {
+      "type": "string",
+      "enum": ["HIGH_KEY", "NORMAL", "LOW_KEY"]
+    },
+    "color": {
+      "type": "string",
+      "enum": ["WARM", "COOL", "NEUTRAL", "PASTEL", "VIVID", "MUTED", "MONO"]
+    },
+    "shot_size": {
+      "type": "string",
+      "enum": ["CLOSEUP", "HALF", "FULL", "WIDE"]
+    },
+    "angle": {
+      "type": "string",
+      "enum": ["EYE", "HIGH", "LOW"]
+    },
+    "people_count": {
+      "type": "string",
+      "enum": ["NONE", "ONE", "TWO", "SMALL_GROUP", "LARGE_GROUP"]
+    },
+    "pose": {
+      "type": "string",
+      "enum": ["CANDID", "POSED", "MOTION", "NONE"]
+    },
+    "gaze": {
+      "type": "string",
+      "enum": ["CAMERA", "AWAY", "SIDE_BACK", "NONE"]
+    },
+    "mood": {
+      "type": "string",
+      "enum": [
+        "EMOTIONAL",
+        "CHEERFUL",
+        "CALM",
+        "ROMANTIC",
+        "ELEGANT",
+        "PLAYFUL"
+      ]
+    },
+    "look": {
+      "type": "string",
+      "enum": ["VINTAGE", "BRIGHT", "DREAMY", "CINEMATIC", "MINIMAL"]
+    },
+    "look_2": {
+      "type": "string",
+      "enum": ["VINTAGE", "BRIGHT", "DREAMY", "CINEMATIC", "MINIMAL"]
+    },
+    "look_3": {
+      "type": "string",
+      "enum": ["VINTAGE", "BRIGHT", "DREAMY", "CINEMATIC", "MINIMAL"]
+    },
+    "summary": {
+      "type": "string"
+    }
+  }
+}
