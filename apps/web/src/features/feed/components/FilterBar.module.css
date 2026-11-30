@@ -77,12 +77,21 @@
 
 @media (max-width: 767px) {
   .bar {
-    gap: 16px;
+    gap: 9px;
     padding-top: 24px;
   }
 
   .categories {
     margin-top: 0;
+  }
+
+  /* 공용 Tabs는 그대로 두고 피드 카테고리 탭만 조정 */
+  .bar .categories {
+    gap: 18px;
+  }
+
+  .categories button {
+    font-size: 15px;
   }
 
   .count {

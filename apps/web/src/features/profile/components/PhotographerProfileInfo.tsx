@@ -257,12 +257,12 @@ export default function PhotographerProfileInfo({
                   onClick={handleSaveClick}
                   disabled={saveMutation.isPending}
                 >
-                  {/* 저장 여부에 따라 북마크 이미지 변경 */}
+                  {/* 저장 여부에 따라 북마크 이미지 변경 (그려진 아이콘이 공유보다 커서 34px로 맞춤) */}
                   <Image
                     src={saved ? '/save-filled.png' : '/save.png'}
                     alt=""
-                    width={48}
-                    height={48}
+                    width={34}
+                    height={34}
                   />
                 </button>
               )}
