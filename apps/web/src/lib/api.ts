@@ -6,7 +6,15 @@ export class ApiError extends Error {
   readonly code: string | undefined;
   readonly serverMessage: string | undefined;
 
-  constructor(status: number, code?: string, serverMessage?: string) {
+  // 서버가 함께 내려준 추가 정보 (예: 로그인 제한의 남은 시간 retryAfterSeconds)
+  readonly details: Record<string, unknown> | undefined;
+
+  constructor(
+    status: number,
+    code?: string,
+    serverMessage?: string,
+    details?: Record<string, unknown>,
+  ) {
     // 기존 인증 및 API 오류 처리 방식과의 호환성을 유지
     super(`API 요청 실패: ${status}`);
 
@@ -14,6 +22,7 @@ export class ApiError extends Error {
     this.status = status;
     this.code = code;
     this.serverMessage = serverMessage;
+    this.details = details;
   }
 }
 
@@ -32,12 +41,15 @@ export async function createApiError(response: Response): Promise<ApiError> {
     return new ApiError(response.status);
   }
 
-  const { code, message } = body as Record<string, unknown>;
+  const { code, message, details } = body as Record<string, unknown>;
 
   return new ApiError(
     response.status,
     typeof code === 'string' ? code : undefined,
     typeof message === 'string' ? message : undefined,
+    typeof details === 'object' && details !== null
+      ? (details as Record<string, unknown>)
+      : undefined,
   );
 }
 

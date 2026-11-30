@@ -3,6 +3,7 @@ import {
   authenticate,
   optionalAuthenticate,
 } from '../../middlewares/authenticate.js';
+import { loginRateLimit } from '../../middlewares/login-rate-limit.js';
 import {
   changePasswordHandler,
   checkNicknameHandler,
@@ -17,7 +18,7 @@ import {
 export const authRouter: Router = Router();
 
 authRouter.post('/signup', signupHandler);
-authRouter.post('/login', loginHandler);
+authRouter.post('/login', loginRateLimit, loginHandler);
 authRouter.post('/refresh', refreshHandler);
 authRouter.post('/logout', logoutHandler);
 

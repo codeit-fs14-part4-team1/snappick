@@ -3,16 +3,17 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { takeReturnPath } from '@/features/auth/returnPath';
-import { apiFetch } from '@/lib/api';
+import { ApiError, apiFetch } from '@/lib/api';
 import { useToast } from '@/components/ui/ToastProvider';
 
 import { startSocialAuth } from '../socialAuth';
 import type { SocialProvider } from '../types';
 
 import Button from '@/components/ui/Button';
+import Modal from '@/components/ui/Modal';
 import AuthMethodButtons from './AuthMethodButtons';
 import styles from './LoginForm.module.css';
 
@@ -21,6 +22,28 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 type LoginResponse = {
   accessToken: string;
 };
+
+// 서버가 남은 시간을 알려주지 않으면 서버 제한 시간(15분)만큼 막음
+const DEFAULT_LOGIN_LOCK_SECONDS = 15 * 60;
+
+// 같은 이메일로 로그인 실패가 쌓여 서버가 막은 상태 (서버는 이메일 기준으로 막음)
+type LoginLock = {
+  email: string;
+  until: number;
+};
+
+// 로그인 제한 응답(429)에서 남은 시간(초)을 꺼냄
+function getRetryAfterSeconds(error: ApiError): number {
+  const seconds = error.details?.retryAfterSeconds;
+  return typeof seconds === 'number' && seconds > 0
+    ? seconds
+    : DEFAULT_LOGIN_LOCK_SECONDS;
+}
+
+// 서버와 같은 기준으로 이메일을 비교함
+function normalizeEmail(value: string): string {
+  return value.trim().toLowerCase();
+}
 
 // 이메일의 입력 여부와 기본 형식을 확인함
 function getEmailError(value: string): string {
@@ -60,6 +83,25 @@ export default function LoginForm() {
     'idle' | 'success' | 'invalid'
   >('idle');
 
+  // 로그인 시도가 너무 많아 막힌 이메일과 풀리는 시각, 안내 모달의 열림 상태
+  const [loginLock, setLoginLock] = useState<LoginLock | null>(null);
+  const [lockModalMinutes, setLockModalMinutes] = useState<number | null>(null);
+
+  // 막힌 시간이 지나면 다시 로그인할 수 있도록 풀어 줌
+  useEffect(() => {
+    if (!loginLock) return;
+
+    const timer = window.setTimeout(
+      () => setLoginLock(null),
+      Math.max(0, loginLock.until - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [loginLock]);
+
+  // 막힌 이메일로 다시 로그인하려는 경우에만 버튼을 막음 (다른 이메일은 시도 가능)
+  const isLoginLocked =
+    loginLock !== null && loginLock.email === normalizeEmail(email);
+
   // 입력창에서 다른 곳으로 이동한 뒤부터 오류를 표시함
   const emailError = emailTouched ? getEmailError(email) : '';
   const passwordError =
@@ -72,7 +114,12 @@ export default function LoginForm() {
   async function handleLoginSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!isLoginFormValid || isSubmitting || loginStatus === 'success') {
+    if (
+      !isLoginFormValid ||
+      isSubmitting ||
+      isLoginLocked ||
+      loginStatus === 'success'
+    ) {
       return;
     }
 
@@ -111,6 +158,23 @@ export default function LoginForm() {
       // 로그인 완료 후 원래 화면으로 이동함 (없으면 메인 페이지)
       router.replace(takeReturnPath());
     } catch (error) {
+      // 같은 이메일로 로그인 실패가 너무 많으면 안내 모달을 띄우고 남은 시간 동안 버튼을 막음
+      if (
+        !loginApiSucceeded &&
+        error instanceof ApiError &&
+        error.status === 429
+      ) {
+        const seconds = getRetryAfterSeconds(error);
+
+        setLoginStatus('idle');
+        setLoginLock({
+          email: normalizeEmail(email),
+          until: Date.now() + seconds * 1000,
+        });
+        setLockModalMinutes(Math.ceil(seconds / 60));
+        return;
+      }
+
       // 로그인 API의 인증 정보 오류만 invalid로 처리함
       if (
         !loginApiSucceeded &&
@@ -238,11 +302,21 @@ export default function LoginForm() {
           size="lg"
           fullWidth
           disabled={
-            !isLoginFormValid || isSubmitting || loginStatus === 'success'
+            !isLoginFormValid ||
+            isSubmitting ||
+            isLoginLocked ||
+            loginStatus === 'success'
           }
         >
           {isSubmitting ? '로그인 중...' : '로그인'}
         </Button>
+
+        {/* 모달을 닫은 뒤에도 버튼이 막힌 이유를 알 수 있도록 안내함 */}
+        {isLoginLocked && (
+          <p className={styles.errorMessage} role="status">
+            로그인 시도가 너무 많아 잠시 후 다시 로그인할 수 있어요.
+          </p>
+        )}
 
         {/* 이메일 또는 비밀번호 불일치 오류를 표시함 */}
         {loginStatus === 'invalid' && (
@@ -251,6 +325,21 @@ export default function LoginForm() {
           </p>
         )}
       </form>
+
+      {/* 로그인 시도 제한 안내 (다른 확인창과 같은 형태) */}
+      <Modal
+        open={lockModalMinutes !== null}
+        onClose={() => setLockModalMinutes(null)}
+        variant="confirm"
+        title="로그인 시도가 너무 많아요"
+        description={`보안을 위해 이 계정의 로그인을 잠시 막았어요. ${lockModalMinutes ?? 0}분 뒤 다시 시도해 주세요.`}
+        className={styles.confirm}
+        footer={
+          <Button variant="primary" onClick={() => setLockModalMinutes(null)}>
+            확인
+          </Button>
+        }
+      />
 
       {/* 이메일 로그인과 소셜 로그인 사이를 구분함 */}
       <div className={styles.divider}>
