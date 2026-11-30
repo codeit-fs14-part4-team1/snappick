@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import type { HeaderUser } from './Header';
 import { useAuth } from '@/features/auth/context/AuthContext';
+import Avatar from '@/components/ui/Avatar';
 import { useToast } from '@/components/ui/ToastProvider';
 import styles from './ProfileMenu.module.css';
 import Link from 'next/link';
@@ -99,20 +100,7 @@ export default function ProfileMenu({ user }: ProfileMenuProps) {
         className={styles.profileButton}
         onClick={() => setIsOpen((open) => !open)}
       >
-        {user.profileImageUrl ? (
-          <Image
-            src={user.profileImageUrl}
-            alt=""
-            width={32}
-            height={32}
-            unoptimized
-            className={styles.avatar}
-          />
-        ) : (
-          <span aria-hidden="true" className={styles.avatarPlaceholder}>
-            {user.nickname.charAt(0)}
-          </span>
-        )}
+        <Avatar src={user.profileImageUrl} nickname={user.nickname} size="sm" />
         <span className={styles.nickname}>{user.nickname}</span>
         {user.accountType === 'PHOTOGRAPHER' && (
           <span className={styles.badge}>작가</span>

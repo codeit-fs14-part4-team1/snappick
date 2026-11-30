@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { CategoryLabel } from '@/constants/enum-labels';
+import Avatar from '@/components/ui/Avatar';
 import { useToast } from '@/components/ui/ToastProvider';
 import { useTogglePhotographerSave } from '@/features/profile/hooks/useTogglePhotographerSave';
 import type { SavedPhotographer } from '../types';
@@ -60,17 +61,12 @@ export default function PhotographerCard({
         </div>
         <div className={styles.info}>
           <div className={styles.profile}>
-            <span className={styles.avatar}>
-              {profileImageUrl && (
-                <Image
-                  src={profileImageUrl}
-                  alt=""
-                  fill
-                  sizes="32px"
-                  className={styles.avatarImage}
-                />
-              )}
-            </span>
+            <Avatar
+              src={profileImageUrl}
+              nickname={nickname}
+              size="sm"
+              className={styles.avatar}
+            />
             <span className={styles.nickname}>{nickname}</span>
           </div>
           {photographer.categories.length > 0 && (

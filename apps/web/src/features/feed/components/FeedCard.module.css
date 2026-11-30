@@ -112,17 +112,6 @@
   min-width: 0;
 }
 
-/* 기본 아바타 placeholder, 흰 테두리로 사진과 분리 */
-.avatar {
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  border: 2px solid var(--color-bg-base);
-  border-radius: 50%;
-  background: var(--color-bg-subtle);
-  object-fit: cover;
-}
-
 /* 긴 닉네임은 말줄임 */
 .nickname {
   overflow: hidden;

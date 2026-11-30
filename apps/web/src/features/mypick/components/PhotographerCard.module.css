@@ -46,20 +46,6 @@
   min-width: 0;
 }
 
-.avatar {
-  position: relative;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  overflow: hidden;
-  border-radius: 50%;
-  background: var(--color-bg-subtle);
-}
-
-.avatarImage {
-  object-fit: cover;
-}
-
 .nickname {
   overflow: hidden;
   color: var(--color-text-primary);
@@ -172,7 +158,7 @@
     aspect-ratio: 165 / 148;
   }
 
-  .avatar {
+  .profile .avatar {
     display: none;
   }
 }

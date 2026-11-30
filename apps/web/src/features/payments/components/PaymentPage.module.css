@@ -60,8 +60,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.productImage,
-.avatar {
+.productImage {
   background: #d7d7d7;
 }
 .photographer {
@@ -70,13 +69,6 @@
   align-items: center;
   font-size: 16px;
   line-height: 24px;
-}
-.avatar {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  object-fit: cover;
 }
 .rows {
   display: flex;

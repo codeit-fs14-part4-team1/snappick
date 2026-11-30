@@ -6,6 +6,7 @@ import { CategoryLabel, StyleLabel } from '@/constants/enum-labels';
 import type { PhotoDetail } from '../types';
 import type { CSSProperties } from 'react';
 import styles from './PhotoDetailContent.module.css';
+import Avatar from '@/components/ui/Avatar';
 import HeartIcon from '@/components/ui/HeartIcon';
 import PhotoShareButton from './PhotoShareButton';
 import { usePhotoLikeAction } from '../hooks/usePhotoLikeAction';
@@ -113,20 +114,11 @@ export default function PhotoDetailContent({
           href={`/photographers/${photographer.id}`}
           className={styles.photographer}
         >
-          {photographer.profileImageUrl ? (
-            <Image
-              src={photographer.profileImageUrl}
-              width={48}
-              height={48}
-              alt=""
-              unoptimized
-              className={styles.avatar}
-            />
-          ) : (
-            <span aria-hidden="true" className={styles.avatarPlaceholder}>
-              {photographer.nickname.charAt(0)}
-            </span>
-          )}
+          <Avatar
+            src={photographer.profileImageUrl}
+            nickname={photographer.nickname}
+            size="lg"
+          />
           <div className={styles.photographerText}>
             <p className={styles.nickname}>{photographer.nickname}</p>
             <p className={styles.rating}>

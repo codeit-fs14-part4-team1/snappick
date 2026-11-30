@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import PageContainer from '@/components/layout/PageContainer';
+import Avatar from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
 import type { QuoteDraft } from '@/features/chats/quote';
 import {
@@ -93,17 +94,11 @@ export default function PaymentPage({
               <div className={styles.productInfo}>
                 <h3>{quote.quoteName}</h3>
                 <div className={styles.photographer}>
-                  {profileImageUrl ? (
-                    <Image
-                      src={profileImageUrl}
-                      alt=""
-                      width={32}
-                      height={32}
-                      className={styles.avatar}
-                    />
-                  ) : (
-                    <span className={styles.avatar} aria-hidden="true" />
-                  )}
+                  <Avatar
+                    src={profileImageUrl || null}
+                    nickname={photographerName}
+                    size="sm"
+                  />
                   <strong>{photographerName}</strong>
                 </div>
               </div>

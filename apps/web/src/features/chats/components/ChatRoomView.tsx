@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import ChatAvatar from './ChatAvatar';
+import Avatar from '@/components/ui/Avatar';
 import type { ChatRoomSummary, ChatViewerRole } from '../types';
 import { getPartnerName } from '../utils';
 import styles from './ChatRoomView.module.css';
@@ -16,10 +16,10 @@ export default function ChatRoomView({
 }) {
   const profile = (
     <>
-      <ChatAvatar
+      <Avatar
         src={room.partner.profileImageUrl}
         nickname={room.partner.nickname}
-        size={32}
+        size="sm"
       />
       <span className={styles.profileName}>{getPartnerName(room.partner)}</span>
     </>

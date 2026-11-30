@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import type { FeedPhoto } from '../types';
 import styles from './FeedCard.module.css';
+import Avatar from '@/components/ui/Avatar';
 import HeartIcon from '@/components/ui/HeartIcon';
 import { usePhotoLikeAction } from '@/features/photos/hooks/usePhotoLikeAction';
 
@@ -54,18 +55,12 @@ export default function FeedCard({ photo, onOpen }: FeedCardProps) {
           </button>
         )}
         <div className={styles.author}>
-          {photo.photographer.profileImageUrl ? (
-            <Image
-              src={photo.photographer.profileImageUrl}
-              width={24}
-              height={24}
-              alt=""
-              unoptimized
-              className={styles.avatar}
-            />
-          ) : (
-            <span className={styles.avatar} aria-hidden="true" />
-          )}
+          <Avatar
+            src={photo.photographer.profileImageUrl}
+            nickname={photo.photographer.nickname}
+            size="xs"
+            ring
+          />
           <span className={styles.nickname}>{photo.photographer.nickname}</span>
         </div>
       </div>

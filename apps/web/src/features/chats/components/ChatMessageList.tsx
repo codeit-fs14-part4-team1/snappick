@@ -3,7 +3,7 @@
 import { Fragment, useEffect, type ReactNode } from 'react';
 import Button from '@/components/ui/Button';
 import ScrollToEdgeButton from '@/components/ui/ScrollToEdgeButton';
-import ChatAvatar from './ChatAvatar';
+import Avatar from '@/components/ui/Avatar';
 import InquiryCard from './InquiryCard';
 import QuoteMessageCard from './QuoteMessageCard';
 import ReservationEventCard from './ReservationEventCard';
@@ -309,11 +309,7 @@ export default function ChatMessageList({
         >
           {newMessage.messageType !== 'SYSTEM' && (
             <>
-              <ChatAvatar
-                src={partnerImageUrl}
-                nickname={partnerName}
-                size={22}
-              />
+              <Avatar src={partnerImageUrl} nickname={partnerName} size="xs" />
               <strong className={styles.newMessageName}>{partnerName}</strong>
             </>
           )}

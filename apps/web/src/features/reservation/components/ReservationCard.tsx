@@ -1,5 +1,5 @@
-import Image from 'next/image';
 import Link from 'next/link';
+import Avatar from '@/components/ui/Avatar';
 
 import { ReservationStatusLabel } from '@/constants/enum-labels';
 import { formatDateWithWeekday, formatTime } from '@/utils/dateTime';
@@ -89,21 +89,12 @@ export default function ReservationCard({ reservation }: ReservationCardProps) {
 
       {/* 예약 상대방의 프로필 정보를 표시함 */}
       <div className={styles.counterpart}>
-        {counterpart?.profileImageUrl ? (
-          <Image
-            src={counterpart.profileImageUrl}
-            alt=""
-            width={32}
-            height={32}
-            className={styles.avatar}
-            unoptimized
-          />
-        ) : (
-          // 헤더 프로필과 같이 프로필 사진이 없으면 닉네임 첫 글자를 표시함
-          <span className={styles.avatarFallback} aria-hidden="true">
-            {counterpart?.nickname.trim().charAt(0)}
-          </span>
-        )}
+        {/* 프로필 사진이 없거나 불러오지 못하면 닉네임 첫 글자를 표시함 */}
+        <Avatar
+          src={counterpart?.profileImageUrl ?? null}
+          nickname={counterpart?.nickname ?? null}
+          size="sm"
+        />
         <strong className={styles.counterpartName}>
           {counterpart?.nickname ?? '상대방 정보 없음'}
         </strong>

@@ -319,30 +319,6 @@
   min-width: 0;
 }
 
-/* 상대방 프로필 이미지 */
-.avatar {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-/* 프로필 이미지가 없는 경우: 헤더 프로필과 같이 닉네임 첫 글자 표시 */
-.avatarFallback {
-  display: flex;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-  font-size: 18px;
-  font-weight: 700;
-}
-
 /* 상대방 닉네임과 별점 정보를 세로로 배치 */
 .counterpartInfo {
   display: flex;
