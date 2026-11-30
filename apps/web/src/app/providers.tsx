@@ -6,6 +6,28 @@ import { useState } from 'react';
 import { AuthProvider } from '@/features/auth/context/AuthContext';
 import { ToastProvider } from '../components/ui/ToastProvider';
 import { GuestLoginProvider } from '../components/ui/GuestLoginProvider';
+import { ApiError } from '@/lib/api';
+
+// 기본 재시도 횟수 (React Query 기본값과 같음)
+const MAX_QUERY_RETRIES = 3;
+
+// 요청 시간 초과(408)·요청 과다(429)는 잠시 뒤 성공할 수 있어 재시도함
+const RETRYABLE_CLIENT_ERRORS = new Set([408, 429]);
+
+// 4xx는 다시 요청해도 결과가 같으므로(로그인 필요, 권한 없음, 없는 주소 등) 재시도하지 않고 바로 안내함
+// 서버 오류(5xx)·네트워크 오류는 일시적일 수 있어 기존처럼 재시도함
+function shouldRetryQuery(failureCount: number, error: Error) {
+  if (
+    error instanceof ApiError &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    !RETRYABLE_CLIENT_ERRORS.has(error.status)
+  ) {
+    return false;
+  }
+
+  return failureCount < MAX_QUERY_RETRIES;
+}
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -14,6 +36,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         defaultOptions: {
           queries: {
             staleTime: 60 * 1000, //1분
+            retry: shouldRetryQuery,
           },
         },
       }),

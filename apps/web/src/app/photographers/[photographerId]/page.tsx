@@ -640,6 +640,16 @@ export default function PhotographerProfilePage() {
     }
   };
 
+  // 본인 프로필(me)은 보호 경로와 같이 로그인 상태를 먼저 확인해 바로 안내함
+  // 헤더에서 로그아웃해도 프로필 조회를 기다리지 않고 즉시 로그인 안내를 표시함
+  if (photographerId === 'me' && authStatus === 'error') {
+    return <AuthCheckFailed />;
+  }
+
+  if (photographerId === 'me' && authStatus === 'unauthenticated') {
+    return <LoginRequired />;
+  }
+
   // 프로필 조회 중 로딩 상태 표시
   if (isPending) {
     return (
