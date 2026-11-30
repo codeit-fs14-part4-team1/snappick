@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState, type MouseEvent } from 'react';
 import type { ReservationStatus } from '@snappick/shared';
 import StateMessage from '@/components/ui/StateMessage';
 import { useReservationReviewEligibility } from '../hooks/useReservationReview';
@@ -115,6 +115,9 @@ export default function ReservationDeliverable({
 
   const [link, setLink] = useState('');
   const [expirationPeriod, setExpirationPeriod] = useState('');
+  const [expiredLinkPeriod, setExpiredLinkPeriod] = useState<string | null>(
+    null,
+  );
   const [notice, setNotice] = useState('');
 
   const hasDeliverable =
@@ -157,6 +160,50 @@ export default function ReservationDeliverable({
     Boolean(reviewEligibilityQuery.data);
 
   const deliverable = deliverableQuery.data;
+  const linkExpirationPeriod = hasDeliverable
+    ? deliverable?.expirationPeriod
+    : undefined;
+
+  useEffect(() => {
+    if (
+      !linkExpirationPeriod ||
+      !/^\d{4}\.\d{2}\.\d{2}$/.test(linkExpirationPeriod)
+    ) {
+      return;
+    }
+
+    // 유효 기간 당일까지 열 수 있어 한국 시간 기준 다음 날 0시에 갱신한다.
+    const expiresAt =
+      Date.parse(
+        `${linkExpirationPeriod.replaceAll('.', '-')}T00:00:00+09:00`,
+      ) +
+      24 * 60 * 60 * 1000;
+    if (!Number.isFinite(expiresAt)) return;
+
+    let timer: number | undefined;
+    const refreshExpiration = () => {
+      window.clearTimeout(timer);
+      if (isExpiredLink(linkExpirationPeriod)) {
+        setExpiredLinkPeriod(linkExpirationPeriod);
+        return;
+      }
+
+      // 만료일이 멀어도 브라우저 타이머의 최대 지연 시간을 넘기지 않는다.
+      timer = window.setTimeout(
+        refreshExpiration,
+        Math.min(Math.max(1, expiresAt - Date.now()), 2_147_483_647),
+      );
+    };
+
+    refreshExpiration();
+    window.addEventListener('focus', refreshExpiration);
+    document.addEventListener('visibilitychange', refreshExpiration);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', refreshExpiration);
+      document.removeEventListener('visibilitychange', refreshExpiration);
+    };
+  }, [linkExpirationPeriod]);
 
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
@@ -515,7 +562,19 @@ export default function ReservationDeliverable({
   // 결과물 전달 완료 및 구매 확정 이후 조회 영역
   if (hasDeliverable && deliverable) {
     // 링크 유효 기간이 지났는지 확인함
-    const isLinkExpired = isExpiredLink(deliverable.expirationPeriod);
+    const { expirationPeriod: validThrough } = deliverable;
+    const isLinkExpired =
+      expiredLinkPeriod === validThrough || isExpiredLink(validThrough);
+
+    const checkExpirationBeforeOpen = (
+      event: MouseEvent<HTMLAnchorElement>,
+    ) => {
+      if (event.type === 'auxclick' && event.button !== 1) return;
+      if (!isExpiredLink(validThrough)) return;
+
+      event.preventDefault();
+      setExpiredLinkPeriod(validThrough);
+    };
 
     const title =
       status === 'PURCHASE_CONFIRMED'
@@ -570,6 +629,8 @@ export default function ReservationDeliverable({
                     href={deliverable.link}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={checkExpirationBeforeOpen}
+                    onAuxClick={checkExpirationBeforeOpen}
                   >
                     열기
                     <svg
