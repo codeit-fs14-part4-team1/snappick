@@ -117,9 +117,21 @@ export type BatchRequest = {
   representativePhotoId?: string;
 };
 
+type BatchAction = 'UPDATE' | 'DELETE' | 'REPRESENTATIVE';
+
+export type BatchFailure = {
+  action: BatchAction;
+  photoId: string;
+  code: string;
+  message: string;
+};
+
 export type BatchResponse = {
   updatedCount: number;
   deletedCount: number;
   representativePhotoId: string | null;
   photoCount: number;
+  skippedPhotoIds: string[];
+  retry: BatchRequest | null;
+  failures: BatchFailure[];
 };

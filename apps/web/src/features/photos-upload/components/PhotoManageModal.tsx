@@ -3,7 +3,8 @@
 //사진 관리 모달: 수정 · 삭제 · 대표 변경을 모아 두었다가 저장 때 한 번에 보냄
 //서버 값은 쿼리 캐시, 고친 값은 로컬 상태 (저장 전엔 캐시를 안 건드림)
 //저장: PATCH /me/photos/batch 20개씩 순서대로, 대표는 첫 요청 (옛 대표 삭제와 같은 트랜잭션)
-//성공한 묶음만 로컬에서 지움 → 실패하면 멈추고 남은 것만 다시 저장
+//묶음마다 성공한 사진만 로컬에서 지움 (부분 실패는 retry로 판단) → 실패분이 남으면 닫지 않고 다시 저장
+//요청 자체가 실패하면(네트워크 · 4xx) 거기서 멈춤
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -60,6 +61,7 @@ type SaveResult = {
   saved: number;
   updatedIds: string[];
   deletedIds: string[];
+  failedCount: number;
   error: unknown | null;
 };
 
@@ -214,30 +216,47 @@ export default function PhotoManageModal({
   async function saveAll(): Promise<SaveResult> {
     const requests = buildRequests();
     let saved = 0;
+    let failedCount = 0;
     const updatedIds: string[] = [];
     const deletedIds: string[] = [];
     try {
       for (const request of requests) {
-        await batchPhotos(request, fetchWithAuth);
+        const response = await batchPhotos(request, fetchWithAuth);
+        const failedIds = new Set([
+          ...(response.retry?.updates.map((u) => u.photoId) ?? []),
+          ...(response.retry?.deletePhotoIds ?? []),
+        ]);
+        const savedDeleteIds = request.deletePhotoIds.filter(
+          (id) => !failedIds.has(id),
+        );
+        const savedUpdateIds = request.updates
+          .map((u) => u.photoId)
+          .filter((id) => !failedIds.has(id));
         saved += 1;
-        updatedIds.push(...request.updates.map((u) => u.photoId));
-        deletedIds.push(...request.deletePhotoIds);
+        failedCount += response.failures.length;
+        updatedIds.push(...savedUpdateIds);
+        deletedIds.push(...savedDeleteIds);
         setDrafts((prev) => {
           const next = { ...prev };
-          for (const item of request.updates) {
-            delete next[item.photoId];
+          for (const id of savedUpdateIds) {
+            delete next[id];
           }
           return next;
         });
         setDeleteIds((prev) =>
-          prev.filter((id) => !request.deletePhotoIds.includes(id)),
+          prev.filter((id) => !savedDeleteIds.includes(id)),
         );
-        if (request.representativePhotoId) setRepresentativeId(null);
+        //대표는 보냈고 실패하지 않았을 때만 지움
+        if (
+          request.representativePhotoId &&
+          !response.retry?.representativePhotoId
+        )
+          setRepresentativeId(null);
       }
     } catch (error) {
-      return { saved, updatedIds, deletedIds, error };
+      return { saved, updatedIds, deletedIds, failedCount, error };
     }
-    return { saved, updatedIds, deletedIds, error: null };
+    return { saved, updatedIds, deletedIds, failedCount, error: null };
   }
 
   const { mutate: save, isPending: isSaving } = useMutation({
@@ -261,7 +280,8 @@ export default function PhotoManageModal({
           }),
         );
       }
-      if (result.error === null) {
+      //부분 실패가 있으면 닫지 않음 (실패분은 로컬에 남아 다시 저장)
+      if (result.error === null && result.failedCount === 0) {
         quit();
       } else if (isUnauthorized(result.error)) {
         showToast(SESSION_EXPIRED_MESSAGE, 'error');
