@@ -637,6 +637,10 @@ model photo_features {
 
   // 사진 벡터 e: 위 feature로 조립한 글을 임베딩 (배열은 nullable 불가 → 빈 배열 = 임베딩 전)
   embedding       Float[]   @default([])
+  // 피드 유사도 계산용 pgvector 컬럼 (embedding에서 DB가 자동으로 만드는 생성 컬럼, 앱에서 쓰지 않음. 128차원이 아니면 null)
+  // 마이그레이션 20261130000002 참고. 로컬 DB에는 pgvector 확장이 있어야 한다
+  // dbgenerated: Prisma가 생성 컬럼의 식을 기본값으로 읽으므로, 적지 않으면 migrate dev가 DROP DEFAULT를 만들려 한다
+  embedding_vec   Unsupported("vector(128)")? @default(dbgenerated("\nCASE\n    WHEN (cardinality(embedding) = 128) THEN (embedding)::vector(128)\n    ELSE NULL::vector\nEND"))
   embedding_model String? // 사용자 벡터 h와 같은 모델이어야 비교 가능
   embedded_at     DateTime?
   cluster_id      Int? // h가 없는 사용자(비회원·작가·이력 없음)에게 군집별로 골고루 노출할 때 사용

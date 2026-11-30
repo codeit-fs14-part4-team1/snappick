@@ -812,7 +812,7 @@ describe('PREF · 취향 만들기 (테스트 DB, 가짜 LLM)', () => {
     expect((await getUserPreferences(userId, at(5)))?.version).toEqual(at(5));
   });
 
-  it('PREF-21 피드 유사도 순위 비율은 DB에서 계산하고, 앱에서 벡터로 계산한 값과 같다 (기준 시각 이후 사진 · 벡터 없는 사진 제외)', async () => {
+  it('PREF-21 피드 유사도 순위 비율은 DB(pgvector)에서 계산하고, 앱에서 벡터로 계산한 값과 같다(한 칸 이내) (기준 시각 이후 사진 · 벡터 없는 사진 제외)', async () => {
     const features = await prisma.photo_features.findMany({
       where: { photo: { created_at: { lte: new Date() } } },
       select: { photo_id: true, embedding: true },
@@ -827,8 +827,12 @@ describe('PREF · 취향 만들기 (테스트 DB, 가짜 LLM)', () => {
 
     const ranks = await similarityRanks(h, new Date());
     expect(ranks.size).toBe(withVector.length);
+    // pgvector는 4바이트 실수로 저장해, 유사도가 거의 같은 사진끼리는 한 칸까지 앞뒤가 바뀔 수 있다
+    const step = 1 / (withVector.length - 1);
     withVector.forEach((f, i) =>
-      expect(ranks.get(f.photo_id)).toBeCloseTo(expected[i]!, 9),
+      expect(
+        Math.abs(ranks.get(f.photo_id)! - expected[i]!),
+      ).toBeLessThanOrEqual(step + 1e-9),
     );
     // 자기 자신이 가장 가깝다
     expect(ranks.get(withVector[0]!.photo_id)).toBe(1);
