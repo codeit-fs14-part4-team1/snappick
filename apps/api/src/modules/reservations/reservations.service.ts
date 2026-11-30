@@ -124,6 +124,7 @@ function kstDayStart(now: Date): Date {
 /**
  * 시간 경과에 따른 예약 상태 자동 전환 (server.ts에서 주기적으로 실행)
  * - CONFIRMED → SHOOT_COMPLETED: 촬영일 다음 날 00시(한국 시간)가 되면
+ *   처리 대기 중인 취소 요청이 있으면 촬영 완료 전환을 보류한다
  * - DELIVERED → PURCHASE_CONFIRMED: 전달 후 8일이 지나면
  *   DELIVERED는 작가가 결과물을 전달할 때만 바뀐다 (시간 경과로 자동 전환하지 않는다)
  *   전달 시각은 deliverable.created_at(최초 전달 시각)으로 판단한다
@@ -133,9 +134,21 @@ function kstDayStart(now: Date): Date {
  * now를 인자로 받는 이유: 시각을 정해 두고 테스트할 수 있게
  */
 export async function advanceReservationStatuses(now: Date) {
-  const shootCompleted = await prisma.reservations.updateMany({
-    where: { status: 'CONFIRMED', shoot_at: { lt: kstDayStart(now) } },
-    data: { status: 'SHOOT_COMPLETED' },
+  const shootCompleted = await prisma.$transaction(async (tx) => {
+    // 취소 요청 처리와 같은 예약 행을 잠근 뒤, 대기 중인 요청을 다시 확인한다.
+    const candidates = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM reservations
+      WHERE status = 'CONFIRMED' AND shoot_at < ${kstDayStart(now)}
+      FOR UPDATE SKIP LOCKED
+    `;
+
+    return tx.reservations.updateMany({
+      where: {
+        id: { in: candidates.map(({ id }) => id) },
+        reservation_cancel_request: { none: { status: 'PENDING' } },
+      },
+      data: { status: 'SHOOT_COMPLETED' },
+    });
   });
 
   const purchaseConfirmed = await prisma.reservations.updateMany({
