@@ -26,7 +26,7 @@ export const USER_PREFERENCE = {
   keepRecentMs: 60 * 60 * 1000,
 } as const;
 
-// LLM 비용 장치 (MEAN에는 적용하지 않는다)
+// LLM 비용 장치 (MEAN · KMEANS에는 적용하지 않는다)
 export const USER_PREFERENCE_LIMITS = {
   // 같은 사용자의 LLM 생성 최소 간격
   minIntervalMs: 1 * MINUTE_MS,
@@ -60,12 +60,46 @@ export const USER_PREFERENCE_EMBEDDING = {
 
 /**
  * LLM을 쓸지 (끄는 스위치)
- * USER_PREFERENCE_ENABLED=true이고 OPENAI_API_KEY가 있을 때만 켠다. 꺼져 있으면 모두 MEAN으로 만든다
+ * USER_PREFERENCE_ENABLED=true이고 OPENAI_API_KEY가 있을 때만 켠다. 꺼져 있으면 llm은 MEAN으로 만든다
  * 기본이 꺼짐인 이유: 배포만으로 API 비용이 나가지 않게
  */
 export const isUserPreferenceLlmEnabled = () =>
   process.env.USER_PREFERENCE_ENABLED === 'true' &&
   Boolean(process.env.OPENAI_API_KEY);
+
+/**
+ * 취향을 만드는 알고리즘 (관리자가 고른다)
+ * USER_PREFERENCE_ALGORITHM
+ * - llm (기본): LLM 묶음 → 칸 채우기 → 임베딩 (method LLM)
+ * - kmeans: 벡터 K-means 묶음 → 칸 채우기(대표 = 중심과 가장 가까운 사진) + 군집 중심 벡터, API 없음 (method KMEANS)
+ * - mean: 좋아요 사진 벡터 평균 1행, 캡션 없음 (method MEAN)
+ * 모르는 값이면 llm으로 둔다
+ *
+ * llm은 OpenAI를 부르므로 isUserPreferenceLlmEnabled()가 켜져 있을 때만 쓰고,
+ * 못 쓰면(꺼짐 · 장수 부족 · 실패 · 상한) MEAN으로 저장한다
+ */
+export const USER_PREFERENCE_ALGORITHMS = ['llm', 'kmeans', 'mean'] as const;
+export type PreferenceAlgorithm = (typeof USER_PREFERENCE_ALGORITHMS)[number];
+export const getUserPreferenceAlgorithm = (): PreferenceAlgorithm => {
+  const value = process.env.USER_PREFERENCE_ALGORITHM?.trim().toLowerCase();
+  return (USER_PREFERENCE_ALGORITHMS as readonly string[]).includes(value ?? '')
+    ? (value as PreferenceAlgorithm)
+    : 'llm';
+};
+
+// K-means 공통 설정
+export const USER_PREFERENCE_KMEANS = {
+  // 배정이 바뀌지 않으면 그 전에 멈춘다
+  maxIterations: 20,
+} as const;
+
+// KMEANS (군집 중심 벡터 방식)
+export const USER_PREFERENCE_CENTROID = {
+  // 1장 군집은 LLM처럼 버린다
+  minClusterSize: USER_PREFERENCE.minGroupSize,
+  // 경계가 흐린 억지 분할만 막는 낮은 문턱 (로컬 시드 사용자 190명은 모두 0.104 이상)
+  minSilhouette: 0.05,
+} as const;
 
 // 캡션 칸 (사진 캡션 v17 순서. 임베딩 글의 키 순서이기도 하다)
 export const ATTRIBUTE_FIELDS = [

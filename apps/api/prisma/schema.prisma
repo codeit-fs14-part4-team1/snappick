@@ -699,10 +699,10 @@ model user_preferences {
   id      String           @id @default(uuid(7)) @db.Uuid
   user_id String           @db.Uuid
   version DateTime // 이 세트를 만든 시각. 같은 세트의 행은 같은 값 (커서의 h 버전)
-  side    Int // 세트 안 순서 1, 2 (LLM 답의 묶음 순서)
+  side    Int // 세트 안 순서 1, 2 (LLM 답의 묶음 순서, KMEANS는 큰 군집이 1)
   method  PreferenceMethod
 
-  // 취향 캡션 (photo_features와 같은 칸. MEAN이면 모두 null)
+  // 취향 캡션 (photo_features와 같은 칸. MEAN이면 모두 null, KMEANS는 군집에서 LLM과 같은 방식으로 채움)
   subject         String?
   place           String?
   time            String?
@@ -722,11 +722,11 @@ model user_preferences {
   look_3          String?
   summary         String? // 묶음 대표 사진의 summary
 
-  // 취향 벡터 h: 위 칸을 사진과 같은 JSON 글로 조립해 임베딩 (MEAN은 좋아요 사진 벡터 평균)
+  // 취향 벡터 h: 위 칸을 사진과 같은 JSON 글로 조립해 임베딩 (MEAN은 좋아요 사진 벡터 평균, KMEANS는 군집 사진 벡터 평균)
   embedding       Float[]
   embedding_model String
-  model           String? // LLM 모델 (MEAN이면 null)
-  prompt_version  String? // 지시문 버전 (MEAN이면 null)
+  model           String? // LLM 모델 (LLM이 아니면 null)
+  prompt_version  String? // 지시문 버전 (LLM이 아니면 null)
 
   // 이 세트에 반영한 마지막 좋아요 · 좋아요 취소 시각. 이후 LIKE · UNLIKE가 4건 쌓이면 다시 만든다
   source_interaction_at DateTime
@@ -740,8 +740,9 @@ model user_preferences {
 
 // 사용자 취향을 만드는 방식
 enum PreferenceMethod {
-  LLM // 좋아요 4장 이상: LLM 묶음
-  MEAN // 좋아요 1~3장: 좋아요 사진 벡터 평균
+  LLM // USER_PREFERENCE_ALGORITHM=llm: LLM 묶음 → 칸 채우기 → 임베딩
+  MEAN // 좋아요 사진 벡터 평균. mean이거나, llm을 못 쓸 때
+  KMEANS // USER_PREFERENCE_ALGORITHM=kmeans: 사진 벡터 K-means 군집 → 칸 채우기 + 군집 중심 벡터 (API 없음)
 }
 
 // 사용자 취향 생성 상태 (사용자 1명당 1행). 중복 생성 방지 · 비용 상한용
