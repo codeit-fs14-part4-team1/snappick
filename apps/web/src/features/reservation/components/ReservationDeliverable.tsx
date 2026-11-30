@@ -6,6 +6,7 @@ import StateMessage from '@/components/ui/StateMessage';
 import { useReservationReviewEligibility } from '../hooks/useReservationReview';
 import type { ReviewBooking } from '@/features/my/reviews/types';
 import { formatDateWithWeekday } from '@/utils/dateTime';
+import { ApiError } from '@/lib/api';
 import { useConfirmReservationPurchase } from '../hooks/useConfirmReservationPurchase';
 
 import {
@@ -310,6 +311,10 @@ export default function ReservationDeliverable({
   };
 
   const mutationError = isEditing ? updateMutation.error : createMutation.error;
+  const isPurchaseConfirmedError =
+    isEditing &&
+    mutationError instanceof ApiError &&
+    mutationError.code === 'ALREADY_PURCHASE_CONFIRMED';
 
   const showForm = isFormOpen && (isEditing ? canEdit : canDeliver);
 
@@ -450,10 +455,11 @@ export default function ReservationDeliverable({
 
             {mutationError && (
               <p className={styles.error} role="alert">
-                {isEditing
-                  ? '결과물을 수정하지 못했어요.'
-                  : '결과물을 전달하지 못했어요.'}
-                {' 다시 시도해 주세요.'}
+                {isPurchaseConfirmedError
+                  ? '구매가 확정되어 결과물을 수정할 수 없어요.'
+                  : isEditing
+                    ? '결과물을 수정하지 못했어요. 다시 시도해 주세요.'
+                    : '결과물을 전달하지 못했어요. 다시 시도해 주세요.'}
               </p>
             )}
 
