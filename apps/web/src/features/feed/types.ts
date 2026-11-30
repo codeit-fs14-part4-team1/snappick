@@ -19,10 +19,45 @@ export type FeedPhoto = {
   liked: boolean;
 };
 
+// 추천 피드 측정값 (API의 FEED_METRICS_ENABLED=true일 때만 응답에 붙음, 개발 · 시연용)
+export type FeedMetrics = {
+  algorithm: string;
+  method: string | null;
+  rebuilt: boolean;
+  likes: { used: number; total: number } | null;
+  captions: {
+    side: number;
+    look: string | null;
+    exposure: string | null;
+    color: string | null;
+    mood: string | null;
+    summary: string | null;
+  }[];
+  meanReference: {
+    photos: number;
+    fields: Record<
+      'look' | 'exposure' | 'color' | 'mood',
+      { value: string; count: number }[]
+    >;
+    nearestSummary: string | null;
+  } | null;
+  sides: number;
+  photos: number;
+  steps: { name: string; ms: number }[];
+  totalMs: number;
+  usage: {
+    llmInputTokens: number;
+    llmOutputTokens: number;
+    embeddingTokens: number;
+  };
+  heapDeltaMB: number;
+};
+
 export type FeedPhotosResponse = {
   items: FeedPhoto[];
   totalCount: number;
   nextCursor: string | null;
+  metrics?: FeedMetrics;
 };
 
 export type FeedPhotosParams = {

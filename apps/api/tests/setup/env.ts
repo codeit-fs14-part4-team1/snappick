@@ -14,3 +14,5 @@ process.env.STORAGE_DRIVER = 'local';
 process.env.USER_PREFERENCE_ENABLED = 'false';
 process.env.USER_PREFERENCE_ALGORITHM = 'llm';
 process.env.PHOTO_CAPTION_ENABLED = 'false';
+// 추천 피드 측정값도 .env와 상관없이 끄고, 필요한 테스트에서만 켠다
+process.env.FEED_METRICS_ENABLED = 'false';

@@ -839,4 +839,90 @@ describe('PREF · 취향 만들기 (테스트 DB, 가짜 LLM)', () => {
     // 기준 시각보다 먼저면 사진이 없다
     expect((await similarityRanks(h, new Date(0))).size).toBe(0);
   });
+
+  it('PREF-22 FEED_METRICS_ENABLED=true일 때만 추천 피드 응답에 측정값(metrics) · Server-Timing을 붙인다', async () => {
+    const { userId, token } = await createUserAccount('PREF22');
+    // 좋아요 시각은 과거로 (likeMany는 1초씩 늘려 넣어 지금보다 뒤가 될 수 있다)
+    await likeMany(
+      userId,
+      photoIds.slice(0, 2),
+      new Date(Date.now() - 10 * MINUTE),
+    );
+
+    // 꺼져 있으면 응답 모양이 지금과 같다
+    const off = await api()
+      .get('/photos?sort=recommended&limit=5')
+      .set(bearer(token));
+    expect(off.status).toBe(200);
+    expect(off.body.metrics).toBeUndefined();
+    expect(off.headers['server-timing']).toBeUndefined();
+
+    process.env.FEED_METRICS_ENABLED = 'true';
+    try {
+      await like(userId, photoIds[2]!, new Date(Date.now() - MINUTE));
+      const on = await api()
+        .get('/photos?sort=recommended&limit=5')
+        .set(bearer(token));
+      expect(on.status).toBe(200);
+      expect(on.body.metrics).toMatchObject({
+        algorithm: 'llm',
+        method: 'MEAN', // LLM이 꺼진 테스트 환경이라 MEAN
+        rebuilt: true,
+        likes: { used: 3, total: 3 },
+        // MEAN은 캡션 칸이 비어 있다
+        captions: [
+          {
+            side: 1,
+            look: null,
+            exposure: null,
+            color: null,
+            mood: null,
+            summary: null,
+          },
+        ],
+        sides: 1,
+      });
+      // MEAN은 캡션 대신 평균을 만든 좋아요 요약을 준다
+      expect(on.body.metrics.meanReference).toMatchObject({ photos: 3 });
+      expect(on.body.metrics.meanReference.fields.look.length).toBeGreaterThan(
+        0,
+      );
+      expect(typeof on.body.metrics.meanReference.nearestSummary).toBe(
+        'string',
+      );
+      const names = on.body.metrics.steps.map((s: { name: string }) => s.name);
+      expect(names).toEqual(
+        expect.arrayContaining([
+          'pref-load',
+          'pref-save',
+          'similarity',
+          'sort',
+        ]),
+      );
+      expect(on.body.metrics.totalMs).toBeGreaterThan(0);
+      expect(on.headers['server-timing']).toContain('similarity;dur=');
+
+      // 다음 페이지(스크롤)는 취향을 만들지 않는다
+      const next = await api()
+        .get(
+          `/photos?sort=recommended&limit=5&cursor=${encodeURIComponent(on.body.nextCursor)}`,
+        )
+        .set(bearer(token));
+      expect(next.body.metrics.rebuilt).toBe(false);
+      expect(next.body.metrics.likes).toBeNull();
+      expect(
+        next.body.metrics.steps.some((s: { name: string }) =>
+          s.name.startsWith('pref-'),
+        ),
+      ).toBe(false);
+
+      // 추천순이 아니면 붙이지 않는다
+      const latest = await api()
+        .get('/photos?sort=latest&limit=5')
+        .set(bearer(token));
+      expect(latest.body.metrics).toBeUndefined();
+    } finally {
+      process.env.FEED_METRICS_ENABLED = 'false';
+    }
+  });
 });

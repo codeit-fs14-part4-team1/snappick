@@ -19,6 +19,7 @@ import StyleChips from './StyleChips';
 import SearchBar from './SearchBar';
 import RegionFilter from './RegionFilter';
 import AiRecommendBadge from './AiRecommendBadge';
+import type { FeedMetrics } from '../types';
 import { useAuth } from '@/features/auth/context/AuthContext';
 
 type FilterBarProps = {
@@ -29,6 +30,8 @@ type FilterBarProps = {
   resetCount: number;
   //추천순 피드를 처음 불러오는 중 (AI 추천 배지 로딩)
   isRecommendLoading: boolean;
+  // 추천 측정값 (API가 붙여 줄 때만, 첫 페이지 = 새로고침 기준)
+  recommendMetrics?: FeedMetrics;
 };
 
 //카테고리
@@ -71,6 +74,7 @@ export default function FilterBar({
   onReset,
   resetCount,
   isRecommendLoading,
+  recommendMetrics,
 }: FilterBarProps) {
   const { user } = useAuth();
   const sort = filters.sort ?? 'recommended';
@@ -169,7 +173,12 @@ export default function FilterBar({
           <p className={styles.count}>총 {totalCount}장</p>
         )}
         <div className={styles.sortArea}>
-          {showAiBadge && <AiRecommendBadge isLoading={isRecommendLoading} />}
+          {showAiBadge && (
+            <AiRecommendBadge
+              isLoading={isRecommendLoading}
+              metrics={recommendMetrics}
+            />
+          )}
           <SortSelect
             items={SORT_ITEMS}
             value={sort}
