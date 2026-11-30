@@ -1,5 +1,6 @@
 'use client';
 
+import { ApiError } from '@/lib/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { useToast } from '@/components/ui/ToastProvider';
@@ -39,29 +40,30 @@ export default function useSendQuote(
       void client.invalidateQueries({ queryKey: queryKeys.chats.all });
     },
     onError: (error) => {
-      if (error.message === 'API 요청 실패: 409') {
+      const status = error instanceof ApiError ? error.status : undefined;
+      if (status === 409) {
         void client.invalidateQueries({ queryKey: queryKeys.chats.all });
         void client.invalidateQueries({ queryKey: queryKeys.quotes.all });
       }
       if (
-        'code' in error &&
+        error instanceof ApiError &&
         (error.code === 'SHOOTING_CASE_CANCELED' ||
           error.code === 'SHOOTING_CASE_PURCHASE_CONFIRMED' ||
           error.code === 'QUOTE_SHOOT_TIME_PASSED')
       )
         return;
       const notice =
-        error.message === 'API 요청 실패: 409'
+        status === 409
           ? '최신 견적 또는 예약 상태가 변경되었어요. 목록을 확인한 뒤 다시 시도해 주세요.'
-          : error.message === 'API 요청 실패: 404'
+          : status === 404
             ? '상품 또는 촬영 건을 찾을 수 없어요. 목록을 다시 확인해 주세요.'
-            : error.message === 'API 요청 실패: 403'
+            : status === 403
               ? '이 문의에 견적을 보낼 권한이 없어요.'
-              : error.message === 'API 요청 실패: 422'
+              : status === 422
                 ? '상대방에게 견적을 보낼 수 없어요.'
-                : error.message === 'API 요청 실패: 401'
+                : status === 401
                   ? '로그인이 만료됐어요. 다시 로그인해 주세요.'
-                  : error.message === 'API 요청 실패: 400'
+                  : status === 400
                     ? '견적 입력 내용을 확인해 주세요.'
                     : '견적을 보내지 못했어요. 잠시 후 다시 시도해 주세요.';
       showToast(notice, 'error');

@@ -137,7 +137,7 @@ function getRequestFailure(
   error: unknown,
   intent: PendingSocialAuth,
 ): CallbackFailure {
-  const message = error instanceof Error ? error.message : '';
+  const status = error instanceof ApiError ? error.status : undefined;
   const code = error instanceof ApiError ? error.code : undefined;
   const target = getRetryTarget(intent);
 
@@ -183,27 +183,27 @@ function getRequestFailure(
         );
     }
 
-    if (message === 'API 요청 실패: 400') {
+    if (status === 400) {
       return createFailure(
         '소셜 계정을 연결하지 못했어요. 인증 정보를 확인해 주세요.',
         target,
       );
     }
 
-    if (message === 'API 요청 실패: 401') {
+    if (status === 401) {
       return createFailure(
         '로그인 상태를 확인하지 못했어요. 다시 로그인해 주세요.',
         LOGIN_TARGET,
       );
     }
 
-    if (message === 'API 요청 실패: 409') {
+    if (status === 409) {
       return createFailure('소셜 계정의 연결 상태를 확인해 주세요.', target);
     }
   }
 
   // 가입되지 않은 소셜 계정은 회원가입 화면으로 안내함
-  if (intent.mode === 'login' && message === 'API 요청 실패: 404') {
+  if (intent.mode === 'login' && status === 404) {
     return createFailure(
       '가입되지 않은 계정이에요. 회원가입을 진행해 주세요.',
       {
@@ -214,13 +214,13 @@ function getRequestFailure(
   }
 
   // 이미 가입된 계정은 기존 로그인 방식으로 안내함
-  if (intent.mode === 'signup' && message === 'API 요청 실패: 409') {
+  if (intent.mode === 'signup' && status === 409) {
     return createFailure(
       '이미 가입된 계정이에요. 기존 계정으로 로그인해 주세요.',
     );
   }
 
-  if (message === 'API 요청 실패: 400') {
+  if (status === 400) {
     return createFailure(
       intent.mode === 'signup'
         ? '회원가입을 완료하지 못했어요. 이메일 제공 동의 여부 등을 확인해 주세요.'
@@ -229,18 +229,18 @@ function getRequestFailure(
     );
   }
 
-  if (message === 'API 요청 실패: 401') {
+  if (status === 401) {
     return createFailure('소셜 인증에 실패했어요. 다시 시도해 주세요.', target);
   }
 
-  if (message === 'API 요청 실패: 502') {
+  if (status === 502) {
     return createFailure(
       '소셜 로그인 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.',
       target,
     );
   }
 
-  if (message === 'API 요청 실패: 503') {
+  if (status === 503) {
     return createFailure('소셜 로그인 설정을 확인해 주세요.', target);
   }
 

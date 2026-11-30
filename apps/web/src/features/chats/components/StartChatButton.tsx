@@ -1,5 +1,6 @@
 'use client';
 
+import { getApiErrorStatus } from '@/lib/api';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -55,15 +56,15 @@ export default function StartChatButton({
       router.push(`/chats/${encodeURIComponent(chatRoomId)}`);
     } catch (error) {
       if (controller.signal.aborted) return;
-      const message = error instanceof Error ? error.message : '';
+      const status = getApiErrorStatus(error);
       const notice =
-        message === 'API 요청 실패: 400'
+        status === 400
           ? '아직 문의를 받을 수 없는 작가이거나 잘못된 요청이에요.'
-          : message === 'API 요청 실패: 401'
+          : status === 401
             ? '로그인이 만료됐어요. 다시 로그인해 주세요.'
-            : message === 'API 요청 실패: 403'
+            : status === 403
               ? '문의를 시작할 권한이 없어요.'
-              : message === 'API 요청 실패: 404'
+              : status === 404
                 ? '작가 또는 회원 정보를 찾을 수 없어요.'
                 : '문의를 시작하지 못했어요. 잠시 후 다시 시도해 주세요.';
       showToast(notice, 'error');

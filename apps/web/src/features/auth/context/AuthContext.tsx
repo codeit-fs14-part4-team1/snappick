@@ -126,8 +126,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         // 인증이 유효하지 않은 경우에만 인증 정보를 초기화함
         if (
-          error instanceof Error &&
-          error.message === 'API 요청 실패: 401' &&
+          error instanceof ApiError &&
+          error.status === 401 &&
           accessTokenRef.current === requestToken
         ) {
           setAccessToken(null);
@@ -179,7 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           });
         }
 
-        throw new Error('로그인이 필요한 요청입니다.');
+        throw new ApiError(401, 'AUTH_REQUIRED');
       }
 
       // 요청 시작 시점의 로그인 세션을 저장함
@@ -223,8 +223,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // 갱신 실패 또는 재요청의 401은 현재 세션의 인증 오류일 때만 초기화함
         if (
           !isInvalidSocialAuth &&
-          error instanceof Error &&
-          error.message === 'API 요청 실패: 401' &&
+          error instanceof ApiError &&
+          error.status === 401 &&
           sessionVersionRef.current === requestSessionVersion &&
           accessTokenRef.current === requestToken
         ) {
@@ -331,7 +331,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
 
         // Refresh Token이 유효하지 않으면 비로그인 상태로 처리함
-        if (error instanceof Error && error.message === 'API 요청 실패: 401') {
+        if (error instanceof ApiError && error.status === 401) {
           setAuthStatus('unauthenticated');
           return;
         }

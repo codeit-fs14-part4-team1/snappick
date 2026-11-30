@@ -1,5 +1,6 @@
 'use client';
 
+import { ApiError } from '@/lib/api';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -174,8 +175,7 @@ export default function ConnectedQuoteComposer({
         } catch (error) {
           if (
             initialQuote &&
-            error instanceof Error &&
-            'code' in error &&
+            error instanceof ApiError &&
             (error.code === 'SHOOTING_CASE_CANCELED' ||
               error.code === 'SHOOTING_CASE_PURCHASE_CONFIRMED')
           ) {

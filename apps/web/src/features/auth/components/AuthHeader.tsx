@@ -1,5 +1,6 @@
 'use client';
 
+import { getApiErrorStatus } from '@/lib/api';
 import Header, { type HeaderUser } from '@/components/layout/Header';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { useEffect } from 'react';
@@ -73,10 +74,10 @@ export default function AuthHeader() {
         await fetchWithAuth('/users/me', { cache: 'no-store' });
         retryIndex = 0;
       } catch (error) {
+        const status = getApiErrorStatus(error);
         const isTransient =
           error instanceof TypeError ||
-          (error instanceof Error &&
-            /^API 요청 실패: 5\d{2}$/.test(error.message));
+          (status !== undefined && status >= 500 && status < 600);
 
         const delay = retryDelays[retryIndex];
         if (!active || !isTransient || delay === undefined) return;
