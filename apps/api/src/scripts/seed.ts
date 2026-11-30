@@ -344,6 +344,31 @@ async function main() {
   console.log(`photographer_saves: ${relationCounts[2]?.count ?? 0}건 추가`);
   console.log(`notifications: ${relationCounts[3]?.count ?? 0}건 추가`);
 
+  // 사진 캡션 · 벡터 (추천 피드 유사도 · 사용자 취향 입력). 사진 캡션 배치가 생기기 전까지 시드로 채운다
+  // 만든 스크립트: scripts/photo-features/make-photo-features-seed.ts (v17 캡션 · 128차원)
+  // 이미 있는 행은 건드리지 않는다 (배치가 만든 분석을 덮어쓰지 않게). 시드에 없는 사진은 건너뛴다
+  const photoFeatures = await readOptional<
+    Prisma.photo_featuresCreateManyInput[]
+  >('snappick-photo-features.json');
+  if (photoFeatures) {
+    const photoIds = new Set(data.photos.map(({ id }) => id));
+    const rows = photoFeatures.filter(({ photo_id }) => photoIds.has(photo_id));
+    const analyzedAt = new Date();
+    let added = 0;
+    for (let i = 0; i < rows.length; i += 200) {
+      const { count } = await prisma.photo_features.createMany({
+        data: rows.slice(i, i + 200).map((row) => ({
+          ...row,
+          analyzed_at: analyzedAt,
+          embedded_at: analyzedAt,
+        })),
+        skipDuplicates: true,
+      });
+      added += count;
+    }
+    console.log(`photo_features: ${added}건 추가`);
+  }
+
   // 프로필 화면용 데이터는 기본 사용자·작가 시드가 끝난 뒤 FK 순서로 동기화한다.
   await prisma.$transaction([
     ...profileData.products.map(({ id, ...content }) =>

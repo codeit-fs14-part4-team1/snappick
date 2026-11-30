@@ -1,0 +1,2617 @@
+[
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001002",
+    "nickname": "오후세시필름",
+    "photo_count": 72,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내와 반야외에서 자연광과 실내 조명으로 찍어요. 색감은 저채도·따뜻한 톤, 분위기는 장난스러운·밝고 경쾌한 쪽이 많아요. 상반신·전신 구도를 자주 써요.",
+    "summary_text": "카테고리: 우정 스냅, 커플 스냅. 피사체: 사람. 장소: 실내, 반야외. 시간: 낮. 날씨: 맑음, 비. 광원: 자연광, 실내 조명. 빛 방향: 확산광, 측광. 노출: 보통 노출. 색감: 저채도, 따뜻한 톤. 샷 크기: 상반신, 전신. 앵글: 눈높이. 인원: 2명, 3~5명. 포즈: 자연스러운 순간. 시선: 시선 외면. 분위기: 장난스러운, 밝고 경쾌한. 스타일: 필름·빈티지, 화사한. 스타일 2순위: 미니멀, 필름·빈티지. 스타일 3순위: 몽환적인, 시네마틱",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "INDOOR": 0.361,
+        "SEMI_OUTDOOR": 0.333,
+        "URBAN": 0.125,
+        "WATERSIDE": 0.125,
+        "STUDIO": 0.042,
+        "NATURE": 0.014
+      },
+      "time": {
+        "DAY": 0.809,
+        "GOLDEN_HOUR": 0.085,
+        "NIGHT": 0.085,
+        "BLUE_HOUR": 0.021
+      },
+      "weather": {
+        "CLEAR": 0.594,
+        "RAIN": 0.313,
+        "OVERCAST": 0.094
+      },
+      "light_source": {
+        "NATURAL": 0.704,
+        "INDOOR_LAMP": 0.254,
+        "STUDIO": 0.042
+      },
+      "light_direction": {
+        "DIFFUSE": 0.681,
+        "SIDE": 0.264,
+        "FRONT": 0.028,
+        "BACK": 0.028
+      },
+      "exposure": {
+        "NORMAL": 0.875,
+        "LOW_KEY": 0.069,
+        "HIGH_KEY": 0.056
+      },
+      "color": {
+        "MUTED": 0.347,
+        "WARM": 0.278,
+        "VIVID": 0.139,
+        "MONO": 0.083,
+        "NEUTRAL": 0.069,
+        "COOL": 0.042,
+        "PASTEL": 0.042
+      },
+      "shot_size": {
+        "HALF": 0.486,
+        "FULL": 0.375,
+        "WIDE": 0.139
+      },
+      "angle": {
+        "EYE": 0.972,
+        "HIGH": 0.028
+      },
+      "people_count": {
+        "TWO": 0.681,
+        "SMALL_GROUP": 0.319
+      },
+      "pose": {
+        "CANDID": 0.764,
+        "POSED": 0.153,
+        "MOTION": 0.083
+      },
+      "gaze": {
+        "AWAY": 1
+      },
+      "mood": {
+        "PLAYFUL": 0.472,
+        "CHEERFUL": 0.222,
+        "CALM": 0.208,
+        "ROMANTIC": 0.056,
+        "EMOTIONAL": 0.042
+      },
+      "look": {
+        "VINTAGE": 0.375,
+        "BRIGHT": 0.264,
+        "CINEMATIC": 0.222,
+        "MINIMAL": 0.083,
+        "DREAMY": 0.056
+      },
+      "look_2": {
+        "MINIMAL": 0.319,
+        "VINTAGE": 0.264,
+        "CINEMATIC": 0.264,
+        "DREAMY": 0.097,
+        "BRIGHT": 0.056
+      },
+      "look_3": {
+        "DREAMY": 0.319,
+        "CINEMATIC": 0.25,
+        "MINIMAL": 0.208,
+        "VINTAGE": 0.111,
+        "BRIGHT": 0.111
+      },
+      "category": {
+        "FRIENDS": 0.681,
+        "COUPLE": 0.319
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001007",
+    "nickname": "졸업앨범사진관",
+    "photo_count": 69,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내와 반야외에서 자연광과 실내 조명으로 찍어요. 색감은 저채도·따뜻한 톤, 분위기는 차분한·장난스러운 쪽이 많아요. 상반신·전신 구도를 자주 써요.",
+    "summary_text": "카테고리: 우정 스냅, 졸업 스냅. 피사체: 사람. 장소: 실내, 반야외. 시간: 낮. 날씨: 맑음, 흐림. 광원: 자연광, 실내 조명. 빛 방향: 확산광, 측광. 노출: 보통 노출. 색감: 저채도, 따뜻한 톤. 샷 크기: 상반신, 전신. 앵글: 눈높이. 인원: 2명, 3~5명. 포즈: 자연스러운 순간, 연출 포즈. 시선: 시선 외면. 분위기: 차분한, 장난스러운. 스타일: 화사한, 시네마틱. 스타일 2순위: 필름·빈티지, 미니멀. 스타일 3순위: 시네마틱, 미니멀",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "INDOOR": 0.529,
+        "SEMI_OUTDOOR": 0.265,
+        "URBAN": 0.118,
+        "NATURE": 0.044,
+        "STUDIO": 0.029,
+        "WATERSIDE": 0.015
+      },
+      "time": {
+        "DAY": 0.756,
+        "GOLDEN_HOUR": 0.111,
+        "BLUE_HOUR": 0.067,
+        "NIGHT": 0.067
+      },
+      "weather": {
+        "CLEAR": 0.593,
+        "OVERCAST": 0.222,
+        "RAIN": 0.111,
+        "SNOW": 0.037,
+        "FOG": 0.037
+      },
+      "light_source": {
+        "NATURAL": 0.609,
+        "INDOOR_LAMP": 0.348,
+        "STUDIO": 0.043
+      },
+      "light_direction": {
+        "DIFFUSE": 0.681,
+        "SIDE": 0.246,
+        "BACK": 0.072
+      },
+      "exposure": {
+        "NORMAL": 0.768,
+        "LOW_KEY": 0.145,
+        "HIGH_KEY": 0.087
+      },
+      "color": {
+        "MUTED": 0.319,
+        "WARM": 0.217,
+        "COOL": 0.159,
+        "NEUTRAL": 0.13,
+        "PASTEL": 0.072,
+        "VIVID": 0.072,
+        "MONO": 0.029
+      },
+      "shot_size": {
+        "HALF": 0.493,
+        "FULL": 0.362,
+        "WIDE": 0.145
+      },
+      "angle": {
+        "EYE": 0.957,
+        "HIGH": 0.029,
+        "LOW": 0.014
+      },
+      "people_count": {
+        "TWO": 0.739,
+        "SMALL_GROUP": 0.261
+      },
+      "pose": {
+        "CANDID": 0.652,
+        "POSED": 0.304,
+        "MOTION": 0.043
+      },
+      "gaze": {
+        "AWAY": 0.971,
+        "CAMERA": 0.014,
+        "SIDE_BACK": 0.014
+      },
+      "mood": {
+        "CALM": 0.333,
+        "PLAYFUL": 0.333,
+        "CHEERFUL": 0.232,
+        "ROMANTIC": 0.058,
+        "EMOTIONAL": 0.043
+      },
+      "look": {
+        "BRIGHT": 0.333,
+        "CINEMATIC": 0.261,
+        "MINIMAL": 0.188,
+        "VINTAGE": 0.145,
+        "DREAMY": 0.072
+      },
+      "look_2": {
+        "VINTAGE": 0.377,
+        "MINIMAL": 0.304,
+        "CINEMATIC": 0.159,
+        "BRIGHT": 0.116,
+        "DREAMY": 0.043
+      },
+      "look_3": {
+        "CINEMATIC": 0.275,
+        "MINIMAL": 0.261,
+        "DREAMY": 0.203,
+        "VINTAGE": 0.188,
+        "BRIGHT": 0.072
+      },
+      "category": {
+        "FRIENDS": 0.507,
+        "GRADUATION": 0.493
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001003",
+    "nickname": "바다결스냅",
+    "photo_count": 67,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내와 반야외에서 자연광과 실내 조명으로 찍어요. 색감은 따뜻한 톤·저채도, 분위기는 장난스러운·차분한 쪽이 많아요. 상반신·전신 구도를 자주 써요.",
+    "summary_text": "카테고리: 커플 스냅, 웨딩 스냅, 가족 스냅. 피사체: 사람. 장소: 실내, 반야외. 시간: 낮. 날씨: 맑음. 광원: 자연광, 실내 조명. 빛 방향: 확산광, 측광. 노출: 보통 노출, 어두운 로우키. 색감: 따뜻한 톤, 저채도. 샷 크기: 상반신, 전신. 앵글: 눈높이. 인원: 2명. 포즈: 자연스러운 순간, 연출 포즈. 시선: 시선 외면. 분위기: 장난스러운, 차분한. 스타일: 시네마틱, 화사한. 스타일 2순위: 필름·빈티지, 미니멀. 스타일 3순위: 몽환적인, 미니멀",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "INDOOR": 0.373,
+        "SEMI_OUTDOOR": 0.328,
+        "NATURE": 0.134,
+        "WATERSIDE": 0.119,
+        "URBAN": 0.045
+      },
+      "time": {
+        "DAY": 0.694,
+        "NIGHT": 0.184,
+        "GOLDEN_HOUR": 0.082,
+        "BLUE_HOUR": 0.041
+      },
+      "weather": {
+        "CLEAR": 0.808,
+        "OVERCAST": 0.077,
+        "RAIN": 0.077,
+        "SNOW": 0.038
+      },
+      "light_source": {
+        "NATURAL": 0.662,
+        "INDOOR_LAMP": 0.338
+      },
+      "light_direction": {
+        "DIFFUSE": 0.597,
+        "SIDE": 0.343,
+        "BACK": 0.045,
+        "FRONT": 0.015
+      },
+      "exposure": {
+        "NORMAL": 0.731,
+        "LOW_KEY": 0.209,
+        "HIGH_KEY": 0.06
+      },
+      "color": {
+        "WARM": 0.373,
+        "MUTED": 0.224,
+        "VIVID": 0.149,
+        "COOL": 0.09,
+        "NEUTRAL": 0.075,
+        "PASTEL": 0.045,
+        "MONO": 0.045
+      },
+      "shot_size": {
+        "HALF": 0.493,
+        "FULL": 0.418,
+        "WIDE": 0.09
+      },
+      "angle": {
+        "EYE": 0.955,
+        "HIGH": 0.03,
+        "LOW": 0.015
+      },
+      "people_count": {
+        "TWO": 0.866,
+        "SMALL_GROUP": 0.134
+      },
+      "pose": {
+        "CANDID": 0.657,
+        "POSED": 0.284,
+        "MOTION": 0.06
+      },
+      "gaze": {
+        "AWAY": 0.985,
+        "SIDE_BACK": 0.015
+      },
+      "mood": {
+        "PLAYFUL": 0.463,
+        "CALM": 0.209,
+        "CHEERFUL": 0.134,
+        "ROMANTIC": 0.134,
+        "EMOTIONAL": 0.06
+      },
+      "look": {
+        "CINEMATIC": 0.313,
+        "BRIGHT": 0.284,
+        "VINTAGE": 0.269,
+        "MINIMAL": 0.09,
+        "DREAMY": 0.045
+      },
+      "look_2": {
+        "VINTAGE": 0.358,
+        "MINIMAL": 0.269,
+        "BRIGHT": 0.164,
+        "CINEMATIC": 0.134,
+        "DREAMY": 0.075
+      },
+      "look_3": {
+        "DREAMY": 0.358,
+        "MINIMAL": 0.239,
+        "VINTAGE": 0.194,
+        "BRIGHT": 0.104,
+        "CINEMATIC": 0.104
+      },
+      "category": {
+        "COUPLE": 0.507,
+        "WEDDING": 0.328,
+        "FAMILY": 0.284
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001005",
+    "nickname": "소소한가족",
+    "photo_count": 66,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내와 반야외에서 자연광과 실내 조명으로 찍어요. 색감은 중성 톤·따뜻한 톤, 분위기는 차분한·밝고 경쾌한 쪽이 많아요. 사진 66장 중 53%가 화사한 스타일이에요. 상반신·전신 구도를 자주 써요.",
+    "summary_text": "카테고리: 행사, 가족 스냅. 피사체: 사람. 장소: 실내, 반야외. 시간: 낮. 날씨: 맑음. 광원: 자연광, 실내 조명. 빛 방향: 확산광. 노출: 보통 노출. 색감: 중성 톤, 따뜻한 톤. 샷 크기: 상반신, 전신. 앵글: 눈높이. 인원: 3~5명, 2명. 포즈: 자연스러운 순간. 시선: 시선 외면. 분위기: 차분한, 밝고 경쾌한. 스타일: 화사한. 스타일 2순위: 미니멀. 스타일 3순위: 몽환적인, 필름·빈티지",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "INDOOR": 0.515,
+        "SEMI_OUTDOOR": 0.288,
+        "URBAN": 0.136,
+        "NATURE": 0.045,
+        "WATERSIDE": 0.015
+      },
+      "time": {
+        "DAY": 0.849,
+        "NIGHT": 0.075,
+        "BLUE_HOUR": 0.038,
+        "GOLDEN_HOUR": 0.038
+      },
+      "weather": {
+        "CLEAR": 0.786,
+        "OVERCAST": 0.143,
+        "RAIN": 0.036,
+        "SNOW": 0.036
+      },
+      "light_source": {
+        "NATURAL": 0.788,
+        "INDOOR_LAMP": 0.212
+      },
+      "light_direction": {
+        "DIFFUSE": 0.818,
+        "SIDE": 0.167,
+        "BACK": 0.015
+      },
+      "exposure": {
+        "NORMAL": 0.818,
+        "HIGH_KEY": 0.106,
+        "LOW_KEY": 0.076
+      },
+      "color": {
+        "NEUTRAL": 0.258,
+        "WARM": 0.212,
+        "MUTED": 0.182,
+        "VIVID": 0.167,
+        "PASTEL": 0.091,
+        "COOL": 0.076,
+        "MONO": 0.015
+      },
+      "shot_size": {
+        "HALF": 0.53,
+        "FULL": 0.333,
+        "WIDE": 0.136
+      },
+      "angle": {
+        "EYE": 0.985,
+        "HIGH": 0.015
+      },
+      "people_count": {
+        "SMALL_GROUP": 0.53,
+        "TWO": 0.47
+      },
+      "pose": {
+        "CANDID": 0.848,
+        "POSED": 0.106,
+        "MOTION": 0.045
+      },
+      "gaze": {
+        "AWAY": 0.985,
+        "CAMERA": 0.015
+      },
+      "mood": {
+        "CALM": 0.439,
+        "CHEERFUL": 0.333,
+        "PLAYFUL": 0.167,
+        "EMOTIONAL": 0.045,
+        "ROMANTIC": 0.015
+      },
+      "look": {
+        "BRIGHT": 0.53,
+        "VINTAGE": 0.197,
+        "MINIMAL": 0.152,
+        "CINEMATIC": 0.106,
+        "DREAMY": 0.015
+      },
+      "look_2": {
+        "MINIMAL": 0.53,
+        "VINTAGE": 0.167,
+        "CINEMATIC": 0.136,
+        "BRIGHT": 0.121,
+        "DREAMY": 0.045
+      },
+      "look_3": {
+        "DREAMY": 0.333,
+        "VINTAGE": 0.288,
+        "CINEMATIC": 0.212,
+        "BRIGHT": 0.106,
+        "MINIMAL": 0.061
+      },
+      "category": {
+        "EVENT": 0.621,
+        "FAMILY": 0.379
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001012",
+    "nickname": "남도스냅",
+    "photo_count": 65,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내와 반야외에서 자연광과 실내 조명으로 찍어요. 색감은 따뜻한 톤·저채도, 분위기는 차분한 쪽이 많아요. 상반신·전신 구도를 자주 써요.",
+    "summary_text": "카테고리: 기타, 웨딩 스냅, 행사. 피사체: 사람. 장소: 실내, 반야외. 시간: 낮. 날씨: 맑음, 비. 광원: 자연광, 실내 조명. 빛 방향: 확산광, 측광. 노출: 보통 노출. 색감: 따뜻한 톤, 저채도. 샷 크기: 상반신, 전신. 앵글: 눈높이. 인원: 1명, 2명. 포즈: 자연스러운 순간. 시선: 시선 외면. 분위기: 차분한. 스타일: 필름·빈티지, 시네마틱. 스타일 2순위: 필름·빈티지, 시네마틱. 스타일 3순위: 몽환적인, 미니멀",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "INDOOR": 0.354,
+        "SEMI_OUTDOOR": 0.338,
+        "URBAN": 0.138,
+        "NATURE": 0.108,
+        "WATERSIDE": 0.062
+      },
+      "time": {
+        "DAY": 0.702,
+        "GOLDEN_HOUR": 0.149,
+        "NIGHT": 0.128,
+        "BLUE_HOUR": 0.021
+      },
+      "weather": {
+        "CLEAR": 0.655,
+        "RAIN": 0.207,
+        "OVERCAST": 0.069,
+        "SNOW": 0.069
+      },
+      "light_source": {
+        "NATURAL": 0.769,
+        "INDOOR_LAMP": 0.215,
+        "FLASH": 0.015
+      },
+      "light_direction": {
+        "DIFFUSE": 0.523,
+        "SIDE": 0.4,
+        "BACK": 0.062,
+        "FRONT": 0.015
+      },
+      "exposure": {
+        "NORMAL": 0.815,
+        "LOW_KEY": 0.169,
+        "HIGH_KEY": 0.015
+      },
+      "color": {
+        "WARM": 0.338,
+        "MUTED": 0.231,
+        "COOL": 0.123,
+        "VIVID": 0.092,
+        "MONO": 0.092,
+        "NEUTRAL": 0.077,
+        "PASTEL": 0.046
+      },
+      "shot_size": {
+        "HALF": 0.492,
+        "FULL": 0.431,
+        "WIDE": 0.077
+      },
+      "angle": {
+        "EYE": 0.938,
+        "HIGH": 0.062
+      },
+      "people_count": {
+        "ONE": 0.554,
+        "TWO": 0.308,
+        "SMALL_GROUP": 0.138
+      },
+      "pose": {
+        "CANDID": 0.862,
+        "POSED": 0.138
+      },
+      "gaze": {
+        "AWAY": 0.969,
+        "CAMERA": 0.031
+      },
+      "mood": {
+        "CALM": 0.415,
+        "CHEERFUL": 0.185,
+        "PLAYFUL": 0.154,
+        "EMOTIONAL": 0.138,
+        "ROMANTIC": 0.092,
+        "ELEGANT": 0.015
+      },
+      "look": {
+        "VINTAGE": 0.292,
+        "CINEMATIC": 0.277,
+        "BRIGHT": 0.246,
+        "MINIMAL": 0.108,
+        "DREAMY": 0.077
+      },
+      "look_2": {
+        "VINTAGE": 0.354,
+        "CINEMATIC": 0.262,
+        "MINIMAL": 0.185,
+        "BRIGHT": 0.108,
+        "DREAMY": 0.092
+      },
+      "look_3": {
+        "DREAMY": 0.308,
+        "MINIMAL": 0.292,
+        "VINTAGE": 0.169,
+        "CINEMATIC": 0.123,
+        "BRIGHT": 0.108
+      },
+      "category": {
+        "ETC": 0.554,
+        "WEDDING": 0.231,
+        "EVENT": 0.215,
+        "COUPLE": 0.092
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001008",
+    "nickname": "털뭉치스튜디오",
+    "photo_count": 65,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내에서 자연광과 실내 조명으로 찍어요. 색감은 따뜻한 톤·저채도, 분위기는 차분한·장난스러운 쪽이 많아요. 전신·상반신 구도를 자주 써요.",
+    "summary_text": "카테고리: 펫, 가족 스냅. 피사체: 사람과 동물, 사람. 장소: 실내. 시간: 낮. 날씨: 맑음, 흐림. 광원: 자연광, 실내 조명. 빛 방향: 확산광, 측광. 노출: 보통 노출, 밝은 하이키. 색감: 따뜻한 톤, 저채도. 샷 크기: 전신, 상반신. 앵글: 눈높이. 인원: 1명, 2명. 포즈: 자연스러운 순간. 시선: 시선 외면. 분위기: 차분한, 장난스러운. 스타일: 화사한, 필름·빈티지. 스타일 2순위: 미니멀, 필름·빈티지. 스타일 3순위: 몽환적인, 필름·빈티지",
+    "stats": {
+      "subject": {
+        "PEOPLE_AND_ANIMAL": 0.385,
+        "PEOPLE": 0.308,
+        "ANIMAL": 0.308
+      },
+      "place": {
+        "INDOOR": 0.769,
+        "SEMI_OUTDOOR": 0.123,
+        "NATURE": 0.092,
+        "URBAN": 0.015
+      },
+      "time": {
+        "DAY": 0.925,
+        "GOLDEN_HOUR": 0.05,
+        "NIGHT": 0.025
+      },
+      "weather": {
+        "CLEAR": 0.722,
+        "OVERCAST": 0.278
+      },
+      "light_source": {
+        "NATURAL": 0.75,
+        "INDOOR_LAMP": 0.25
+      },
+      "light_direction": {
+        "DIFFUSE": 0.662,
+        "SIDE": 0.262,
+        "BACK": 0.077
+      },
+      "exposure": {
+        "NORMAL": 0.738,
+        "HIGH_KEY": 0.215,
+        "LOW_KEY": 0.046
+      },
+      "color": {
+        "WARM": 0.415,
+        "MUTED": 0.277,
+        "PASTEL": 0.138,
+        "NEUTRAL": 0.092,
+        "VIVID": 0.062,
+        "MONO": 0.015
+      },
+      "shot_size": {
+        "FULL": 0.462,
+        "HALF": 0.246,
+        "WIDE": 0.231,
+        "CLOSEUP": 0.062
+      },
+      "angle": {
+        "EYE": 0.908,
+        "HIGH": 0.062,
+        "LOW": 0.031
+      },
+      "people_count": {
+        "ONE": 0.467,
+        "TWO": 0.356,
+        "SMALL_GROUP": 0.178
+      },
+      "pose": {
+        "CANDID": 0.862,
+        "POSED": 0.092,
+        "MOTION": 0.046
+      },
+      "gaze": {
+        "AWAY": 1
+      },
+      "mood": {
+        "CALM": 0.523,
+        "PLAYFUL": 0.308,
+        "CHEERFUL": 0.123,
+        "EMOTIONAL": 0.046
+      },
+      "look": {
+        "BRIGHT": 0.369,
+        "VINTAGE": 0.215,
+        "MINIMAL": 0.215,
+        "CINEMATIC": 0.108,
+        "DREAMY": 0.092
+      },
+      "look_2": {
+        "MINIMAL": 0.354,
+        "VINTAGE": 0.231,
+        "DREAMY": 0.185,
+        "BRIGHT": 0.154,
+        "CINEMATIC": 0.077
+      },
+      "look_3": {
+        "DREAMY": 0.277,
+        "VINTAGE": 0.262,
+        "MINIMAL": 0.2,
+        "BRIGHT": 0.154,
+        "CINEMATIC": 0.108
+      },
+      "category": {
+        "PET": 0.692,
+        "FAMILY": 0.308
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001010",
+    "nickname": "들꽃사진",
+    "photo_count": 64,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내에서 자연광으로 찍어요. 색감은 따뜻한 톤, 분위기는 차분한 쪽이 많아요. 전신·상반신 구도를 자주 써요.",
+    "summary_text": "카테고리: 펫, 기타, 가족 스냅. 피사체: 사람, 사람과 동물. 장소: 실내. 시간: 낮, 골든아워. 날씨: 맑음, 비. 광원: 자연광. 빛 방향: 확산광, 측광. 노출: 보통 노출. 색감: 따뜻한 톤. 샷 크기: 전신, 상반신. 앵글: 눈높이. 인원: 1명. 포즈: 자연스러운 순간. 시선: 시선 외면. 분위기: 차분한. 스타일: 필름·빈티지, 시네마틱. 스타일 2순위: 필름·빈티지, 시네마틱. 스타일 3순위: 몽환적인, 필름·빈티지",
+    "stats": {
+      "subject": {
+        "PEOPLE": 0.578,
+        "PEOPLE_AND_ANIMAL": 0.234,
+        "ANIMAL": 0.188
+      },
+      "place": {
+        "INDOOR": 0.625,
+        "SEMI_OUTDOOR": 0.156,
+        "NATURE": 0.109,
+        "WATERSIDE": 0.063,
+        "URBAN": 0.047
+      },
+      "time": {
+        "DAY": 0.634,
+        "GOLDEN_HOUR": 0.293,
+        "NIGHT": 0.049,
+        "BLUE_HOUR": 0.024
+      },
+      "weather": {
+        "CLEAR": 0.7,
+        "RAIN": 0.2,
+        "OVERCAST": 0.1
+      },
+      "light_source": {
+        "NATURAL": 0.825,
+        "INDOOR_LAMP": 0.159,
+        "STUDIO": 0.016
+      },
+      "light_direction": {
+        "DIFFUSE": 0.469,
+        "SIDE": 0.406,
+        "BACK": 0.125
+      },
+      "exposure": {
+        "NORMAL": 0.75,
+        "HIGH_KEY": 0.141,
+        "LOW_KEY": 0.109
+      },
+      "color": {
+        "WARM": 0.375,
+        "PASTEL": 0.188,
+        "MUTED": 0.188,
+        "MONO": 0.094,
+        "COOL": 0.078,
+        "NEUTRAL": 0.063,
+        "VIVID": 0.016
+      },
+      "shot_size": {
+        "FULL": 0.453,
+        "HALF": 0.375,
+        "WIDE": 0.141,
+        "CLOSEUP": 0.031
+      },
+      "angle": {
+        "EYE": 0.859,
+        "HIGH": 0.109,
+        "LOW": 0.031
+      },
+      "people_count": {
+        "ONE": 0.712,
+        "TWO": 0.173,
+        "SMALL_GROUP": 0.115
+      },
+      "pose": {
+        "CANDID": 0.891,
+        "POSED": 0.094,
+        "MOTION": 0.016
+      },
+      "gaze": {
+        "AWAY": 0.984,
+        "CAMERA": 0.016
+      },
+      "mood": {
+        "CALM": 0.656,
+        "PLAYFUL": 0.188,
+        "EMOTIONAL": 0.094,
+        "CHEERFUL": 0.063
+      },
+      "look": {
+        "VINTAGE": 0.328,
+        "CINEMATIC": 0.219,
+        "DREAMY": 0.188,
+        "BRIGHT": 0.156,
+        "MINIMAL": 0.109
+      },
+      "look_2": {
+        "VINTAGE": 0.234,
+        "CINEMATIC": 0.219,
+        "BRIGHT": 0.203,
+        "DREAMY": 0.172,
+        "MINIMAL": 0.172
+      },
+      "look_3": {
+        "DREAMY": 0.297,
+        "VINTAGE": 0.234,
+        "MINIMAL": 0.234,
+        "CINEMATIC": 0.156,
+        "BRIGHT": 0.078
+      },
+      "category": {
+        "PET": 0.406,
+        "ETC": 0.375,
+        "FAMILY": 0.219
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001011",
+    "nickname": "대구한컷",
+    "photo_count": 61,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내에서 자연광과 실내 조명으로 찍어요. 색감은 저채도·중성 톤, 분위기는 차분한 쪽이 많아요. 상반신 구도를 자주 써요.",
+    "summary_text": "카테고리: 졸업 스냅, 프로필. 피사체: 사람. 장소: 실내. 시간: 낮. 날씨: 맑음. 광원: 자연광, 실내 조명. 빛 방향: 확산광. 노출: 보통 노출. 색감: 저채도, 중성 톤. 샷 크기: 상반신. 앵글: 눈높이. 인원: 2명, 1명. 포즈: 자연스러운 순간, 연출 포즈. 시선: 시선 외면, 카메라 응시. 분위기: 차분한. 스타일: 화사한, 미니멀. 스타일 2순위: 미니멀. 스타일 3순위: 시네마틱",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "INDOOR": 0.885,
+        "STUDIO": 0.066,
+        "SEMI_OUTDOOR": 0.049
+      },
+      "time": {
+        "DAY": 1
+      },
+      "weather": {
+        "CLEAR": 0.909,
+        "OVERCAST": 0.091
+      },
+      "light_source": {
+        "NATURAL": 0.508,
+        "INDOOR_LAMP": 0.373,
+        "STUDIO": 0.119
+      },
+      "light_direction": {
+        "DIFFUSE": 0.852,
+        "SIDE": 0.115,
+        "FRONT": 0.033
+      },
+      "exposure": {
+        "NORMAL": 0.885,
+        "LOW_KEY": 0.066,
+        "HIGH_KEY": 0.049
+      },
+      "color": {
+        "MUTED": 0.328,
+        "NEUTRAL": 0.262,
+        "WARM": 0.197,
+        "COOL": 0.098,
+        "VIVID": 0.049,
+        "PASTEL": 0.033,
+        "MONO": 0.033
+      },
+      "shot_size": {
+        "HALF": 0.803,
+        "FULL": 0.164,
+        "WIDE": 0.033
+      },
+      "angle": {
+        "EYE": 0.984,
+        "HIGH": 0.016
+      },
+      "people_count": {
+        "TWO": 0.541,
+        "ONE": 0.426,
+        "SMALL_GROUP": 0.033
+      },
+      "pose": {
+        "CANDID": 0.705,
+        "POSED": 0.279,
+        "MOTION": 0.016
+      },
+      "gaze": {
+        "AWAY": 0.77,
+        "CAMERA": 0.23
+      },
+      "mood": {
+        "CALM": 0.721,
+        "CHEERFUL": 0.18,
+        "PLAYFUL": 0.066,
+        "EMOTIONAL": 0.033
+      },
+      "look": {
+        "BRIGHT": 0.377,
+        "MINIMAL": 0.311,
+        "VINTAGE": 0.197,
+        "CINEMATIC": 0.115
+      },
+      "look_2": {
+        "MINIMAL": 0.41,
+        "VINTAGE": 0.18,
+        "BRIGHT": 0.18,
+        "DREAMY": 0.115,
+        "CINEMATIC": 0.115
+      },
+      "look_3": {
+        "CINEMATIC": 0.344,
+        "VINTAGE": 0.197,
+        "DREAMY": 0.197,
+        "MINIMAL": 0.18,
+        "BRIGHT": 0.082
+      },
+      "category": {
+        "GRADUATION": 0.623,
+        "PROFILE": 0.377
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001009",
+    "nickname": "시네마룸",
+    "photo_count": 58,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내에서 실내 조명과 자연광으로 찍어요. 색감은 따뜻한 톤·저채도, 분위기는 차분한·장난스러운 쪽이 많아요. 상반신·전신 구도를 자주 써요.",
+    "summary_text": "카테고리: 프로필, 행사, 커플 스냅. 피사체: 사람. 장소: 실내. 시간: 낮. 날씨: 맑음, 흐림. 광원: 실내 조명, 자연광. 빛 방향: 확산광, 측광. 노출: 보통 노출, 어두운 로우키. 색감: 따뜻한 톤, 저채도. 샷 크기: 상반신, 전신. 앵글: 눈높이. 인원: 2명, 1명. 포즈: 자연스러운 순간, 연출 포즈. 시선: 시선 외면, 카메라 응시. 분위기: 차분한, 장난스러운. 스타일: 시네마틱, 화사한. 스타일 2순위: 필름·빈티지, 미니멀. 스타일 3순위: 미니멀, 몽환적인",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "INDOOR": 0.724,
+        "SEMI_OUTDOOR": 0.121,
+        "NATURE": 0.052,
+        "URBAN": 0.052,
+        "WATERSIDE": 0.052
+      },
+      "time": {
+        "DAY": 0.793,
+        "NIGHT": 0.172,
+        "BLUE_HOUR": 0.034
+      },
+      "weather": {
+        "CLEAR": 0.455,
+        "OVERCAST": 0.364,
+        "RAIN": 0.182
+      },
+      "light_source": {
+        "INDOOR_LAMP": 0.509,
+        "NATURAL": 0.491
+      },
+      "light_direction": {
+        "DIFFUSE": 0.621,
+        "SIDE": 0.345,
+        "BACK": 0.034
+      },
+      "exposure": {
+        "NORMAL": 0.672,
+        "LOW_KEY": 0.207,
+        "HIGH_KEY": 0.121
+      },
+      "color": {
+        "WARM": 0.207,
+        "MUTED": 0.207,
+        "COOL": 0.172,
+        "NEUTRAL": 0.155,
+        "VIVID": 0.121,
+        "MONO": 0.086,
+        "PASTEL": 0.052
+      },
+      "shot_size": {
+        "HALF": 0.672,
+        "FULL": 0.259,
+        "WIDE": 0.069
+      },
+      "angle": {
+        "EYE": 0.966,
+        "HIGH": 0.017,
+        "LOW": 0.017
+      },
+      "people_count": {
+        "TWO": 0.466,
+        "ONE": 0.431,
+        "SMALL_GROUP": 0.103
+      },
+      "pose": {
+        "CANDID": 0.638,
+        "POSED": 0.328,
+        "MOTION": 0.034
+      },
+      "gaze": {
+        "AWAY": 0.707,
+        "CAMERA": 0.293
+      },
+      "mood": {
+        "CALM": 0.655,
+        "PLAYFUL": 0.224,
+        "CHEERFUL": 0.086,
+        "EMOTIONAL": 0.017,
+        "ROMANTIC": 0.017
+      },
+      "look": {
+        "CINEMATIC": 0.362,
+        "BRIGHT": 0.241,
+        "VINTAGE": 0.172,
+        "MINIMAL": 0.138,
+        "DREAMY": 0.086
+      },
+      "look_2": {
+        "VINTAGE": 0.379,
+        "MINIMAL": 0.241,
+        "CINEMATIC": 0.172,
+        "BRIGHT": 0.138,
+        "DREAMY": 0.069
+      },
+      "look_3": {
+        "MINIMAL": 0.276,
+        "DREAMY": 0.259,
+        "VINTAGE": 0.224,
+        "CINEMATIC": 0.155,
+        "BRIGHT": 0.086
+      },
+      "category": {
+        "PROFILE": 0.431,
+        "EVENT": 0.345,
+        "COUPLE": 0.224
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001001",
+    "nickname": "봄빛웨딩",
+    "photo_count": 55,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내와 반야외에서 자연광과 실내 조명으로 찍어요. 색감은 따뜻한 톤·저채도, 분위기는 로맨틱·장난스러운 쪽이 많아요. 상반신·전신 구도를 자주 써요.",
+    "summary_text": "카테고리: 커플 스냅, 웨딩 스냅. 피사체: 사람. 장소: 실내, 반야외. 시간: 낮. 날씨: 맑음. 광원: 자연광, 실내 조명. 빛 방향: 확산광, 측광. 노출: 보통 노출. 색감: 따뜻한 톤, 저채도. 샷 크기: 상반신, 전신. 앵글: 눈높이. 인원: 2명. 포즈: 자연스러운 순간, 연출 포즈. 시선: 시선 외면. 분위기: 로맨틱, 장난스러운. 스타일: 필름·빈티지, 화사한. 스타일 2순위: 시네마틱, 필름·빈티지. 스타일 3순위: 몽환적인, 미니멀",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "INDOOR": 0.582,
+        "SEMI_OUTDOOR": 0.2,
+        "WATERSIDE": 0.109,
+        "NATURE": 0.055,
+        "URBAN": 0.055
+      },
+      "time": {
+        "DAY": 0.758,
+        "GOLDEN_HOUR": 0.152,
+        "NIGHT": 0.061,
+        "BLUE_HOUR": 0.03
+      },
+      "weather": {
+        "CLEAR": 0.8,
+        "RAIN": 0.15,
+        "OVERCAST": 0.05
+      },
+      "light_source": {
+        "NATURAL": 0.745,
+        "INDOOR_LAMP": 0.236,
+        "STUDIO": 0.018
+      },
+      "light_direction": {
+        "DIFFUSE": 0.527,
+        "SIDE": 0.364,
+        "BACK": 0.109
+      },
+      "exposure": {
+        "NORMAL": 0.855,
+        "LOW_KEY": 0.091,
+        "HIGH_KEY": 0.055
+      },
+      "color": {
+        "WARM": 0.473,
+        "MUTED": 0.218,
+        "PASTEL": 0.109,
+        "VIVID": 0.073,
+        "COOL": 0.055,
+        "MONO": 0.055,
+        "NEUTRAL": 0.018
+      },
+      "shot_size": {
+        "HALF": 0.582,
+        "FULL": 0.309,
+        "WIDE": 0.109
+      },
+      "angle": {
+        "EYE": 0.945,
+        "HIGH": 0.036,
+        "LOW": 0.018
+      },
+      "people_count": {
+        "TWO": 0.927,
+        "SMALL_GROUP": 0.073
+      },
+      "pose": {
+        "CANDID": 0.582,
+        "POSED": 0.345,
+        "MOTION": 0.073
+      },
+      "gaze": {
+        "AWAY": 0.964,
+        "CAMERA": 0.018,
+        "SIDE_BACK": 0.018
+      },
+      "mood": {
+        "ROMANTIC": 0.382,
+        "PLAYFUL": 0.364,
+        "CALM": 0.145,
+        "CHEERFUL": 0.073,
+        "EMOTIONAL": 0.018,
+        "ELEGANT": 0.018
+      },
+      "look": {
+        "VINTAGE": 0.364,
+        "BRIGHT": 0.218,
+        "DREAMY": 0.164,
+        "CINEMATIC": 0.164,
+        "MINIMAL": 0.091
+      },
+      "look_2": {
+        "CINEMATIC": 0.273,
+        "VINTAGE": 0.2,
+        "MINIMAL": 0.2,
+        "BRIGHT": 0.164,
+        "DREAMY": 0.164
+      },
+      "look_3": {
+        "DREAMY": 0.309,
+        "MINIMAL": 0.236,
+        "CINEMATIC": 0.2,
+        "VINTAGE": 0.182,
+        "BRIGHT": 0.073
+      },
+      "category": {
+        "COUPLE": 0.618,
+        "WEDDING": 0.545
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001004",
+    "nickname": "제주담스튜디오",
+    "photo_count": 51,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내와 반야외에서 자연광과 실내 조명으로 찍어요. 색감은 따뜻한 톤·저채도, 분위기는 차분한·로맨틱 쪽이 많아요. 사진 51장 중 43%가 필름·빈티지 스타일이에요. 전신·상반신 구도를 자주 써요.",
+    "summary_text": "카테고리: 웨딩 스냅, 가족 스냅, 커플 스냅. 피사체: 사람. 장소: 실내, 반야외. 시간: 낮. 날씨: 맑음. 광원: 자연광, 실내 조명. 빛 방향: 확산광, 측광. 노출: 보통 노출. 색감: 따뜻한 톤, 저채도. 샷 크기: 전신, 상반신. 앵글: 눈높이. 인원: 2명, 3~5명. 포즈: 자연스러운 순간, 연출 포즈. 시선: 시선 외면. 분위기: 차분한, 로맨틱. 스타일: 필름·빈티지, 화사한. 스타일 2순위: 미니멀, 시네마틱. 스타일 3순위: 몽환적인",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "INDOOR": 0.529,
+        "SEMI_OUTDOOR": 0.275,
+        "URBAN": 0.098,
+        "NATURE": 0.078,
+        "WATERSIDE": 0.02
+      },
+      "time": {
+        "DAY": 0.793,
+        "GOLDEN_HOUR": 0.138,
+        "BLUE_HOUR": 0.034,
+        "NIGHT": 0.034
+      },
+      "weather": {
+        "CLEAR": 0.889,
+        "OVERCAST": 0.056,
+        "FOG": 0.056
+      },
+      "light_source": {
+        "NATURAL": 0.725,
+        "INDOOR_LAMP": 0.275
+      },
+      "light_direction": {
+        "DIFFUSE": 0.686,
+        "SIDE": 0.255,
+        "BACK": 0.059
+      },
+      "exposure": {
+        "NORMAL": 0.725,
+        "HIGH_KEY": 0.176,
+        "LOW_KEY": 0.098
+      },
+      "color": {
+        "WARM": 0.392,
+        "MUTED": 0.216,
+        "VIVID": 0.118,
+        "NEUTRAL": 0.078,
+        "PASTEL": 0.078,
+        "MONO": 0.078,
+        "COOL": 0.039
+      },
+      "shot_size": {
+        "FULL": 0.549,
+        "HALF": 0.294,
+        "WIDE": 0.157
+      },
+      "angle": {
+        "EYE": 0.98,
+        "HIGH": 0.02
+      },
+      "people_count": {
+        "TWO": 0.745,
+        "SMALL_GROUP": 0.255
+      },
+      "pose": {
+        "CANDID": 0.529,
+        "POSED": 0.392,
+        "MOTION": 0.078
+      },
+      "gaze": {
+        "AWAY": 0.941,
+        "CAMERA": 0.039,
+        "SIDE_BACK": 0.02
+      },
+      "mood": {
+        "CALM": 0.275,
+        "ROMANTIC": 0.235,
+        "PLAYFUL": 0.235,
+        "CHEERFUL": 0.176,
+        "EMOTIONAL": 0.039,
+        "ELEGANT": 0.039
+      },
+      "look": {
+        "VINTAGE": 0.431,
+        "BRIGHT": 0.294,
+        "CINEMATIC": 0.196,
+        "DREAMY": 0.039,
+        "MINIMAL": 0.039
+      },
+      "look_2": {
+        "MINIMAL": 0.412,
+        "CINEMATIC": 0.255,
+        "VINTAGE": 0.157,
+        "DREAMY": 0.098,
+        "BRIGHT": 0.078
+      },
+      "look_3": {
+        "DREAMY": 0.373,
+        "VINTAGE": 0.176,
+        "MINIMAL": 0.176,
+        "CINEMATIC": 0.157,
+        "BRIGHT": 0.118
+      },
+      "category": {
+        "WEDDING": 0.549,
+        "FAMILY": 0.451,
+        "COUPLE": 0.235
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001013",
+    "nickname": "우정사진관",
+    "photo_count": 50,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내에서 자연광과 실내 조명으로 찍어요. 색감은 따뜻한 톤·고채도, 분위기는 차분한·장난스러운 쪽이 많아요. 상반신·전신 구도를 자주 써요.",
+    "summary_text": "카테고리: 졸업 스냅, 우정 스냅, 행사. 피사체: 사람. 장소: 실내. 시간: 낮. 날씨: 맑음. 광원: 자연광, 실내 조명. 빛 방향: 확산광, 측광. 노출: 보통 노출. 색감: 따뜻한 톤, 고채도. 샷 크기: 상반신, 전신. 앵글: 눈높이. 인원: 2명, 3~5명. 포즈: 자연스러운 순간. 시선: 시선 외면. 분위기: 차분한, 장난스러운. 스타일: 화사한, 필름·빈티지. 스타일 2순위: 미니멀, 필름·빈티지. 스타일 3순위: 미니멀, 시네마틱",
+    "stats": {
+      "subject": {
+        "PEOPLE": 0.98,
+        "PEOPLE_AND_ANIMAL": 0.02
+      },
+      "place": {
+        "INDOOR": 0.66,
+        "SEMI_OUTDOOR": 0.14,
+        "URBAN": 0.12,
+        "WATERSIDE": 0.04,
+        "STUDIO": 0.02,
+        "NATURE": 0.02
+      },
+      "time": {
+        "DAY": 0.844,
+        "GOLDEN_HOUR": 0.094,
+        "BLUE_HOUR": 0.031,
+        "NIGHT": 0.031
+      },
+      "weather": {
+        "CLEAR": 0.947,
+        "RAIN": 0.053
+      },
+      "light_source": {
+        "NATURAL": 0.653,
+        "INDOOR_LAMP": 0.306,
+        "STUDIO": 0.041
+      },
+      "light_direction": {
+        "DIFFUSE": 0.72,
+        "SIDE": 0.22,
+        "BACK": 0.06
+      },
+      "exposure": {
+        "NORMAL": 0.78,
+        "LOW_KEY": 0.12,
+        "HIGH_KEY": 0.1
+      },
+      "color": {
+        "WARM": 0.36,
+        "VIVID": 0.22,
+        "MUTED": 0.16,
+        "NEUTRAL": 0.12,
+        "COOL": 0.08,
+        "MONO": 0.06
+      },
+      "shot_size": {
+        "HALF": 0.54,
+        "FULL": 0.32,
+        "WIDE": 0.14
+      },
+      "angle": {
+        "EYE": 0.96,
+        "HIGH": 0.04
+      },
+      "people_count": {
+        "TWO": 0.62,
+        "SMALL_GROUP": 0.36,
+        "ONE": 0.02
+      },
+      "pose": {
+        "CANDID": 0.84,
+        "POSED": 0.14,
+        "MOTION": 0.02
+      },
+      "gaze": {
+        "AWAY": 0.94,
+        "CAMERA": 0.06
+      },
+      "mood": {
+        "CALM": 0.46,
+        "PLAYFUL": 0.28,
+        "CHEERFUL": 0.18,
+        "EMOTIONAL": 0.08
+      },
+      "look": {
+        "BRIGHT": 0.34,
+        "VINTAGE": 0.32,
+        "CINEMATIC": 0.18,
+        "DREAMY": 0.08,
+        "MINIMAL": 0.08
+      },
+      "look_2": {
+        "MINIMAL": 0.36,
+        "VINTAGE": 0.26,
+        "CINEMATIC": 0.24,
+        "DREAMY": 0.1,
+        "BRIGHT": 0.04
+      },
+      "look_3": {
+        "MINIMAL": 0.36,
+        "CINEMATIC": 0.2,
+        "VINTAGE": 0.16,
+        "DREAMY": 0.16,
+        "BRIGHT": 0.12
+      },
+      "category": {
+        "GRADUATION": 0.42,
+        "FRIENDS": 0.32,
+        "EVENT": 0.26
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001006",
+    "nickname": "모노프레임",
+    "photo_count": 49,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내에서 실내 조명과 자연광으로 찍어요. 색감은 저채도, 분위기는 차분한 쪽이 많아요. 상반신 구도를 자주 써요.",
+    "summary_text": "카테고리: 프로필, 커플 스냅. 피사체: 사람. 장소: 실내. 시간: 낮. 날씨: 맑음. 광원: 실내 조명, 자연광. 빛 방향: 확산광, 측광. 노출: 보통 노출. 색감: 저채도. 샷 크기: 상반신. 앵글: 눈높이. 인원: 1명, 2명. 포즈: 자연스러운 순간, 연출 포즈. 시선: 시선 외면, 카메라 응시. 분위기: 차분한. 스타일: 시네마틱, 필름·빈티지. 스타일 2순위: 필름·빈티지, 미니멀. 스타일 3순위: 미니멀, 필름·빈티지",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "INDOOR": 0.837,
+        "SEMI_OUTDOOR": 0.082,
+        "URBAN": 0.041,
+        "STUDIO": 0.02,
+        "NATURE": 0.02
+      },
+      "time": {
+        "DAY": 0.923,
+        "NIGHT": 0.077
+      },
+      "weather": {
+        "CLEAR": 1
+      },
+      "light_source": {
+        "INDOOR_LAMP": 0.521,
+        "NATURAL": 0.438,
+        "STUDIO": 0.042
+      },
+      "light_direction": {
+        "DIFFUSE": 0.51,
+        "SIDE": 0.449,
+        "FRONT": 0.041
+      },
+      "exposure": {
+        "NORMAL": 0.755,
+        "LOW_KEY": 0.143,
+        "HIGH_KEY": 0.102
+      },
+      "color": {
+        "MUTED": 0.265,
+        "WARM": 0.184,
+        "MONO": 0.184,
+        "COOL": 0.143,
+        "NEUTRAL": 0.102,
+        "PASTEL": 0.061,
+        "VIVID": 0.061
+      },
+      "shot_size": {
+        "HALF": 0.837,
+        "FULL": 0.163
+      },
+      "angle": {
+        "EYE": 0.939,
+        "HIGH": 0.041,
+        "LOW": 0.02
+      },
+      "people_count": {
+        "ONE": 0.755,
+        "TWO": 0.224,
+        "SMALL_GROUP": 0.02
+      },
+      "pose": {
+        "CANDID": 0.612,
+        "POSED": 0.367,
+        "MOTION": 0.02
+      },
+      "gaze": {
+        "AWAY": 0.612,
+        "CAMERA": 0.388
+      },
+      "mood": {
+        "CALM": 0.816,
+        "PLAYFUL": 0.122,
+        "CHEERFUL": 0.041,
+        "EMOTIONAL": 0.02
+      },
+      "look": {
+        "CINEMATIC": 0.367,
+        "VINTAGE": 0.224,
+        "BRIGHT": 0.204,
+        "MINIMAL": 0.204
+      },
+      "look_2": {
+        "VINTAGE": 0.347,
+        "MINIMAL": 0.306,
+        "CINEMATIC": 0.143,
+        "BRIGHT": 0.102,
+        "DREAMY": 0.102
+      },
+      "look_3": {
+        "MINIMAL": 0.327,
+        "VINTAGE": 0.204,
+        "CINEMATIC": 0.204,
+        "DREAMY": 0.184,
+        "BRIGHT": 0.082
+      },
+      "category": {
+        "PROFILE": 0.755,
+        "COUPLE": 0.245
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001015",
+    "nickname": "기록하는하루",
+    "photo_count": 46,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내와 반야외에서 자연광과 실내 조명으로 찍어요. 색감은 따뜻한 톤, 분위기는 차분한 쪽이 많아요. 상반신·전신 구도를 자주 써요.",
+    "summary_text": "카테고리: 기타, 프로필. 피사체: 사람. 장소: 실내, 반야외. 시간: 낮. 날씨: 맑음. 광원: 자연광, 실내 조명. 빛 방향: 확산광, 측광. 노출: 보통 노출. 색감: 따뜻한 톤. 샷 크기: 상반신, 전신. 앵글: 눈높이. 인원: 1명. 포즈: 자연스러운 순간. 시선: 시선 외면. 분위기: 차분한. 스타일: 시네마틱, 필름·빈티지. 스타일 2순위: 필름·빈티지, 시네마틱. 스타일 3순위: 미니멀, 몽환적인",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "INDOOR": 0.609,
+        "SEMI_OUTDOOR": 0.217,
+        "WATERSIDE": 0.065,
+        "NATURE": 0.043,
+        "URBAN": 0.043,
+        "STUDIO": 0.022
+      },
+      "time": {
+        "DAY": 0.742,
+        "GOLDEN_HOUR": 0.161,
+        "NIGHT": 0.065,
+        "BLUE_HOUR": 0.032
+      },
+      "weather": {
+        "CLEAR": 0.667,
+        "OVERCAST": 0.167,
+        "RAIN": 0.083,
+        "SNOW": 0.083
+      },
+      "light_source": {
+        "NATURAL": 0.674,
+        "INDOOR_LAMP": 0.283,
+        "STUDIO": 0.043
+      },
+      "light_direction": {
+        "DIFFUSE": 0.478,
+        "SIDE": 0.457,
+        "BACK": 0.065
+      },
+      "exposure": {
+        "NORMAL": 0.804,
+        "LOW_KEY": 0.152,
+        "HIGH_KEY": 0.043
+      },
+      "color": {
+        "WARM": 0.391,
+        "MUTED": 0.174,
+        "COOL": 0.13,
+        "NEUTRAL": 0.087,
+        "MONO": 0.087,
+        "PASTEL": 0.065,
+        "VIVID": 0.065
+      },
+      "shot_size": {
+        "HALF": 0.652,
+        "FULL": 0.261,
+        "WIDE": 0.087
+      },
+      "angle": {
+        "EYE": 0.957,
+        "HIGH": 0.043
+      },
+      "people_count": {
+        "ONE": 0.804,
+        "SMALL_GROUP": 0.109,
+        "TWO": 0.087
+      },
+      "pose": {
+        "CANDID": 0.891,
+        "POSED": 0.087,
+        "MOTION": 0.022
+      },
+      "gaze": {
+        "AWAY": 0.935,
+        "CAMERA": 0.065
+      },
+      "mood": {
+        "CALM": 0.783,
+        "CHEERFUL": 0.087,
+        "EMOTIONAL": 0.065,
+        "PLAYFUL": 0.065
+      },
+      "look": {
+        "CINEMATIC": 0.304,
+        "VINTAGE": 0.283,
+        "MINIMAL": 0.217,
+        "BRIGHT": 0.152,
+        "DREAMY": 0.043
+      },
+      "look_2": {
+        "VINTAGE": 0.391,
+        "CINEMATIC": 0.217,
+        "BRIGHT": 0.174,
+        "MINIMAL": 0.174,
+        "DREAMY": 0.043
+      },
+      "look_3": {
+        "MINIMAL": 0.326,
+        "DREAMY": 0.283,
+        "CINEMATIC": 0.152,
+        "VINTAGE": 0.13,
+        "BRIGHT": 0.109
+      },
+      "category": {
+        "ETC": 0.565,
+        "PROFILE": 0.239,
+        "FAMILY": 0.196
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001016",
+    "nickname": "빈티지테이프",
+    "photo_count": 45,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내에서 자연광과 실내 조명으로 찍어요. 색감은 따뜻한 톤·저채도, 분위기는 차분한·장난스러운 쪽이 많아요. 사진 45장 중 42%가 필름·빈티지 스타일이에요. 상반신·전신 구도를 자주 써요.",
+    "summary_text": "카테고리: 기타, 커플 스냅, 우정 스냅. 피사체: 사람. 장소: 실내. 시간: 낮. 날씨: 맑음, 비. 광원: 자연광, 실내 조명. 빛 방향: 측광, 확산광. 노출: 보통 노출, 어두운 로우키. 색감: 따뜻한 톤, 저채도. 샷 크기: 상반신, 전신. 앵글: 눈높이. 인원: 1명, 2명. 포즈: 자연스러운 순간. 시선: 시선 외면. 분위기: 차분한, 장난스러운. 스타일: 필름·빈티지, 시네마틱. 스타일 2순위: 필름·빈티지, 시네마틱. 스타일 3순위: 몽환적인, 미니멀",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "INDOOR": 0.6,
+        "SEMI_OUTDOOR": 0.133,
+        "URBAN": 0.111,
+        "WATERSIDE": 0.089,
+        "NATURE": 0.067
+      },
+      "time": {
+        "DAY": 0.625,
+        "GOLDEN_HOUR": 0.167,
+        "BLUE_HOUR": 0.125,
+        "NIGHT": 0.083
+      },
+      "weather": {
+        "CLEAR": 0.6,
+        "RAIN": 0.2,
+        "OVERCAST": 0.133,
+        "SNOW": 0.067
+      },
+      "light_source": {
+        "NATURAL": 0.556,
+        "INDOOR_LAMP": 0.444
+      },
+      "light_direction": {
+        "SIDE": 0.489,
+        "DIFFUSE": 0.489,
+        "BACK": 0.022
+      },
+      "exposure": {
+        "NORMAL": 0.733,
+        "LOW_KEY": 0.222,
+        "HIGH_KEY": 0.044
+      },
+      "color": {
+        "WARM": 0.378,
+        "MUTED": 0.244,
+        "COOL": 0.133,
+        "VIVID": 0.089,
+        "MONO": 0.089,
+        "PASTEL": 0.067
+      },
+      "shot_size": {
+        "HALF": 0.578,
+        "FULL": 0.422
+      },
+      "angle": {
+        "EYE": 0.933,
+        "HIGH": 0.067
+      },
+      "people_count": {
+        "ONE": 0.511,
+        "TWO": 0.422,
+        "SMALL_GROUP": 0.067
+      },
+      "pose": {
+        "CANDID": 0.867,
+        "POSED": 0.111,
+        "MOTION": 0.022
+      },
+      "gaze": {
+        "AWAY": 1
+      },
+      "mood": {
+        "CALM": 0.556,
+        "PLAYFUL": 0.333,
+        "EMOTIONAL": 0.089,
+        "ROMANTIC": 0.022
+      },
+      "look": {
+        "VINTAGE": 0.422,
+        "CINEMATIC": 0.333,
+        "BRIGHT": 0.089,
+        "MINIMAL": 0.089,
+        "DREAMY": 0.067
+      },
+      "look_2": {
+        "VINTAGE": 0.378,
+        "CINEMATIC": 0.333,
+        "MINIMAL": 0.133,
+        "DREAMY": 0.111,
+        "BRIGHT": 0.044
+      },
+      "look_3": {
+        "DREAMY": 0.356,
+        "MINIMAL": 0.311,
+        "VINTAGE": 0.156,
+        "BRIGHT": 0.111,
+        "CINEMATIC": 0.067
+      },
+      "category": {
+        "ETC": 0.511,
+        "COUPLE": 0.267,
+        "FRIENDS": 0.222
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001014",
+    "nickname": "멍멍포토",
+    "photo_count": 40,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내에서 자연광과 실내 조명으로 찍어요. 색감은 따뜻한 톤·고채도, 분위기는 차분한·장난스러운 쪽이 많아요. 전신·원경 구도를 자주 써요.",
+    "summary_text": "카테고리: 펫. 피사체: 사람과 동물, 동물. 장소: 실내. 시간: 낮. 날씨: 맑음, 흐림. 광원: 자연광, 실내 조명. 빛 방향: 확산광, 측광. 노출: 보통 노출. 색감: 따뜻한 톤, 고채도. 샷 크기: 전신, 원경. 앵글: 눈높이. 인원: 1명. 포즈: 자연스러운 순간. 시선: 시선 외면. 분위기: 차분한, 장난스러운. 스타일: 화사한, 필름·빈티지. 스타일 2순위: 미니멀, 화사한. 스타일 3순위: 몽환적인, 필름·빈티지",
+    "stats": {
+      "subject": {
+        "PEOPLE_AND_ANIMAL": 0.625,
+        "ANIMAL": 0.35,
+        "PEOPLE": 0.025
+      },
+      "place": {
+        "INDOOR": 0.65,
+        "NATURE": 0.15,
+        "SEMI_OUTDOOR": 0.125,
+        "WATERSIDE": 0.05,
+        "URBAN": 0.025
+      },
+      "time": {
+        "DAY": 0.75,
+        "GOLDEN_HOUR": 0.125,
+        "BLUE_HOUR": 0.083,
+        "NIGHT": 0.042
+      },
+      "weather": {
+        "CLEAR": 0.667,
+        "OVERCAST": 0.267,
+        "SNOW": 0.067
+      },
+      "light_source": {
+        "NATURAL": 0.75,
+        "INDOOR_LAMP": 0.25
+      },
+      "light_direction": {
+        "DIFFUSE": 0.625,
+        "SIDE": 0.375
+      },
+      "exposure": {
+        "NORMAL": 0.65,
+        "HIGH_KEY": 0.175,
+        "LOW_KEY": 0.175
+      },
+      "color": {
+        "WARM": 0.35,
+        "VIVID": 0.2,
+        "COOL": 0.15,
+        "MUTED": 0.15,
+        "NEUTRAL": 0.075,
+        "PASTEL": 0.075
+      },
+      "shot_size": {
+        "FULL": 0.55,
+        "WIDE": 0.35,
+        "CLOSEUP": 0.05,
+        "HALF": 0.05
+      },
+      "angle": {
+        "EYE": 0.8,
+        "HIGH": 0.125,
+        "LOW": 0.075
+      },
+      "people_count": {
+        "ONE": 0.885,
+        "TWO": 0.115
+      },
+      "pose": {
+        "CANDID": 0.875,
+        "MOTION": 0.1,
+        "POSED": 0.025
+      },
+      "gaze": {
+        "AWAY": 0.875,
+        "CAMERA": 0.1,
+        "SIDE_BACK": 0.025
+      },
+      "mood": {
+        "CALM": 0.55,
+        "PLAYFUL": 0.4,
+        "CHEERFUL": 0.05
+      },
+      "look": {
+        "BRIGHT": 0.325,
+        "VINTAGE": 0.275,
+        "MINIMAL": 0.2,
+        "CINEMATIC": 0.175,
+        "DREAMY": 0.025
+      },
+      "look_2": {
+        "MINIMAL": 0.275,
+        "BRIGHT": 0.2,
+        "CINEMATIC": 0.2,
+        "DREAMY": 0.175,
+        "VINTAGE": 0.15
+      },
+      "look_3": {
+        "DREAMY": 0.5,
+        "VINTAGE": 0.275,
+        "MINIMAL": 0.125,
+        "BRIGHT": 0.1
+      },
+      "category": {
+        "PET": 0.975,
+        "EVENT": 0.025
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001017",
+    "nickname": "하객의시선",
+    "photo_count": 37,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내에서 자연광과 실내 조명으로 찍어요. 색감은 따뜻한 톤, 분위기는 차분한·밝고 경쾌한 쪽이 많아요. 사진 37장 중 41%가 화사한 스타일이에요. 상반신·전신 구도를 자주 써요.",
+    "summary_text": "카테고리: 행사, 웨딩 스냅. 피사체: 사람. 장소: 실내. 시간: 낮. 날씨: 맑음, 흐림. 광원: 자연광, 실내 조명. 빛 방향: 확산광, 측광. 노출: 보통 노출. 색감: 따뜻한 톤. 샷 크기: 상반신, 전신. 앵글: 눈높이. 인원: 2명, 3~5명. 포즈: 자연스러운 순간. 시선: 시선 외면. 분위기: 차분한, 밝고 경쾌한. 스타일: 화사한, 시네마틱. 스타일 2순위: 필름·빈티지, 미니멀. 스타일 3순위: 몽환적인, 미니멀",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "INDOOR": 0.514,
+        "SEMI_OUTDOOR": 0.189,
+        "URBAN": 0.135,
+        "NATURE": 0.081,
+        "WATERSIDE": 0.081
+      },
+      "time": {
+        "DAY": 0.8,
+        "GOLDEN_HOUR": 0.12,
+        "NIGHT": 0.08
+      },
+      "weather": {
+        "CLEAR": 0.722,
+        "OVERCAST": 0.222,
+        "SNOW": 0.056
+      },
+      "light_source": {
+        "NATURAL": 0.649,
+        "INDOOR_LAMP": 0.351
+      },
+      "light_direction": {
+        "DIFFUSE": 0.676,
+        "SIDE": 0.297,
+        "BACK": 0.027
+      },
+      "exposure": {
+        "NORMAL": 0.757,
+        "LOW_KEY": 0.162,
+        "HIGH_KEY": 0.081
+      },
+      "color": {
+        "WARM": 0.351,
+        "VIVID": 0.189,
+        "MUTED": 0.162,
+        "PASTEL": 0.108,
+        "MONO": 0.108,
+        "NEUTRAL": 0.054,
+        "COOL": 0.027
+      },
+      "shot_size": {
+        "HALF": 0.514,
+        "FULL": 0.297,
+        "WIDE": 0.189
+      },
+      "angle": {
+        "EYE": 0.919,
+        "HIGH": 0.054,
+        "LOW": 0.027
+      },
+      "people_count": {
+        "TWO": 0.784,
+        "SMALL_GROUP": 0.216
+      },
+      "pose": {
+        "CANDID": 0.811,
+        "POSED": 0.135,
+        "MOTION": 0.054
+      },
+      "gaze": {
+        "AWAY": 0.973,
+        "SIDE_BACK": 0.027
+      },
+      "mood": {
+        "CALM": 0.378,
+        "CHEERFUL": 0.216,
+        "ROMANTIC": 0.189,
+        "PLAYFUL": 0.162,
+        "EMOTIONAL": 0.054
+      },
+      "look": {
+        "BRIGHT": 0.405,
+        "CINEMATIC": 0.297,
+        "VINTAGE": 0.162,
+        "MINIMAL": 0.108,
+        "DREAMY": 0.027
+      },
+      "look_2": {
+        "VINTAGE": 0.351,
+        "MINIMAL": 0.297,
+        "CINEMATIC": 0.189,
+        "DREAMY": 0.108,
+        "BRIGHT": 0.054
+      },
+      "look_3": {
+        "DREAMY": 0.324,
+        "MINIMAL": 0.324,
+        "VINTAGE": 0.216,
+        "BRIGHT": 0.081,
+        "CINEMATIC": 0.054
+      },
+      "category": {
+        "EVENT": 0.541,
+        "WEDDING": 0.459,
+        "COUPLE": 0.054
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200000201",
+    "nickname": "하루필름",
+    "photo_count": 35,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 물가와 실내에서 자연광으로 찍어요. 색감은 따뜻한 톤, 분위기는 밝고 경쾌한·로맨틱 쪽이 많아요. 사진 35장 중 57%가 시네마틱 스타일이에요. 전신·상반신 구도를 자주 써요.",
+    "summary_text": "카테고리: 커플 스냅, 우정 스냅. 피사체: 사람. 장소: 물가, 실내. 시간: 골든아워, 낮. 날씨: 맑음. 광원: 자연광. 빛 방향: 측광, 역광. 노출: 보통 노출. 색감: 따뜻한 톤. 샷 크기: 전신, 상반신. 앵글: 눈높이. 인원: 2명, 3~5명. 포즈: 자연스러운 순간, 연출 포즈. 시선: 시선 외면, 카메라 응시. 분위기: 밝고 경쾌한, 로맨틱. 스타일: 시네마틱, 몽환적인. 스타일 2순위: 필름·빈티지, 화사한. 스타일 3순위: 몽환적인, 필름·빈티지",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "WATERSIDE": 0.371,
+        "INDOOR": 0.286,
+        "URBAN": 0.171,
+        "SEMI_OUTDOOR": 0.114,
+        "NATURE": 0.057
+      },
+      "time": {
+        "GOLDEN_HOUR": 0.5,
+        "DAY": 0.344,
+        "NIGHT": 0.156
+      },
+      "weather": {
+        "CLEAR": 0.792,
+        "RAIN": 0.083,
+        "SNOW": 0.083,
+        "OVERCAST": 0.042
+      },
+      "light_source": {
+        "NATURAL": 0.8,
+        "INDOOR_LAMP": 0.171,
+        "FLASH": 0.029
+      },
+      "light_direction": {
+        "SIDE": 0.371,
+        "BACK": 0.314,
+        "DIFFUSE": 0.229,
+        "FRONT": 0.086
+      },
+      "exposure": {
+        "NORMAL": 0.857,
+        "LOW_KEY": 0.086,
+        "HIGH_KEY": 0.057
+      },
+      "color": {
+        "WARM": 0.743,
+        "MONO": 0.114,
+        "PASTEL": 0.086,
+        "VIVID": 0.029,
+        "MUTED": 0.029
+      },
+      "shot_size": {
+        "FULL": 0.514,
+        "HALF": 0.371,
+        "WIDE": 0.114
+      },
+      "angle": {
+        "EYE": 0.943,
+        "HIGH": 0.029,
+        "LOW": 0.029
+      },
+      "people_count": {
+        "TWO": 0.514,
+        "SMALL_GROUP": 0.286,
+        "ONE": 0.143,
+        "LARGE_GROUP": 0.057
+      },
+      "pose": {
+        "CANDID": 0.457,
+        "POSED": 0.343,
+        "MOTION": 0.2
+      },
+      "gaze": {
+        "AWAY": 0.686,
+        "CAMERA": 0.314
+      },
+      "mood": {
+        "CHEERFUL": 0.514,
+        "ROMANTIC": 0.257,
+        "CALM": 0.171,
+        "PLAYFUL": 0.057
+      },
+      "look": {
+        "CINEMATIC": 0.571,
+        "DREAMY": 0.2,
+        "BRIGHT": 0.143,
+        "VINTAGE": 0.086
+      },
+      "look_2": {
+        "VINTAGE": 0.514,
+        "BRIGHT": 0.2,
+        "DREAMY": 0.2,
+        "CINEMATIC": 0.086
+      },
+      "look_3": {
+        "DREAMY": 0.343,
+        "VINTAGE": 0.314,
+        "BRIGHT": 0.114,
+        "CINEMATIC": 0.114,
+        "MINIMAL": 0.114
+      },
+      "category": {
+        "COUPLE": 0.429,
+        "FRIENDS": 0.429,
+        "PROFILE": 0.143
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200000301",
+    "nickname": "여름날스튜디오",
+    "photo_count": 35,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 도심과 실내에서 자연광으로 찍어요. 색감은 따뜻한 톤·흑백, 분위기는 밝고 경쾌한 쪽이 많아요. 사진 35장 중 40%가 몽환적인 스타일이에요. 상반신·전신 구도를 자주 써요.",
+    "summary_text": "카테고리: 가족 스냅, 졸업 스냅. 피사체: 사람. 장소: 도심, 실내. 시간: 낮, 골든아워. 날씨: 맑음. 광원: 자연광. 빛 방향: 역광, 확산광. 노출: 보통 노출, 밝은 하이키. 색감: 따뜻한 톤, 흑백. 샷 크기: 상반신, 전신. 앵글: 눈높이. 인원: 3~5명, 1명. 포즈: 연출 포즈, 자연스러운 순간. 시선: 시선 외면, 카메라 응시. 분위기: 밝고 경쾌한. 스타일: 몽환적인, 화사한. 스타일 2순위: 필름·빈티지, 시네마틱. 스타일 3순위: 시네마틱, 미니멀",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "URBAN": 0.371,
+        "INDOOR": 0.257,
+        "WATERSIDE": 0.2,
+        "NATURE": 0.114,
+        "STUDIO": 0.029,
+        "SEMI_OUTDOOR": 0.029
+      },
+      "time": {
+        "DAY": 0.485,
+        "GOLDEN_HOUR": 0.485,
+        "NIGHT": 0.03
+      },
+      "weather": {
+        "CLEAR": 0.84,
+        "SNOW": 0.12,
+        "OVERCAST": 0.04
+      },
+      "light_source": {
+        "NATURAL": 0.914,
+        "INDOOR_LAMP": 0.057,
+        "STUDIO": 0.029
+      },
+      "light_direction": {
+        "BACK": 0.4,
+        "DIFFUSE": 0.314,
+        "SIDE": 0.286
+      },
+      "exposure": {
+        "NORMAL": 0.771,
+        "HIGH_KEY": 0.2,
+        "LOW_KEY": 0.029
+      },
+      "color": {
+        "WARM": 0.571,
+        "MONO": 0.2,
+        "PASTEL": 0.143,
+        "VIVID": 0.057,
+        "NEUTRAL": 0.029
+      },
+      "shot_size": {
+        "HALF": 0.514,
+        "FULL": 0.371,
+        "WIDE": 0.114
+      },
+      "angle": {
+        "EYE": 0.886,
+        "LOW": 0.086,
+        "HIGH": 0.029
+      },
+      "people_count": {
+        "SMALL_GROUP": 0.543,
+        "ONE": 0.229,
+        "TWO": 0.171,
+        "LARGE_GROUP": 0.057
+      },
+      "pose": {
+        "POSED": 0.4,
+        "CANDID": 0.371,
+        "MOTION": 0.229
+      },
+      "gaze": {
+        "AWAY": 0.647,
+        "CAMERA": 0.353
+      },
+      "mood": {
+        "CHEERFUL": 0.686,
+        "CALM": 0.114,
+        "ROMANTIC": 0.114,
+        "ELEGANT": 0.057,
+        "PLAYFUL": 0.029
+      },
+      "look": {
+        "DREAMY": 0.4,
+        "BRIGHT": 0.343,
+        "CINEMATIC": 0.2,
+        "VINTAGE": 0.057
+      },
+      "look_2": {
+        "VINTAGE": 0.286,
+        "CINEMATIC": 0.257,
+        "DREAMY": 0.229,
+        "BRIGHT": 0.143,
+        "MINIMAL": 0.086
+      },
+      "look_3": {
+        "CINEMATIC": 0.286,
+        "MINIMAL": 0.229,
+        "VINTAGE": 0.2,
+        "DREAMY": 0.171,
+        "BRIGHT": 0.114
+      },
+      "category": {
+        "FAMILY": 0.429,
+        "GRADUATION": 0.429,
+        "ETC": 0.143
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200000401",
+    "nickname": "멍냥스냅",
+    "photo_count": 35,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내와 야외 자연에서 자연광으로 찍어요. 색감은 따뜻한 톤·흑백, 분위기는 차분한·밝고 경쾌한 쪽이 많아요. 사진 35장 중 49%가 시네마틱 스타일이에요. 상반신·전신 구도를 자주 써요.",
+    "summary_text": "카테고리: 펫, 기타, 프로필. 피사체: 사람, 사람과 동물. 장소: 실내, 야외 자연. 시간: 골든아워, 낮. 날씨: 맑음. 광원: 자연광. 빛 방향: 역광, 측광. 노출: 보통 노출. 색감: 따뜻한 톤, 흑백. 샷 크기: 상반신, 전신. 앵글: 눈높이. 인원: 1명. 포즈: 자연스러운 순간, 연출 포즈. 시선: 시선 외면, 카메라 응시. 분위기: 차분한, 밝고 경쾌한. 스타일: 시네마틱, 몽환적인. 스타일 2순위: 필름·빈티지, 몽환적인. 스타일 3순위: 필름·빈티지, 몽환적인",
+    "stats": {
+      "subject": {
+        "PEOPLE": 0.571,
+        "PEOPLE_AND_ANIMAL": 0.429
+      },
+      "place": {
+        "INDOOR": 0.429,
+        "NATURE": 0.229,
+        "WATERSIDE": 0.2,
+        "URBAN": 0.086,
+        "STUDIO": 0.029,
+        "SEMI_OUTDOOR": 0.029
+      },
+      "time": {
+        "GOLDEN_HOUR": 0.536,
+        "DAY": 0.393,
+        "BLUE_HOUR": 0.036,
+        "NIGHT": 0.036
+      },
+      "weather": {
+        "CLEAR": 0.8,
+        "RAIN": 0.1,
+        "OVERCAST": 0.05,
+        "SNOW": 0.05
+      },
+      "light_source": {
+        "NATURAL": 0.857,
+        "INDOOR_LAMP": 0.114,
+        "STUDIO": 0.029
+      },
+      "light_direction": {
+        "BACK": 0.543,
+        "SIDE": 0.371,
+        "FRONT": 0.057,
+        "DIFFUSE": 0.029
+      },
+      "exposure": {
+        "NORMAL": 0.743,
+        "HIGH_KEY": 0.171,
+        "LOW_KEY": 0.086
+      },
+      "color": {
+        "WARM": 0.571,
+        "MONO": 0.286,
+        "PASTEL": 0.114,
+        "COOL": 0.029
+      },
+      "shot_size": {
+        "HALF": 0.514,
+        "FULL": 0.429,
+        "WIDE": 0.057
+      },
+      "angle": {
+        "EYE": 0.914,
+        "LOW": 0.086
+      },
+      "people_count": {
+        "ONE": 0.857,
+        "TWO": 0.086,
+        "SMALL_GROUP": 0.057
+      },
+      "pose": {
+        "CANDID": 0.429,
+        "POSED": 0.343,
+        "MOTION": 0.229
+      },
+      "gaze": {
+        "AWAY": 0.743,
+        "CAMERA": 0.257
+      },
+      "mood": {
+        "CALM": 0.543,
+        "CHEERFUL": 0.2,
+        "PLAYFUL": 0.114,
+        "ELEGANT": 0.086,
+        "EMOTIONAL": 0.029,
+        "ROMANTIC": 0.029
+      },
+      "look": {
+        "CINEMATIC": 0.486,
+        "DREAMY": 0.286,
+        "BRIGHT": 0.2,
+        "VINTAGE": 0.029
+      },
+      "look_2": {
+        "VINTAGE": 0.429,
+        "DREAMY": 0.314,
+        "BRIGHT": 0.114,
+        "CINEMATIC": 0.114,
+        "MINIMAL": 0.029
+      },
+      "look_3": {
+        "VINTAGE": 0.371,
+        "DREAMY": 0.229,
+        "MINIMAL": 0.171,
+        "BRIGHT": 0.143,
+        "CINEMATIC": 0.086
+      },
+      "category": {
+        "PET": 0.429,
+        "ETC": 0.286,
+        "PROFILE": 0.286
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001018",
+    "nickname": "달빛프로필",
+    "photo_count": 33,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내에서 자연광과 실내 조명으로 찍어요. 색감은 따뜻한 톤·저채도, 분위기는 차분한 쪽이 많아요. 상반신·전신 구도를 자주 써요.",
+    "summary_text": "카테고리: 졸업 스냅, 프로필. 피사체: 사람. 장소: 실내. 시간: 낮. 날씨: 맑음, 흐림. 광원: 자연광, 실내 조명. 빛 방향: 확산광, 측광. 노출: 보통 노출. 색감: 따뜻한 톤, 저채도. 샷 크기: 상반신, 전신. 앵글: 눈높이. 인원: 1명, 2명. 포즈: 자연스러운 순간, 연출 포즈. 시선: 시선 외면, 카메라 응시. 분위기: 차분한. 스타일: 시네마틱, 미니멀. 스타일 2순위: 필름·빈티지, 미니멀. 스타일 3순위: 필름·빈티지, 몽환적인",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "INDOOR": 0.879,
+        "SEMI_OUTDOOR": 0.061,
+        "STUDIO": 0.03,
+        "WATERSIDE": 0.03
+      },
+      "time": {
+        "DAY": 0.923,
+        "GOLDEN_HOUR": 0.077
+      },
+      "weather": {
+        "CLEAR": 0.625,
+        "OVERCAST": 0.375
+      },
+      "light_source": {
+        "NATURAL": 0.548,
+        "INDOOR_LAMP": 0.419,
+        "STUDIO": 0.032
+      },
+      "light_direction": {
+        "DIFFUSE": 0.545,
+        "SIDE": 0.424,
+        "BACK": 0.03
+      },
+      "exposure": {
+        "NORMAL": 0.879,
+        "LOW_KEY": 0.091,
+        "HIGH_KEY": 0.03
+      },
+      "color": {
+        "WARM": 0.303,
+        "MUTED": 0.212,
+        "MONO": 0.212,
+        "NEUTRAL": 0.152,
+        "COOL": 0.091,
+        "VIVID": 0.03
+      },
+      "shot_size": {
+        "HALF": 0.727,
+        "FULL": 0.212,
+        "WIDE": 0.061
+      },
+      "angle": {
+        "EYE": 0.97,
+        "HIGH": 0.03
+      },
+      "people_count": {
+        "ONE": 0.576,
+        "TWO": 0.394,
+        "SMALL_GROUP": 0.03
+      },
+      "pose": {
+        "CANDID": 0.667,
+        "POSED": 0.333
+      },
+      "gaze": {
+        "AWAY": 0.727,
+        "CAMERA": 0.273
+      },
+      "mood": {
+        "CALM": 0.667,
+        "EMOTIONAL": 0.121,
+        "CHEERFUL": 0.121,
+        "ELEGANT": 0.061,
+        "PLAYFUL": 0.03
+      },
+      "look": {
+        "CINEMATIC": 0.364,
+        "MINIMAL": 0.242,
+        "VINTAGE": 0.212,
+        "BRIGHT": 0.152,
+        "DREAMY": 0.03
+      },
+      "look_2": {
+        "VINTAGE": 0.333,
+        "MINIMAL": 0.273,
+        "CINEMATIC": 0.182,
+        "BRIGHT": 0.152,
+        "DREAMY": 0.061
+      },
+      "look_3": {
+        "VINTAGE": 0.303,
+        "DREAMY": 0.212,
+        "CINEMATIC": 0.212,
+        "MINIMAL": 0.212,
+        "BRIGHT": 0.061
+      },
+      "category": {
+        "GRADUATION": 0.545,
+        "PROFILE": 0.455
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200000101",
+    "nickname": "Ongyeol Snap",
+    "photo_count": 30,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내에서 자연광과 실내 조명으로 찍어요. 색감은 따뜻한 톤·흑백, 분위기는 로맨틱·밝고 경쾌한 쪽이 많아요. 전신·상반신 구도를 자주 써요.",
+    "summary_text": "카테고리: 웨딩 스냅, 행사. 피사체: 사람. 장소: 실내. 시간: 낮, 골든아워. 날씨: 맑음. 광원: 자연광, 실내 조명. 빛 방향: 확산광, 역광. 노출: 보통 노출, 밝은 하이키. 색감: 따뜻한 톤, 흑백. 샷 크기: 전신, 상반신. 앵글: 눈높이. 인원: 2명, 3~5명. 포즈: 연출 포즈, 자연스러운 순간. 시선: 시선 외면. 분위기: 로맨틱, 밝고 경쾌한. 스타일: 시네마틱, 화사한. 스타일 2순위: 몽환적인, 필름·빈티지. 스타일 3순위: 시네마틱, 필름·빈티지",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "INDOOR": 0.567,
+        "WATERSIDE": 0.167,
+        "URBAN": 0.133,
+        "SEMI_OUTDOOR": 0.1,
+        "NATURE": 0.033
+      },
+      "time": {
+        "DAY": 0.5,
+        "GOLDEN_HOUR": 0.35,
+        "NIGHT": 0.1,
+        "BLUE_HOUR": 0.05
+      },
+      "weather": {
+        "CLEAR": 0.867,
+        "OVERCAST": 0.067,
+        "SNOW": 0.067
+      },
+      "light_source": {
+        "NATURAL": 0.633,
+        "INDOOR_LAMP": 0.333,
+        "STUDIO": 0.033
+      },
+      "light_direction": {
+        "DIFFUSE": 0.5,
+        "BACK": 0.3,
+        "SIDE": 0.167,
+        "FRONT": 0.033
+      },
+      "exposure": {
+        "NORMAL": 0.7,
+        "HIGH_KEY": 0.267,
+        "LOW_KEY": 0.033
+      },
+      "color": {
+        "WARM": 0.533,
+        "MONO": 0.233,
+        "PASTEL": 0.2,
+        "MUTED": 0.033
+      },
+      "shot_size": {
+        "FULL": 0.633,
+        "HALF": 0.2,
+        "WIDE": 0.167
+      },
+      "angle": {
+        "EYE": 1
+      },
+      "people_count": {
+        "TWO": 0.467,
+        "SMALL_GROUP": 0.3,
+        "LARGE_GROUP": 0.233
+      },
+      "pose": {
+        "POSED": 0.4,
+        "CANDID": 0.367,
+        "MOTION": 0.233
+      },
+      "gaze": {
+        "AWAY": 0.8,
+        "CAMERA": 0.167,
+        "SIDE_BACK": 0.033
+      },
+      "mood": {
+        "ROMANTIC": 0.467,
+        "CHEERFUL": 0.333,
+        "ELEGANT": 0.1,
+        "CALM": 0.067,
+        "EMOTIONAL": 0.033
+      },
+      "look": {
+        "CINEMATIC": 0.333,
+        "BRIGHT": 0.233,
+        "DREAMY": 0.233,
+        "VINTAGE": 0.2
+      },
+      "look_2": {
+        "DREAMY": 0.467,
+        "VINTAGE": 0.233,
+        "BRIGHT": 0.133,
+        "CINEMATIC": 0.133,
+        "MINIMAL": 0.033
+      },
+      "look_3": {
+        "CINEMATIC": 0.3,
+        "VINTAGE": 0.267,
+        "MINIMAL": 0.2,
+        "DREAMY": 0.167,
+        "BRIGHT": 0.067
+      },
+      "category": {
+        "WEDDING": 0.5,
+        "EVENT": 0.467,
+        "COUPLE": 0.033
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001022",
+    "nickname": "준비중스튜디오",
+    "photo_count": 3,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 실내와 야외 자연에서 자연광과 실내 조명으로 찍어요. 색감은 따뜻한 톤·파스텔, 분위기는 밝고 경쾌한·장난스러운 쪽이 많아요. 상반신·전신 구도를 자주 써요.",
+    "summary_text": "카테고리: 행사, 가족 스냅. 피사체: 사람. 장소: 실내, 야외 자연. 시간: 낮, 골든아워. 날씨: 맑음. 광원: 자연광, 실내 조명. 빛 방향: 측광, 역광. 노출: 밝은 하이키, 어두운 로우키. 색감: 따뜻한 톤, 파스텔. 샷 크기: 상반신, 전신. 앵글: 눈높이. 인원: 2명. 포즈: 자연스러운 순간. 시선: 시선 외면. 분위기: 밝고 경쾌한, 장난스러운. 스타일: 화사한, 몽환적인. 스타일 2순위: 필름·빈티지, 화사한. 스타일 3순위: 몽환적인, 시네마틱",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "INDOOR": 0.667,
+        "NATURE": 0.333
+      },
+      "time": {
+        "DAY": 0.5,
+        "GOLDEN_HOUR": 0.5
+      },
+      "weather": {
+        "CLEAR": 1
+      },
+      "light_source": {
+        "NATURAL": 0.667,
+        "INDOOR_LAMP": 0.333
+      },
+      "light_direction": {
+        "SIDE": 0.333,
+        "BACK": 0.333,
+        "DIFFUSE": 0.333
+      },
+      "exposure": {
+        "HIGH_KEY": 0.667,
+        "LOW_KEY": 0.333
+      },
+      "color": {
+        "WARM": 0.333,
+        "PASTEL": 0.333,
+        "VIVID": 0.333
+      },
+      "shot_size": {
+        "HALF": 0.667,
+        "FULL": 0.333
+      },
+      "angle": {
+        "EYE": 1
+      },
+      "people_count": {
+        "TWO": 1
+      },
+      "pose": {
+        "CANDID": 1
+      },
+      "gaze": {
+        "AWAY": 1
+      },
+      "mood": {
+        "CHEERFUL": 0.667,
+        "PLAYFUL": 0.333
+      },
+      "look": {
+        "BRIGHT": 0.333,
+        "DREAMY": 0.333,
+        "CINEMATIC": 0.333
+      },
+      "look_2": {
+        "VINTAGE": 0.333,
+        "BRIGHT": 0.333,
+        "MINIMAL": 0.333
+      },
+      "look_3": {
+        "DREAMY": 0.333,
+        "CINEMATIC": 0.333,
+        "MINIMAL": 0.333
+      },
+      "category": {
+        "EVENT": 0.667,
+        "FAMILY": 0.333
+      }
+    }
+  },
+  {
+    "photographer_id": "00000000-0000-4000-8000-b00200001021",
+    "nickname": "한여름스냅",
+    "photo_count": 3,
+    "method": "AGGREGATE",
+    "caption_version": "caption-v17-short",
+    "computed_at": "2026-11-30T03:34:49.203Z",
+    "summary": "주로 반야외와 도심에서 자연광과 실내 조명으로 찍어요. 색감은 따뜻한 톤·고채도, 분위기는 차분한·장난스러운 쪽이 많아요. 사진 3장 중 100%가 시네마틱 스타일이에요. 상반신·전신 구도를 자주 써요.",
+    "summary_text": "카테고리: 기타, 우정 스냅. 피사체: 사람. 장소: 반야외, 도심. 시간: 골든아워, 밤. 날씨: 맑음. 광원: 자연광, 실내 조명. 빛 방향: 측광, 역광. 노출: 어두운 로우키, 보통 노출. 색감: 따뜻한 톤, 고채도. 샷 크기: 상반신, 전신. 앵글: 눈높이. 인원: 1명, 2명. 포즈: 연출 포즈, 자연스러운 순간. 시선: 시선 외면. 분위기: 차분한, 장난스러운. 스타일: 시네마틱. 스타일 2순위: 필름·빈티지. 스타일 3순위: 몽환적인, 미니멀",
+    "stats": {
+      "subject": {
+        "PEOPLE": 1
+      },
+      "place": {
+        "SEMI_OUTDOOR": 0.333,
+        "URBAN": 0.333,
+        "WATERSIDE": 0.333
+      },
+      "time": {
+        "GOLDEN_HOUR": 0.667,
+        "NIGHT": 0.333
+      },
+      "weather": {
+        "CLEAR": 1
+      },
+      "light_source": {
+        "NATURAL": 0.667,
+        "INDOOR_LAMP": 0.333
+      },
+      "light_direction": {
+        "SIDE": 0.667,
+        "BACK": 0.333
+      },
+      "exposure": {
+        "LOW_KEY": 0.667,
+        "NORMAL": 0.333
+      },
+      "color": {
+        "WARM": 0.667,
+        "VIVID": 0.333
+      },
+      "shot_size": {
+        "HALF": 0.333,
+        "FULL": 0.333,
+        "WIDE": 0.333
+      },
+      "angle": {
+        "EYE": 1
+      },
+      "people_count": {
+        "ONE": 0.667,
+        "TWO": 0.333
+      },
+      "pose": {
+        "POSED": 0.667,
+        "CANDID": 0.333
+      },
+      "gaze": {
+        "AWAY": 1
+      },
+      "mood": {
+        "CALM": 0.667,
+        "PLAYFUL": 0.333
+      },
+      "look": {
+        "CINEMATIC": 1
+      },
+      "look_2": {
+        "VINTAGE": 1
+      },
+      "look_3": {
+        "DREAMY": 0.667,
+        "MINIMAL": 0.333
+      },
+      "category": {
+        "ETC": 0.667,
+        "FRIENDS": 0.333
+      }
+    }
+  }
+]

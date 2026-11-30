@@ -306,10 +306,10 @@ describe('RESVDETAIL BE · 자동 촬영 완료 (배치 함수에 기준 시각�
     expect(await status(reservation.id)).toBe('CONFIRMED');
   });
 
-  it('RESVDETAIL-BE-R8 [DQ-01 실제 동작] 취소 요청 중인 예약도 촬영일이 지나면 촬영 완료로 바뀌고 취소 요청은 그대로 남는다 (L2-06)', async () => {
+  it('RESVDETAIL-L2-06 / CANCEL-L1-13 취소 요청이 대기 중이면 자동 촬영 완료를 보류하고 반려 후 재개한다', async () => {
     const shootAt = new Date(kstTodayStart(-1).getTime() + 15 * 60 * 60 * 1000);
     const reservation = await reserve('CONFIRMED', shootAt);
-    await prisma.reservation_cancel_requests.create({
+    const request = await prisma.reservation_cancel_requests.create({
       data: {
         reservation_id: reservation.id,
         requested_by_account_id: u1.accountId,
@@ -319,8 +319,15 @@ describe('RESVDETAIL BE · 자동 촬영 완료 (배치 함수에 기준 시각�
     });
     await advanceReservationStatuses(kstTodayStart());
     const body = (await detail(reservation.id, u1.token)).body;
-    expect(body.status).toBe('SHOOT_COMPLETED');
+    expect(body.status).toBe('CONFIRMED');
     expect(body.cancelRequest?.status).toBe('PENDING');
+
+    await prisma.reservation_cancel_requests.update({
+      where: { id: request.id },
+      data: { status: 'REJECTED', processed_at: kstTodayStart() },
+    });
+    await advanceReservationStatuses(kstTodayStart());
+    expect(await status(reservation.id)).toBe('SHOOT_COMPLETED');
   });
 });
 

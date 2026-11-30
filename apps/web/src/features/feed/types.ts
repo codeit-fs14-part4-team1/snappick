@@ -13,6 +13,7 @@ export type FeedPhoto = {
   photographer: {
     id: string;
     nickname: string;
+    profileImageUrl: string | null;
   };
   likeCount: number;
   liked: boolean;

@@ -54,7 +54,18 @@ export default function FeedCard({ photo, onOpen }: FeedCardProps) {
           </button>
         )}
         <div className={styles.author}>
-          <span className={styles.avatar} aria-hidden="true" />
+          {photo.photographer.profileImageUrl ? (
+            <Image
+              src={photo.photographer.profileImageUrl}
+              width={24}
+              height={24}
+              alt=""
+              unoptimized
+              className={styles.avatar}
+            />
+          ) : (
+            <span className={styles.avatar} aria-hidden="true" />
+          )}
           <span className={styles.nickname}>{photo.photographer.nickname}</span>
         </div>
       </div>
