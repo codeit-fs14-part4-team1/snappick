@@ -1252,7 +1252,7 @@ export async function patchDeliverable(
       throw new HttpError(
         409,
         'ALREADY_PURCHASE_CONFIRMED',
-        '구매 확정된 예약의 결과물은 수정할 수 없어요.',
+        '구매가 확정되어 결과물을 수정할 수 없어요.',
       );
     }
     if (!reservation.deliverable) {
