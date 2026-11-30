@@ -146,6 +146,7 @@ export default function PhotoEditor({
                 keywords: detail.keywords.filter((k) => k !== keyword),
               });
             }}
+            onKeywordEdit={() => setKeywordError(null)}
             keywordError={keywordError}
             description={detail.description}
             onDescriptionChange={(description) => onChange({ description })}
