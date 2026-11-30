@@ -813,7 +813,7 @@ export default function PhotographerProfilePage() {
   };
 
   return (
-    <PageContainer width="default">
+    <PageContainer width="default" className={styles.page}>
       {/* 작가 본인의 프로필 편집 상태와 준비 현황을 표시함 */}
       {isEditingProfile && photographer.isSelf && (
         <section className={styles.editPanel} aria-label="프로필 편집">
@@ -846,7 +846,7 @@ export default function PhotographerProfilePage() {
                 {/* 서버에 저장하지 않은 기본 정보·상품 변경 사항을 버림 */}
                 <Button
                   variant="outline"
-                  size="lg"
+                  size="md"
                   onClick={handleCancelProfileEdit}
                   disabled={isSavingEdit}
                 >
@@ -856,7 +856,7 @@ export default function PhotographerProfilePage() {
                 {/* 기본 정보 5개 확인 후 임시 변경 사항을 서버에 저장함 */}
                 <Button
                   variant="primary"
-                  size="lg"
+                  size="md"
                   onClick={() => void handleCompleteProfileEdit()}
                   disabled={isSavingEdit}
                 >
