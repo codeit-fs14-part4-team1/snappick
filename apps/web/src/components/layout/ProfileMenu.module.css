@@ -102,8 +102,7 @@
 }
 
 @media (max-width: 767px) {
-  :global(html):has(.profileMenu),
-  :global(body):has(.profileMenu) {
+  :global(html):has(.profileMenu) {
     overflow: hidden;
   }
 
