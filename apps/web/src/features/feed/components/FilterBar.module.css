@@ -24,6 +24,13 @@
   display: none;
 }
 
+/* 스타일 칩 스크롤 영역 (남는 폭을 차지, 태블릿·모바일은 오른쪽 fade) */
+.chipsArea {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
 /* 지역 버튼과 스타일 칩 사이 세로선 */
 .divider {
   flex-shrink: 0;
@@ -32,7 +39,7 @@
   background: var(--color-border);
 }
 
-/* 사진 수 · 필터 초기화 (왼쪽) + 정렬 (오른쪽) */
+/* 사진 수 (왼쪽) + AI 추천 배지 · 정렬 (오른쪽) */
 .summaryRow {
   display: flex;
   align-items: center;
@@ -40,29 +47,35 @@
   gap: 16px;
 }
 
-.summary {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
 .count {
   margin: 0;
-  color: var(--color-text-secondary);
-  font-size: 15px;
-}
-
-.count strong {
   color: var(--color-text-primary);
+  font-size: 14px;
   font-weight: 700;
 }
 
+.sortArea {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+/* 필터 초기화 (필터를 골랐을 때만, 칩 줄 오른쪽 끝) */
 .reset {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
   padding: 4px 0;
   border: 0;
   background: transparent;
   color: var(--color-text-tertiary);
   font-size: 14px;
+  font-weight: 700;
+  line-height: 22px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -73,6 +86,23 @@
 .reset:focus-visible {
   outline: 2px solid var(--color-accent-strong);
   outline-offset: 2px;
+}
+
+@media (max-width: 1199px) {
+  .chipsArea::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 48px;
+    background: linear-gradient(
+      to right,
+      rgb(255 255 255 / 0%),
+      var(--color-bg-base)
+    );
+    content: '';
+    pointer-events: none;
+  }
 }
 
 @media (max-width: 767px) {
@@ -95,10 +125,27 @@
   }
 
   .count {
-    font-size: 14px;
+    font-size: 13px;
   }
 
+  .sortArea {
+    gap: 4px;
+  }
+
+  /* 모바일 초기화는 아이콘만 (40px 버튼, 아이콘 24px) */
   .reset {
-    font-size: 13px;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+
+  .resetText {
+    display: none;
+  }
+
+  .resetIcon {
+    width: 24px;
+    height: 24px;
   }
 }

@@ -136,4 +136,30 @@
     padding: 0 12px;
     font-size: 13px;
   }
+
+  /* 정렬 드롭다운과 같은 기준: 글자 13px · 폭과 여백 줄임 */
+  .panel {
+    width: 240px;
+    padding: 12px;
+  }
+
+  .title {
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+
+  .option {
+    gap: 8px;
+    padding: 8px;
+    font-size: 13px;
+  }
+
+  .checkbox {
+    width: 16px;
+    height: 16px;
+  }
+
+  .actions {
+    margin-top: 12px;
+  }
 }

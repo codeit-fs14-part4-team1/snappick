@@ -1,5 +1,7 @@
 //filterBar : filters/setFilters를 받아서 각 필터 컨트롤의 value/onChange로 나눠준다
+//초기화는 필터를 골랐을 때만 칩 줄 오른쪽 끝 · AI 추천 배지는 추천순 + 로그인 일반 회원만
 
+import Image from 'next/image';
 import { Category, Region, Style } from '@snappick/shared';
 import {
   CategoryLabel,
@@ -16,6 +18,8 @@ import { FEED_SORTS, FeedSort } from '../types';
 import StyleChips from './StyleChips';
 import SearchBar from './SearchBar';
 import RegionFilter from './RegionFilter';
+import AiRecommendBadge from './AiRecommendBadge';
+import { useAuth } from '@/features/auth/context/AuthContext';
 
 type FilterBarProps = {
   filters: FeedFilters;
@@ -23,6 +27,8 @@ type FilterBarProps = {
   totalCount: string | undefined;
   onReset: () => void;
   resetCount: number;
+  //추천순 피드를 처음 불러오는 중 (AI 추천 배지 로딩)
+  isRecommendLoading: boolean;
 };
 
 //카테고리
@@ -64,7 +70,20 @@ export default function FilterBar({
   totalCount,
   onReset,
   resetCount,
+  isRecommendLoading,
 }: FilterBarProps) {
+  const { user } = useAuth();
+  const sort = filters.sort ?? 'recommended';
+  const showAiBadge = user?.accountType === 'USER' && sort === 'recommended';
+  //초기화 기준과 같음 (주소에 남는 조건이 하나라도 있으면, 추천순은 기본값이라 제외)
+  const hasFilters = Boolean(
+    filters.category ||
+    filters.regions?.length ||
+    filters.styles?.length ||
+    filters.keyword ||
+    sort !== 'recommended',
+  );
+
   //카테고리 변경
   function changeCategory(value: string) {
     const category = CATEGORIES.find((item) => item === value);
@@ -119,29 +138,44 @@ export default function FilterBar({
           onApply={applyRegions}
         />
         <span className={styles.divider} aria-hidden="true" />
-        <StyleChips
-          items={STYLE_CHIPS}
-          selectedValues={filters.styles ?? []}
-          onToggle={toggleStyle}
-        />
+        <div className={styles.chipsArea}>
+          <StyleChips
+            items={STYLE_CHIPS}
+            selectedValues={filters.styles ?? []}
+            onToggle={toggleStyle}
+          />
+        </div>
+        {hasFilters && (
+          <button
+            type="button"
+            className={styles.reset}
+            aria-label="필터 초기화"
+            onClick={onReset}
+          >
+            <span className={styles.resetText}>초기화</span>
+            <Image
+              src="/reset.svg"
+              alt=""
+              width={20}
+              height={20}
+              className={styles.resetIcon}
+            />
+          </button>
+        )}
       </div>
 
       <div className={styles.summaryRow}>
-        <div className={styles.summary}>
-          {totalCount !== undefined && (
-            <p className={styles.count}>
-              사진 <strong>{totalCount}</strong>장
-            </p>
-          )}
-          <button type="button" className={styles.reset} onClick={onReset}>
-            필터 초기화
-          </button>
+        {totalCount !== undefined && (
+          <p className={styles.count}>총 {totalCount}장</p>
+        )}
+        <div className={styles.sortArea}>
+          {showAiBadge && <AiRecommendBadge isLoading={isRecommendLoading} />}
+          <SortSelect
+            items={SORT_ITEMS}
+            value={sort}
+            onValueChange={changeSort}
+          />
         </div>
-        <SortSelect
-          items={SORT_ITEMS}
-          value={filters.sort ?? 'recommended'}
-          onValueChange={changeSort}
-        />
       </div>
     </section>
   );

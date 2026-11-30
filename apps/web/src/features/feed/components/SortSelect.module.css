@@ -13,7 +13,7 @@
   background: transparent;
   color: var(--color-text-primary);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 400;
   cursor: pointer;
 }
 
@@ -81,4 +81,20 @@
 .option:focus-visible {
   outline: 2px solid var(--color-accent-strong);
   outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .trigger {
+    font-size: 13px;
+  }
+
+  .menu {
+    min-width: 120px;
+    padding: 6px;
+  }
+
+  .option {
+    padding: 10px;
+    font-size: 13px;
+  }
 }
