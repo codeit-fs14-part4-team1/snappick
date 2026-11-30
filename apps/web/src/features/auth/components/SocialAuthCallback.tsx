@@ -49,6 +49,7 @@ type CallbackFailure = {
   message: string;
   target: RetryTarget;
   presentation: 'page' | 'toast';
+  popupId?: string;
 };
 
 type CallbackSuccess = {
@@ -278,12 +279,15 @@ function prepareSocialAuth(): PreparedCallback {
     if (error instanceof SocialAuthExpiredError) {
       // 제공자 화면에서 취소했거나 오류가 난 경우는 새 인증 창을 띄우지 않고 원래 흐름으로 안내함
       if (searchParams.has('error')) {
-        return createFailure(
-          searchParams.get('error') === 'access_denied'
-            ? '소셜 인증이 취소되었어요.'
-            : '소셜 인증을 완료하지 못했어요.',
-          getRetryTarget(error.intent),
-        );
+        return {
+          ...createFailure(
+            searchParams.get('error') === 'access_denied'
+              ? '소셜 인증이 취소되었어요.'
+              : '소셜 인증을 완료하지 못했어요.',
+            getRetryTarget(error.intent),
+          ),
+          popupId: error.popupId,
+        };
       }
 
       return {
@@ -303,21 +307,27 @@ function prepareSocialAuth(): PreparedCallback {
 
   // 소셜 인증 취소 및 제공자 오류를 처리함
   if (searchParams.has('error')) {
-    return createFailure(
-      searchParams.get('error') === 'access_denied'
-        ? '소셜 인증이 취소되었어요.'
-        : '소셜 인증을 완료하지 못했어요.',
-      target,
-    );
+    return {
+      ...createFailure(
+        searchParams.get('error') === 'access_denied'
+          ? '소셜 인증이 취소되었어요.'
+          : '소셜 인증을 완료하지 못했어요.',
+        target,
+      ),
+      popupId: pendingAuth.popupId,
+    };
   }
 
   const code = searchParams.get('code');
 
   if (!code || searchParams.getAll('code').length !== 1) {
-    return createFailure(
-      '소셜 인증 정보를 받지 못했어요. 다시 시도해 주세요.',
-      target,
-    );
+    return {
+      ...createFailure(
+        '소셜 인증 정보를 받지 못했어요. 다시 시도해 주세요.',
+        target,
+      ),
+      popupId: pendingAuth.popupId,
+    };
   }
 
   const input: SocialLoginInput = {
@@ -337,8 +347,7 @@ function prepareSocialAuth(): PreparedCallback {
 // 새 창에서 진행한 인증이면 원래 창의 ID를 꺼냄 (요청 정보를 읽기 전에 실패하면 알 수 없음)
 function getPopupId(callback: PreparedCallback | null): string | undefined {
   if (callback?.status === 'ready') return callback.pendingAuth.popupId;
-  if (callback?.status === 'restart') return callback.popupId;
-  return undefined;
+  return callback?.popupId;
 }
 
 // 새 창이면 원래 창에 결과를 알리고 창을 닫음
@@ -368,14 +377,15 @@ async function completeSocialAuth(
     return { status: 'cancelled' };
   }
 
-  if (callback.status === 'error' || callback.status === 'restart') {
+  if (callback.status === 'error') {
     return callback;
   }
 
-  const { pendingAuth, input } = callback;
+  const intent =
+    callback.status === 'ready' ? callback.pendingAuth : callback.intent;
 
-  // 기존 로그인 세션을 유지하면서 소셜 계정을 연결함
-  if (pendingAuth.mode === 'link') {
+  // 계정 연동을 완료하거나 다시 시작하기 전에 세션과 계정을 확인함
+  if (intent.mode === 'link') {
     if (auth.authStatus === 'unauthenticated') {
       return createFailure(
         '로그인 세션이 만료되었어요. 다시 로그인해 주세요.',
@@ -391,13 +401,19 @@ async function completeSocialAuth(
     }
 
     // 연동을 시작한 계정과 현재 로그인한 계정이 일치하는지 확인함
-    if (auth.user.id !== pendingAuth.accountId) {
+    if (auth.user.id !== intent.accountId) {
       return createFailure(
         '연동을 시작한 계정과 현재 로그인한 계정이 일치하지 않아요.',
         PROFILE_TARGET,
       );
     }
+  }
 
+  if (callback.status === 'restart') return callback;
+
+  const { pendingAuth, input } = callback;
+
+  if (pendingAuth.mode === 'link') {
     try {
       await linkSocialProvider(input, auth.fetchWithAuth);
     } catch (error) {
@@ -495,12 +511,14 @@ export default function SocialAuthCallback() {
 
       const callback = callbackRef.current;
 
-      // 계정 연동은 기존 로그인 세션의 복원이 완료될 때까지 대기함
-      if (
-        callback.status === 'ready' &&
-        callback.pendingAuth.mode === 'link' &&
-        authStatus === 'initializing'
-      ) {
+      // 만료된 연동도 기존 로그인 세션의 복원이 완료될 때까지 대기함
+      const mode =
+        callback.status === 'ready'
+          ? callback.pendingAuth.mode
+          : callback.status === 'restart'
+            ? callback.intent.mode
+            : undefined;
+      if (mode === 'link' && authStatus === 'initializing') {
         return cleanup;
       }
 
