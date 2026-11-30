@@ -79,7 +79,7 @@
 .categories {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 8px;
   margin-bottom: 12px;
 }
 
@@ -166,64 +166,13 @@
 }
 
 /* ========================================
-   태블릿 반응형: 768px ~ 1199px
+   태블릿: PC와 같은 3열, 가운데 칸을 넓히려고 버튼 칸 · 열 간격만 줄임
 ======================================== */
 
 @media (min-width: 768px) and (max-width: 1199px) {
-  /* 프로필 정보를 세로 1열로 배치 */
   .profile {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 24px;
-  }
-
-  /* 프로필 이미지를 첫 번째 행에 배치 */
-  .profileImage {
-    grid-column: 1;
-    grid-row: 1;
-    margin-bottom: 16px;
-  }
-
-  /* 작가 정보를 이미지 아래에 배치 */
-  .profileDetails {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  /* 촬영 분야와 닉네임 사이 간격 */
-  .categories {
-    margin-bottom: 14px;
-  }
-
-  /* 태블릿 촬영 분야 칩 모서리 */
-  .category {
-    border-radius: 8px;
-  }
-
-  /* 태블릿 닉네임 크기 */
-  .nickname {
-    font-size: 28px;
-    line-height: 36px;
-  }
-
-  /* 통계를 작가 정보 아래에 배치 */
-  .statistics {
-    grid-column: 1;
-    grid-row: 3;
-  }
-
-  /* 통계 제목의 줄 높이 */
-  .statistic dt {
-    line-height: 20px;
-  }
-
-  /* 통계 숫자의 줄 높이 */
-  .statistic dd {
-    line-height: 26px;
-  }
-
-  /* 프로필과 상세 소개 사이 간격 */
-  .introduction {
-    margin-top: 48px;
+    grid-template-columns: 160px minmax(0, 1fr) 200px;
+    column-gap: 24px;
   }
 }
 
@@ -235,7 +184,7 @@
   /* 프로필 정보를 세로 1열로 배치 */
   .profile {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 24px;
+    row-gap: 20px;
   }
 
   /* 모바일 프로필 이미지 */
@@ -244,7 +193,6 @@
     grid-row: 1;
     width: 160px;
     height: 160px;
-    margin-bottom: 16px;
   }
 
   /* 작가 정보를 이미지 아래에 배치 */
@@ -255,16 +203,7 @@
 
   /* 촬영 분야 칩과 닉네임 사이 간격 */
   .categories {
-    gap: 14px;
     margin-bottom: 14px;
-  }
-
-  /* 모바일 촬영 분야 칩 */
-  .category {
-    padding: 6px 14px;
-    border-radius: 8px;
-    font-size: 14px;
-    line-height: 22px;
   }
 
   /* 모바일 닉네임 */
@@ -300,10 +239,10 @@
     line-height: 24px;
   }
 
-  /* 모바일 상세 소개 여백 */
+  /* 모바일 작가 소개 여백 */
   .introduction {
-    margin-top: 48px;
-    padding: 24px 20px;
+    margin-top: 32px;
+    padding: 20px 16px;
   }
 
   /* 모바일 상세 소개 제목 */
@@ -314,10 +253,10 @@
 }
 
 /* ========================================
-   태블릿 · 모바일 공통: 1199px 이하
+   모바일: 문의 버튼과 저장·공유 아이콘 분리 (태블릿은 PC와 같은 배치)
 ======================================== */
 
-@media (max-width: 1199px) {
+@media (max-width: 767px) {
   /* 버튼 묶음을 풀어 문의 버튼과 아이콘을 각각 배치 */
   .profileActions {
     display: contents;
@@ -336,6 +275,14 @@
     grid-row: 1;
     justify-self: end;
     align-self: start;
+    gap: 0;
     margin-top: 0;
+  }
+}
+
+/* 모바일: 통계 ↔ 문의하기·프로필 수정 버튼 24px (행 간격 20 + 4) */
+@media (max-width: 767px) {
+  .profileActions > :not(.iconActions) {
+    margin-top: 4px;
   }
 }

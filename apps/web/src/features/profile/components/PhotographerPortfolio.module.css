@@ -71,3 +71,25 @@
 .moreButton {
   margin-top: 20px;
 }
+
+/* 더 보기는 보조 동작이라 글자를 가볍게 (공용 outline md는 500) */
+.moreButton .moreButtonLabel {
+  font-weight: 400;
+}
+
+/* 모바일: 섹션 간격 · 제목 아래 여백 축소 */
+@media (max-width: 767px) {
+  .portfolio {
+    margin-top: 32px;
+  }
+
+  .header {
+    margin-bottom: 16px;
+  }
+
+  /* 섹션 제목은 작가 소개 · AI 리뷰 요약과 같은 18px */
+  .title {
+    font-size: 18px;
+    line-height: 26px;
+  }
+}

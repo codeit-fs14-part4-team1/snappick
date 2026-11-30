@@ -223,3 +223,34 @@
     white-space: normal;
   }
 }
+
+/* 모바일: 섹션 간격 · 제목 아래 여백 축소 */
+@media (max-width: 767px) {
+  .products {
+    margin-top: 32px;
+  }
+
+  .heading {
+    margin-bottom: 16px;
+  }
+
+  /* 섹션 제목은 작가 소개 · AI 리뷰 요약과 같은 18px */
+  .heading .title {
+    font-size: 18px;
+    line-height: 26px;
+  }
+
+  /* 가격: 상품명(18px)보다 크되 280px 카드에 맞게 */
+  .price {
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    font-size: 22px;
+    line-height: 30px;
+  }
+
+  /* 가격 아래 안내 문구 */
+  .priceNotice {
+    margin: 8px 0 0;
+    font-size: 12px;
+  }
+}

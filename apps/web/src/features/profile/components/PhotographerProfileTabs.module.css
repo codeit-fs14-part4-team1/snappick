@@ -8,6 +8,7 @@
   gap: 32px;
   width: 100%;
   margin-top: 48px;
+  padding-top: 14px;
   border-bottom: 1px solid var(--color-border);
   background-color: var(--color-bg-base);
 }
@@ -87,5 +88,12 @@
   .tab {
     font-size: 16px;
     line-height: 24px;
+  }
+}
+
+/* 모바일: 탭 위 여백 */
+@media (max-width: 767px) {
+  .tabs {
+    margin-top: 40px;
   }
 }

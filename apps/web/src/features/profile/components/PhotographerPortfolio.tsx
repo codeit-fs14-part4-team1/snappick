@@ -191,8 +191,9 @@ export default function PhotographerPortfolio({
             <div className={styles.moreButton}>
               <Button
                 variant="outline"
-                size="lg"
+                size="md"
                 fullWidth
+                className={styles.moreButtonLabel}
                 onClick={onLoadMore}
                 disabled={isFetchingNextPage}
               >
