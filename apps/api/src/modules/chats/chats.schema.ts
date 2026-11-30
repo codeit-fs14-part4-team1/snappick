@@ -32,8 +32,8 @@ export const sendInquirySchema = z.object({
         .enum(['MORNING', 'AFTERNOON', 'EVENING', 'UNDECIDED'])
         .optional(),
       region: z.enum(Region).optional(),
-      location: z.string().trim().optional(),
-      concept: z.array(z.enum(Style)).optional(),
+      location: z.string().trim().max(50).optional(),
+      concept: z.array(z.enum(Style)).max(5).optional(),
       category: z.enum(Category).optional(),
     })
     .refine(
