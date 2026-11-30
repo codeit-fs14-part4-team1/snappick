@@ -124,6 +124,7 @@ function kstDayStart(now: Date): Date {
 /**
  * 시간 경과에 따른 예약 상태 자동 전환 (server.ts에서 주기적으로 실행)
  * - CONFIRMED → SHOOT_COMPLETED: 촬영일 다음 날 00시(한국 시간)가 되면
+ *   처리 대기 중인 취소 요청이 있으면 촬영 완료 전환을 보류한다
  * - DELIVERED → PURCHASE_CONFIRMED: 전달 후 8일이 지나면
  *   DELIVERED는 작가가 결과물을 전달할 때만 바뀐다 (시간 경과로 자동 전환하지 않는다)
  *   전달 시각은 deliverable.created_at(최초 전달 시각)으로 판단한다
@@ -133,9 +134,21 @@ function kstDayStart(now: Date): Date {
  * now를 인자로 받는 이유: 시각을 정해 두고 테스트할 수 있게
  */
 export async function advanceReservationStatuses(now: Date) {
-  const shootCompleted = await prisma.reservations.updateMany({
-    where: { status: 'CONFIRMED', shoot_at: { lt: kstDayStart(now) } },
-    data: { status: 'SHOOT_COMPLETED' },
+  const shootCompleted = await prisma.$transaction(async (tx) => {
+    // 취소 요청 처리와 같은 예약 행을 잠근 뒤, 대기 중인 요청을 다시 확인한다.
+    const candidates = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM reservations
+      WHERE status = 'CONFIRMED' AND shoot_at < ${kstDayStart(now)}
+      FOR UPDATE SKIP LOCKED
+    `;
+
+    return tx.reservations.updateMany({
+      where: {
+        id: { in: candidates.map(({ id }) => id) },
+        reservation_cancel_request: { none: { status: 'PENDING' } },
+      },
+      data: { status: 'SHOOT_COMPLETED' },
+    });
   });
 
   const purchaseConfirmed = await prisma.reservations.updateMany({
@@ -1232,34 +1245,47 @@ export async function patchDeliverable(
   reservationId: string,
   input: PatchDeliverableInput,
 ) {
-  const reservation = await prisma.reservations.findUnique({
-    where: { id: reservationId },
-    select: {
-      photographer_id: true,
-      deliverable: { select: { id: true } },
-    },
+  return prisma.$transaction(async (tx) => {
+    // 구매 확정과 동시에 요청돼도 상태 확인부터 수정까지 같은 예약 잠금으로 보호한다.
+    await tx.$queryRaw`SELECT id FROM reservations WHERE id = ${reservationId}::uuid FOR UPDATE`;
+
+    const reservation = await tx.reservations.findUnique({
+      where: { id: reservationId },
+      select: {
+        photographer_id: true,
+        status: true,
+        deliverable: { select: { id: true } },
+      },
+    });
+
+    if (!reservation || reservation.photographer_id !== photographerId) {
+      throw reservationNotFound();
+    }
+    if (reservation.status === 'PURCHASE_CONFIRMED') {
+      throw new HttpError(
+        409,
+        'ALREADY_PURCHASE_CONFIRMED',
+        '구매가 확정되어 결과물을 수정할 수 없어요.',
+      );
+    }
+    if (!reservation.deliverable) {
+      throw deliverableNotFound();
+    }
+
+    const deliverable = await tx.deliverables.update({
+      where: { id: reservation.deliverable.id },
+      data: {
+        ...(input.link !== undefined && { link: input.link }),
+        ...(input.expirationPeriod !== undefined && {
+          expiration_period: input.expirationPeriod,
+        }),
+        ...(input.notice !== undefined && { notice: input.notice }),
+      },
+      select: DELIVERABLE_SELECT,
+    });
+
+    return toDeliverableResponse(deliverable);
   });
-
-  if (!reservation || reservation.photographer_id !== photographerId) {
-    throw reservationNotFound();
-  }
-  if (!reservation.deliverable) {
-    throw deliverableNotFound();
-  }
-
-  const deliverable = await prisma.deliverables.update({
-    where: { id: reservation.deliverable.id },
-    data: {
-      ...(input.link !== undefined && { link: input.link }),
-      ...(input.expirationPeriod !== undefined && {
-        expiration_period: input.expirationPeriod,
-      }),
-      ...(input.notice !== undefined && { notice: input.notice }),
-    },
-    select: DELIVERABLE_SELECT,
-  });
-
-  return toDeliverableResponse(deliverable);
 }
 
 // PATCH /me/reservations/:reservationId/purchase-confirm
