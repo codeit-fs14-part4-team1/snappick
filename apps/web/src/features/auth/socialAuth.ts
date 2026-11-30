@@ -48,7 +48,10 @@ function toIntent(pendingAuth: PendingSocialAuth): SocialAuthRequestIntent {
 
 // 소셜 인증 요청 정보의 저장 키 및 유효 시간 정의
 const SOCIAL_AUTH_STORAGE_KEY = 'snappick:social-auth';
+const PENDING_AUTH_KEY_PREFIX = `${SOCIAL_AUTH_STORAGE_KEY}:`;
 const SOCIAL_AUTH_TTL_MS = 10 * 60 * 1000;
+// 만료된 콜백의 재시작을 위해 요청 정보를 하루 동안 보관함
+const POPUP_REQUEST_RETENTION_MS = 24 * 60 * 60 * 1000;
 
 // 새 창 인증 설정: 창 이름(같은 창 재사용), 크기, 결과를 원래 창에 알리는 채널
 // 구글 등 제공자 화면을 거치면 보안 정책(COOP)으로 window.opener가 끊길 수 있어 같은 출처의 BroadcastChannel을 사용함
@@ -67,6 +70,7 @@ type SocialAuthPopupMessage = SocialAuthPopupResult & { popupId: string };
 
 // 이 창에서 연 새 창의 ID (다른 탭의 결과에는 반응하지 않도록 비교함)
 let activePopupId: string | null = null;
+let popupWindowName: string | undefined;
 
 // 소셜 서비스별 인증 URL 및 환경 변수 정의
 const SOCIAL_AUTH_CONFIG = {
@@ -144,19 +148,37 @@ function isPendingSocialAuth(value: unknown): value is PendingSocialAuth {
 // 요청 정보를 저장함 (새 창 인증은 창 사이에 sessionStorage가 복사되지 않는 브라우저가 있어 localStorage 사용)
 function savePendingAuth(pendingAuth: PendingSocialAuth) {
   const storage = pendingAuth.popupId ? localStorage : sessionStorage;
-  storage.setItem(SOCIAL_AUTH_STORAGE_KEY, JSON.stringify(pendingAuth));
-}
-
-function readPendingAuth(): string | null {
-  return (
-    sessionStorage.getItem(SOCIAL_AUTH_STORAGE_KEY) ??
-    localStorage.getItem(SOCIAL_AUTH_STORAGE_KEY)
+  storage.setItem(
+    getPendingAuthKey(pendingAuth.state),
+    JSON.stringify(pendingAuth),
   );
 }
 
-function clearPendingAuth() {
-  sessionStorage.removeItem(SOCIAL_AUTH_STORAGE_KEY);
-  localStorage.removeItem(SOCIAL_AUTH_STORAGE_KEY);
+function getPendingAuthKey(state: string) {
+  return `${PENDING_AUTH_KEY_PREFIX}${state}`;
+}
+
+function clearOldPopupRequests() {
+  const cutoff = Date.now() - POPUP_REQUEST_RETENTION_MS;
+  for (let index = localStorage.length - 1; index >= 0; index -= 1) {
+    const key = localStorage.key(index);
+    if (!key?.startsWith(PENDING_AUTH_KEY_PREFIX)) continue;
+
+    const value = localStorage.getItem(key);
+    if (value === null) continue;
+
+    let request: unknown;
+    try {
+      request = JSON.parse(value);
+    } catch {
+      localStorage.removeItem(key);
+      continue;
+    }
+
+    if (!isPendingSocialAuth(request) || request.createdAt < cutoff) {
+      localStorage.removeItem(key);
+    }
+  }
 }
 
 // 현재 화면 가운데에 새 창을 열 위치와 크기
@@ -237,14 +259,16 @@ export function startSocialAuth(
   }
 
   // 소셜 인증 페이지에서 돌아온 후에도 기존 인증 목적을 유지함
-  clearPendingAuth();
+  clearOldPopupRequests();
   savePendingAuth(pendingAuth);
 
   if (target === 'popup' && pendingAuth.popupId) {
+    // 같은 탭에서는 팝업을 재사용하되 다른 탭의 팝업은 건드리지 않음
+    popupWindowName ??= `${SOCIAL_AUTH_POPUP_NAME}-${pendingAuth.popupId}`;
     // 클릭 직후 동기적으로 열어야 팝업 차단을 피할 수 있음
     const popup = window.open(
       authorizeUrl.toString(),
-      SOCIAL_AUTH_POPUP_NAME,
+      popupWindowName,
       getPopupFeatures(),
     );
 
@@ -255,7 +279,7 @@ export function startSocialAuth(
     }
 
     // 새 창이 차단되면 지금 창에서 진행함
-    clearPendingAuth();
+    localStorage.removeItem(getPendingAuthKey(state));
     savePendingAuth({ ...pendingAuth, popupId: undefined });
   }
 
@@ -303,7 +327,10 @@ export function subscribeSocialAuthResult(
 
 // 콜백에서 전달받은 state와 기존 인증 요청 정보를 검증함
 export function consumeSocialAuth(returnedState: string): PendingSocialAuth {
-  const storedAuth = readPendingAuth();
+  const storageKey = getPendingAuthKey(returnedState);
+  const sessionAuth = sessionStorage.getItem(storageKey);
+  const storage = sessionAuth === null ? localStorage : sessionStorage;
+  const storedAuth = sessionAuth ?? storage.getItem(storageKey);
 
   if (!storedAuth) {
     throw new Error('소셜 인증 요청 정보가 없어요. 다시 시도해 주세요.');
@@ -314,25 +341,13 @@ export function consumeSocialAuth(returnedState: string): PendingSocialAuth {
   try {
     pendingAuth = JSON.parse(storedAuth);
   } catch {
-    clearPendingAuth();
+    storage.removeItem(storageKey);
     throw new Error('소셜 인증 요청 정보가 올바르지 않아요.');
   }
 
   if (!isPendingSocialAuth(pendingAuth) || pendingAuth.createdAt > Date.now()) {
-    clearPendingAuth();
+    storage.removeItem(storageKey);
     throw new Error('소셜 인증 요청 정보가 올바르지 않아요.');
-  }
-
-  // 유효 시간이 지난 요청은 지우고, 이 탭에서 시작한 요청(state 일치)이면 원래 목적을 담아 알림
-  // state가 다르면 다른 곳에서 만든 콜백 주소일 수 있으므로 다시 시작하지 않음
-  if (Date.now() - pendingAuth.createdAt > SOCIAL_AUTH_TTL_MS) {
-    clearPendingAuth();
-
-    if (pendingAuth.state === returnedState) {
-      throw new SocialAuthExpiredError(pendingAuth);
-    }
-
-    throw new Error('소셜 인증 요청이 만료되었어요. 다시 시도해 주세요.');
   }
 
   if (pendingAuth.state !== returnedState) {
@@ -352,7 +367,12 @@ export function consumeSocialAuth(returnedState: string): PendingSocialAuth {
   }
 
   // 동일한 인증 요청 정보가 재사용되지 않도록 검증 후 제거함
-  clearPendingAuth();
+  storage.removeItem(storageKey);
+
+  // 검증된 요청이 만료된 경우 원래 인증 목적을 복원할 수 있도록 전달함
+  if (Date.now() - pendingAuth.createdAt > SOCIAL_AUTH_TTL_MS) {
+    throw new SocialAuthExpiredError(pendingAuth);
+  }
 
   return pendingAuth;
 }
