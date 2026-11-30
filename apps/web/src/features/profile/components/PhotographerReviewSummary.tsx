@@ -1,7 +1,6 @@
-import StateMessage from '@/components/ui/StateMessage';
+import Image from 'next/image';
 import type { PhotographerReviewSummaryResponse } from '../types';
 import SectionLoadState from './SectionLoadState';
-import stateStyles from './ProfileStateMessage.module.css';
 import styles from './PhotographerReviewSummary.module.css';
 
 // AI 리뷰 요약 컴포넌트에서 사용할 Props를 정의함
@@ -14,6 +13,33 @@ type PhotographerReviewSummaryProps = {
   onRetry?: () => void;
   isRetrying?: boolean;
 };
+
+// 요약이 없을 때 카드 가운데에 표시할 안내 (시안 Empty 상태와 같은 모양)
+type EmptyNotice = {
+  title: string;
+  description?: string;
+  role?: 'status';
+};
+
+// 요약 상태별 가운데 안내 문구
+function getEmptyNotice(
+  status: PhotographerReviewSummaryResponse['status'] | undefined,
+): EmptyNotice {
+  if (status === 'UPDATING') {
+    return {
+      title: 'AI가 리뷰를 분석하고 있어요',
+      description: '잠시 후 요약을 확인할 수 있어요.',
+      role: 'status',
+    };
+  }
+  if (status === 'NOT_ENOUGH') {
+    return {
+      title: '아직 요약할 리뷰가 적어요',
+      description: '리뷰가 3개 이상 모이면 AI가 핵심만 요약해 드려요',
+    };
+  }
+  return { title: '현재 AI 리뷰 요약을 제공할 수 없어요' };
+}
 
 // 실제 API 응답에 따라 AI 리뷰 요약 카드를 표시함
 export default function PhotographerReviewSummary({
@@ -32,13 +58,26 @@ export default function PhotographerReviewSummary({
   const hasSummary =
     (data?.status === 'READY' || data?.status === 'UPDATING') &&
     Boolean(data.summary?.trim());
+  const showSummary = !isPending && !isError && data && hasSummary;
+  const emptyNotice = getEmptyNotice(data?.status);
 
   return (
     <section className={styles.summary} aria-labelledby="review-summary-title">
-      {/* AI 리뷰 요약 제목을 표시함 */}
-      <h2 id="review-summary-title" className={styles.title}>
-        AI 리뷰 요약
-      </h2>
+      {/* 아이콘 + 제목, 요약이 있을 때만 AI 정확도 안내를 함께 표시함 */}
+      <div className={styles.header}>
+        <h2 id="review-summary-title" className={styles.title}>
+          <Image src="/ai-sparkle.svg" alt="" width={20} height={20} />
+          AI 리뷰 요약
+        </h2>
+        {showSummary && (
+          <p className={styles.disclaimer}>
+            AI가 만든 요약이라 실제와 다를 수 있어요
+            <span className={styles.infoIcon} aria-hidden="true">
+              i
+            </span>
+          </p>
+        )}
+      </div>
 
       {/* API 조회 상태와 실제 요약 데이터에 따라 내용을 표시함 */}
       {isPending || isError ? (
@@ -49,7 +88,7 @@ export default function PhotographerReviewSummary({
           onRetry={onRetry}
           isRetrying={isRetrying}
         />
-      ) : data && hasSummary ? (
+      ) : showSummary ? (
         <>
           {/* AI가 생성한 실제 리뷰 요약 문장을 표시함 */}
           <p className={styles.description}>{data.summary}</p>
@@ -67,29 +106,19 @@ export default function PhotographerReviewSummary({
 
           {/* 실제 요약에 사용된 리뷰 개수를 표시함 */}
           <p className={styles.note}>
-            리뷰 {data.sourceReviewCount.toLocaleString('ko-KR')}개를 AI가
-            요약했어요.
-            {data.status === 'UPDATING' && ' 최신 리뷰를 반영하고 있어요.'}
+            최근 리뷰 {data.sourceReviewCount.toLocaleString('ko-KR')}개를 AI가
+            요약했어요
+            {data.status === 'UPDATING' && ' · 최신 리뷰를 반영하고 있어요'}
           </p>
         </>
-      ) : data?.status === 'UPDATING' ? (
-        <StateMessage
-          className={stateStyles.section}
-          role="status"
-          title="AI가 리뷰를 분석하고 있어요"
-          description="잠시 후 요약을 확인할 수 있어요."
-        />
-      ) : data?.status === 'NOT_ENOUGH' ? (
-        <StateMessage
-          className={stateStyles.section}
-          title="아직 요약할 리뷰가 부족해요"
-          description="리뷰가 3개 이상 등록되면 AI 요약을 생성할 수 있어요."
-        />
       ) : (
-        <StateMessage
-          className={stateStyles.section}
-          title="현재 AI 리뷰 요약을 제공할 수 없어요"
-        />
+        // 요약이 없으면 카드 가운데 안내만 상태에 따라 바꿔 표시함
+        <div className={styles.empty} role={emptyNotice.role}>
+          <p className={styles.emptyTitle}>{emptyNotice.title}</p>
+          {emptyNotice.description && (
+            <p className={styles.emptyDescription}>{emptyNotice.description}</p>
+          )}
+        </div>
       )}
     </section>
   );

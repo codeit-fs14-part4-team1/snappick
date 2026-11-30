@@ -61,7 +61,7 @@ const REQUIRED_PROFILE_CHECKS = [
   { key: 'regions', label: '활동 지역' },
   { key: 'categories', label: '촬영 카테고리' },
   { key: 'career', label: '경력' },
-  { key: 'introduction', label: '상세 소개' },
+  { key: 'introduction', label: '작가 소개' },
 ] as const;
 
 // 편집 시작 시의 값과 서버에 아직 저장하지 않은 값을 분리함
