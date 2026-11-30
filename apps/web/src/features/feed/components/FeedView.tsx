@@ -19,6 +19,7 @@ export default function FeedView() {
   const {
     data,
     status,
+    isPending,
     refetch,
     hasNextPage,
     isFetchingNextPage,
@@ -62,6 +63,7 @@ export default function FeedView() {
         totalCount={totalCount}
         onReset={handleReset}
         resetCount={resetCount}
+        isRecommendLoading={isPending}
       />
       <FeedList
         photos={photos}

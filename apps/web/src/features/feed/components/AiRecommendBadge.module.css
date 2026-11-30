@@ -1,0 +1,215 @@
+.badge {
+  position: relative;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-tertiary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* 마우스를 올리거나 팝오버가 열려 있으면 글자와 ⓘ에 연두·민트가 번진 채로 제자리에서 돎 (직선 그라데이션 방향을 돌리고, 2배 크게 그려 경계를 흐리게) */
+@property --shimmer-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@media (hover: hover) {
+  .trigger:hover .label {
+    background: linear-gradient(
+      var(--shimmer-angle),
+      var(--color-accent),
+      #c6dd3d,
+      #1fa99c,
+      var(--color-accent)
+    );
+    background-position: 30% 40%;
+    background-size: 200% 200%;
+    animation:
+      shimmer-spin 5s linear infinite,
+      shimmer-drift 7s ease-in-out infinite alternate;
+  }
+
+  .trigger:hover .label {
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+.trigger[aria-expanded='true'] .label {
+  background: linear-gradient(
+    var(--shimmer-angle),
+    var(--color-accent),
+    #c6dd3d,
+    #1fa99c,
+    var(--color-accent)
+  );
+  background-position: 30% 40%;
+  background-size: 200% 200%;
+  animation:
+    shimmer-spin 5s linear infinite,
+    shimmer-drift 7s ease-in-out infinite alternate;
+}
+
+.trigger[aria-expanded='true'] .label {
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes shimmer-spin {
+  to {
+    --shimmer-angle: 360deg;
+  }
+}
+
+/* 위치가 천천히 오감 (회전 5s · 떠다니기 7s로 엇갈려 반복이 덜 보이게) */
+@keyframes shimmer-drift {
+  from {
+    background-position: 30% 40%;
+  }
+  to {
+    background-position: 70% 60%;
+  }
+}
+
+/* 움직임 줄이기: 돌지 않고 색만 */
+@media (prefers-reduced-motion: reduce) {
+  .label {
+    animation: none !important;
+  }
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: 2px;
+}
+
+.infoIcon {
+  display: inline-block;
+  margin-top: -2px;
+  margin-left: 2px;
+  font-size: 15px;
+  font-weight: 300;
+  vertical-align: middle;
+}
+
+.spinner {
+  width: 13px;
+  height: 13px;
+  margin-left: 2px;
+  border: 1.5px solid var(--color-accent-soft);
+  border-top-color: var(--color-accent-strong);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 320px;
+  max-width: calc(100vw - var(--page-padding) * 2);
+  padding: 14px 20px;
+  border: 1px solid var(--color-primary);
+  border-radius: 12px;
+  background: var(--color-bg-base);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.close {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-tertiary);
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: 2px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  gap: 6px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 20px;
+  letter-spacing: -0.65px;
+}
+
+.item::before {
+  color: var(--color-text-tertiary);
+  content: '•';
+}
+
+@media (min-width: 768px) {
+  .trigger {
+    font-size: 14px;
+    line-height: 22px;
+  }
+}
+
+/* 모바일: 팝오버 기준을 배지·정렬 묶음(줄 오른쪽 끝)으로 넘김 */
+@media (max-width: 767px) {
+  .badge {
+    position: static;
+  }
+}
