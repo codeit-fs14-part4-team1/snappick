@@ -6,6 +6,7 @@
 //묶음마다 성공한 사진만 로컬에서 지움 (부분 실패는 retry로 판단) → 실패분이 남으면 닫지 않고 다시 저장
 //요청 자체가 실패하면(네트워크 · 4xx) 거기서 멈춤
 
+import { getApiErrorStatus } from '@/lib/api';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Modal from '@/components/ui/Modal';
@@ -45,10 +46,7 @@ const REMOVE_BLOCKED_MESSAGE = '사진을 더 불러온 뒤 시도해주세요.'
 
 //로그인 만료 판단 (업로드 모달과 같음)
 const SESSION_EXPIRED_MESSAGE = '로그인이 만료됐어요. 다시 로그인해 주세요.';
-const isUnauthorized = (error: unknown) =>
-  error instanceof Error &&
-  (error.message === 'API 요청 실패: 401' ||
-    error.message === '로그인이 필요한 요청입니다.');
+const isUnauthorized = (error: unknown) => getApiErrorStatus(error) === 401;
 
 //사진별 원본 + 수정본
 type PhotoDraft = {

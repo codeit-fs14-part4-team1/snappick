@@ -1,5 +1,6 @@
 'use client';
 
+import { ApiError, getApiErrorStatus } from '@/lib/api';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -171,27 +172,18 @@ export default function PaymentFlow({
         return;
       }
       void client.invalidateQueries({ queryKey: queryKeys.chats.all });
-      if (
-        cause instanceof Error &&
-        'code' in cause &&
-        cause.code === 'QUOTE_NOT_LATEST'
-      ) {
+      if (cause instanceof ApiError && cause.code === 'QUOTE_NOT_LATEST') {
         setQuoteSuperseded(true);
         void quoteQuery.refetch();
         return;
       }
-      if (
-        cause instanceof Error &&
-        'code' in cause &&
-        cause.code === 'QUOTE_EXPIRED'
-      ) {
+      if (cause instanceof ApiError && cause.code === 'QUOTE_EXPIRED') {
         setQuoteExpired(true);
         setError('촬영 일시가 지나 결제할 수 없어요.');
         return;
       }
       if (
-        cause instanceof Error &&
-        'code' in cause &&
+        cause instanceof ApiError &&
         cause.code === 'PAYMENT_RETRY_REQUIRED'
       ) {
         setRestartRequired(true);
@@ -254,35 +246,23 @@ export default function PaymentFlow({
         setAccessDenied(true);
         return;
       }
-      if (
-        cause instanceof Error &&
-        'code' in cause &&
-        cause.code === 'QUOTE_NOT_LATEST'
-      ) {
+      if (cause instanceof ApiError && cause.code === 'QUOTE_NOT_LATEST') {
         setQuoteSuperseded(true);
         void quoteQuery.refetch();
         return;
       }
-      if (
-        cause instanceof Error &&
-        'code' in cause &&
-        cause.code === 'QUOTE_EXPIRED'
-      ) {
+      if (cause instanceof ApiError && cause.code === 'QUOTE_EXPIRED') {
         setQuoteExpired(true);
         setError('촬영 일시가 지나 결제할 수 없어요.');
         return;
       }
-      if (
-        cause instanceof Error &&
-        'code' in cause &&
-        cause.code === 'PAYMENT_IN_PROGRESS'
-      ) {
+      if (cause instanceof ApiError && cause.code === 'PAYMENT_IN_PROGRESS') {
         const latest = await quoteQuery.refetch();
         if (!latest.isError && latest.data?.paymentPending) return;
       }
       const message = cause instanceof Error ? cause.message : '';
       setError(
-        message === 'API 요청 실패: 409'
+        getApiErrorStatus(cause) === 409
           ? '견적 또는 결제 상태가 변경됐어요. 채팅에서 최신 견적과 예약 내역을 확인해 주세요.'
           : message.startsWith('토스 테스트')
             ? message

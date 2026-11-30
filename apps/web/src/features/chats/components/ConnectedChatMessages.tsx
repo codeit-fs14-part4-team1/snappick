@@ -1,5 +1,6 @@
 'use client';
 
+import { getApiErrorStatus } from '@/lib/api';
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
@@ -38,11 +39,11 @@ export default function ConnectedChatMessages({
       </div>
     );
   if (query.isError && !query.data) {
-    const message = query.error instanceof Error ? query.error.message : '';
+    const status = getApiErrorStatus(query.error);
     const notice =
-      message === 'API 요청 실패: 403'
+      status === 403
         ? '이 문의에 접근할 권한이 없어요.'
-        : message === 'API 요청 실패: 404'
+        : status === 404
           ? '존재하지 않는 문의예요.'
           : '메시지를 불러오지 못했어요.';
     return (
@@ -153,10 +154,7 @@ function ChatMessagesContent({
                       await sendInquiry(payload);
                       setStep('done');
                     } catch (error) {
-                      if (
-                        error instanceof Error &&
-                        error.message === 'API 요청 실패: 409'
-                      ) {
+                      if (getApiErrorStatus(error) === 409) {
                         setStep('done');
                         return;
                       }

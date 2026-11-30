@@ -178,9 +178,8 @@ export default function LoginForm() {
       // 로그인 API의 인증 정보 오류만 invalid로 처리함
       if (
         !loginApiSucceeded &&
-        error instanceof Error &&
-        (error.message === 'API 요청 실패: 400' ||
-          error.message === 'API 요청 실패: 401')
+        error instanceof ApiError &&
+        (error.status === 400 || error.status === 401)
       ) {
         setLoginStatus('invalid');
       } else {

@@ -1,5 +1,6 @@
 'use client';
 
+import { getApiErrorStatus } from '@/lib/api';
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import Modal from '@/components/ui/Modal';
@@ -49,10 +50,7 @@ function toFileInfos(files: File[]): UploadFileInfo[] {
 
 const SESSION_EXPIRED_MESSAGE = '로그인이 만료됐어요. 다시 로그인해 주세요.';
 
-const isUnauthorized = (error: unknown) =>
-  error instanceof Error &&
-  (error.message === 'API 요청 실패: 401' ||
-    error.message === '로그인이 필요한 요청입니다.');
+const isUnauthorized = (error: unknown) => getApiErrorStatus(error) === 401;
 
 //사진 올리기 모달
 //1단계: 파일 선택 → 형식 검증 → 중복 확인 → 리사이즈 → ① URL 발급 → ② S3 업로드 (실패하면 재시도)

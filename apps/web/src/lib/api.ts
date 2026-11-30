@@ -15,7 +15,6 @@ export class ApiError extends Error {
     serverMessage?: string,
     details?: Record<string, unknown>,
   ) {
-    // 기존 인증 및 API 오류 처리 방식과의 호환성을 유지
     super(`API 요청 실패: ${status}`);
 
     this.name = 'ApiError';
@@ -26,8 +25,12 @@ export class ApiError extends Error {
   }
 }
 
+export function getApiErrorStatus(error: unknown): number | undefined {
+  return error instanceof ApiError ? error.status : undefined;
+}
+
 // 서버 오류 응답을 공통 ApiError 객체로 변환
-export async function createApiError(response: Response): Promise<ApiError> {
+async function createApiError(response: Response): Promise<ApiError> {
   let body: unknown;
 
   // JSON 형식이 아닌 오류 응답도 HTTP 상태 코드로 처리
@@ -47,7 +50,7 @@ export async function createApiError(response: Response): Promise<ApiError> {
     response.status,
     typeof code === 'string' ? code : undefined,
     typeof message === 'string' ? message : undefined,
-    typeof details === 'object' && details !== null
+    typeof details === 'object' && details !== null && !Array.isArray(details)
       ? (details as Record<string, unknown>)
       : undefined,
   );
@@ -64,7 +67,7 @@ export async function apiFetch<T>(
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
-    credentials: 'include',
+    credentials: options?.credentials ?? 'include',
   });
 
   // HTTP 상태 코드와 서버의 상세 오류 정보를 함께 전달

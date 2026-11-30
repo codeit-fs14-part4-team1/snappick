@@ -1,5 +1,6 @@
 'use client';
 
+import { getApiErrorStatus } from '@/lib/api';
 import { useState } from 'react';
 import {
   useMutation,
@@ -54,23 +55,24 @@ export default function useSendChatMessage(chatRoomId: string) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.chats.all });
     },
     onError: (error, input) => {
+      const status = getApiErrorStatus(error);
       const notice =
-        error.message === 'API 요청 실패: 401'
+        status === 401
           ? '로그인이 만료됐어요. 다시 로그인해 주세요.'
-          : error.message === 'API 요청 실패: 403'
+          : status === 403
             ? '이 문의에 메시지를 보낼 권한이 없어요.'
-            : error.message === 'API 요청 실패: 404'
+            : status === 404
               ? '존재하지 않는 문의예요.'
-              : error.message === 'API 요청 실패: 422'
+              : status === 422
                 ? '상대방에게 메시지를 보낼 수 없어요.'
-                : error.message === 'API 요청 실패: 409'
+                : status === 409
                   ? '이미 촬영 정보를 전송한 문의예요. 대화 내역을 확인해 주세요.'
-                  : error.message === 'API 요청 실패: 400'
+                  : status === 400
                     ? typeof input === 'string'
                       ? '메시지 내용을 확인해 주세요. 1,000자까지 보낼 수 있어요.'
                       : '촬영 정보를 한 가지 이상 올바르게 입력해 주세요.'
                     : '메시지를 보내지 못했어요. 다시 시도해 주세요.';
-      if (error.message === 'API 요청 실패: 409')
+      if (status === 409)
         void queryClient.invalidateQueries({ queryKey: queryKeys.chats.all });
       showToast(notice, 'error');
     },
