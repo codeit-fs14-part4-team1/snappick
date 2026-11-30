@@ -1232,34 +1232,47 @@ export async function patchDeliverable(
   reservationId: string,
   input: PatchDeliverableInput,
 ) {
-  const reservation = await prisma.reservations.findUnique({
-    where: { id: reservationId },
-    select: {
-      photographer_id: true,
-      deliverable: { select: { id: true } },
-    },
+  return prisma.$transaction(async (tx) => {
+    // 구매 확정과 동시에 요청돼도 상태 확인부터 수정까지 같은 예약 잠금으로 보호한다.
+    await tx.$queryRaw`SELECT id FROM reservations WHERE id = ${reservationId}::uuid FOR UPDATE`;
+
+    const reservation = await tx.reservations.findUnique({
+      where: { id: reservationId },
+      select: {
+        photographer_id: true,
+        status: true,
+        deliverable: { select: { id: true } },
+      },
+    });
+
+    if (!reservation || reservation.photographer_id !== photographerId) {
+      throw reservationNotFound();
+    }
+    if (reservation.status === 'PURCHASE_CONFIRMED') {
+      throw new HttpError(
+        409,
+        'ALREADY_PURCHASE_CONFIRMED',
+        '구매 확정된 예약의 결과물은 수정할 수 없어요.',
+      );
+    }
+    if (!reservation.deliverable) {
+      throw deliverableNotFound();
+    }
+
+    const deliverable = await tx.deliverables.update({
+      where: { id: reservation.deliverable.id },
+      data: {
+        ...(input.link !== undefined && { link: input.link }),
+        ...(input.expirationPeriod !== undefined && {
+          expiration_period: input.expirationPeriod,
+        }),
+        ...(input.notice !== undefined && { notice: input.notice }),
+      },
+      select: DELIVERABLE_SELECT,
+    });
+
+    return toDeliverableResponse(deliverable);
   });
-
-  if (!reservation || reservation.photographer_id !== photographerId) {
-    throw reservationNotFound();
-  }
-  if (!reservation.deliverable) {
-    throw deliverableNotFound();
-  }
-
-  const deliverable = await prisma.deliverables.update({
-    where: { id: reservation.deliverable.id },
-    data: {
-      ...(input.link !== undefined && { link: input.link }),
-      ...(input.expirationPeriod !== undefined && {
-        expiration_period: input.expirationPeriod,
-      }),
-      ...(input.notice !== undefined && { notice: input.notice }),
-    },
-    select: DELIVERABLE_SELECT,
-  });
-
-  return toDeliverableResponse(deliverable);
 }
 
 // PATCH /me/reservations/:reservationId/purchase-confirm
