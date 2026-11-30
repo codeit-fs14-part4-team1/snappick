@@ -9,7 +9,10 @@ import {
   interleave,
   spreadPhotographers,
 } from '../recommendations/feed-score.js';
-import { getUserPreferencesAt } from '../user-preferences/user-preference.service.js';
+import {
+  buildUserPreference,
+  getUserPreferencesAt,
+} from '../user-preferences/user-preference.service.js';
 import type { PhotosQuery } from './feeds.schema.js';
 import {
   getListedPhotographerIds,
@@ -334,8 +337,16 @@ export async function getPhotos(query: PhotosQuery, viewer: Viewer) {
     keyword ?? null,
   ]);
   const offset = readOffset(query.cursor, key);
+  // 추천순 첫 페이지(새로고침)에서만 사용자 취향을 만든다 (반영 안 된 좋아요 · 취소가 있을 때만, 규칙은 취향 모듈이 판단)
+  // 기준 시각보다 먼저 끝내야 이번 목록부터 새 취향이 쓰인다. 실패해도 피드는 이전 취향으로 보여 준다
+  if (isRecommended && viewer.userId && !query.cursor) {
+    await buildUserPreference(viewer.userId).catch((error: unknown) => {
+      console.error('[user-preference] build failed', viewer.userId, error);
+    });
+  }
   // 추천순은 첫 페이지 시각(기준 시각)을 커서에 담아 순서를 고정한다
   // 그 뒤에 올라온 사진은 이번 목록에서 빼서, 앞에 끼어들어 사진이 중복되지 않게 한다
+  // 취향도 이 시각 이전에 만든 세트를 스크롤 내내 쓴다 (스크롤 중에는 만들지 않음)
   const baseTime = isRecommended
     ? (readCursorTime(query.cursor) ?? new Date())
     : null;

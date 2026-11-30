@@ -37,11 +37,6 @@ export const USER_PREFERENCE_LIMITS = {
   buildingStaleMs: 5 * MINUTE_MS,
 } as const;
 
-// 놓친 사용자를 다시 확인하는 배치 간격 (좋아요 때 바로 만들지만, 그 사이 서버가 재시작되면 빠질 수 있다)
-export const USER_PREFERENCE_SWEEP_INTERVAL_MS = 1 * MINUTE_MS;
-// 배치 한 번에 처리할 최대 사용자 수
-export const USER_PREFERENCE_SWEEP_BATCH = 20;
-
 // LLM (2층 실험 · ablation과 같은 모델 · 추론 설정)
 export const USER_PREFERENCE_LLM = {
   model: process.env.USER_PREFERENCE_MODEL ?? 'gpt-6-luna',

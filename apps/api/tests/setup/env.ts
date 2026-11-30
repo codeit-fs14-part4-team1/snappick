@@ -8,3 +8,9 @@ process.env.DATABASE_URL = testDatabaseUrl();
 
 // 업로드 테스트가 S3에 올리지 않도록 로컬 저장소(apps/web/public, git 제외)로 고정한다
 process.env.STORAGE_DRIVER = 'local';
+
+// 추천 피드 요청이 사용자 취향을 만들므로, .env 설정과 상관없이 OpenAI를 부르지 않게 끄고 기본 알고리즘으로 고정한다
+// (LLM · 임베딩이 필요한 취향 테스트는 그 안에서 켜고 가짜 응답을 쓴다)
+process.env.USER_PREFERENCE_ENABLED = 'false';
+process.env.USER_PREFERENCE_ALGORITHM = 'llm';
+process.env.PHOTO_CAPTION_ENABLED = 'false';

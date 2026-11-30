@@ -29,7 +29,6 @@ import {
   getUserPreferences,
   meanVector,
   planUserPreferenceBuild,
-  refreshUserPreferences,
 } from '../../src/modules/user-preferences/user-preference.service.js';
 import { createUserAccount } from '../fixtures.js';
 import { api, bearer } from '../helpers.js';
@@ -755,55 +754,42 @@ describe('PREF · 취향 만들기 (테스트 DB, 가짜 LLM)', () => {
     expect(state.building_since).toBeNull();
   });
 
-  it('PREF-09 좋아요 API를 누르면 기다리지 않고 취향이 만들어진다 (좋아요 취소로 0장이 되면 지운다)', async () => {
+  it('PREF-09 좋아요 API는 기록만 하고, 추천 피드 첫 페이지 요청 때 취향을 만든다 (스크롤 중에는 만들지 않고, 좋아요를 모두 취소하면 새로고침 때 지운다)', async () => {
     const { userId, token } = await createUserAccount('PREF09');
-    const res = await api()
+    const like = await api()
       .put(`/photos/${photoIds[0]}/like`)
       .set(bearer(token));
-    expect(res.status).toBe(200);
-    // 세트가 생기고 생성 중 표시까지 풀린 뒤에 취소한다 (만드는 중이면 이번 요청은 건너뛰고 1분 배치가 처리)
-    await vi.waitFor(
-      async () => {
-        expect(await versions(userId)).toHaveLength(1);
-        const state = await prisma.user_preference_states.findUnique({
-          where: { user_id: userId },
-        });
-        expect(state?.building_since).toBeNull();
-      },
-      { timeout: 5000, interval: 100 },
-    );
+    expect(like.status).toBe(200);
+    expect(await versions(userId)).toHaveLength(0); // 좋아요만으로는 만들지 않는다
 
-    await api().delete(`/photos/${photoIds[0]}/like`).set(bearer(token));
-    await vi.waitFor(
-      async () => expect(await versions(userId)).toHaveLength(0),
-      { timeout: 5000, interval: 100 },
-    );
-  });
-
-  it('PREF-10 1분 배치는 놓친 사용자만 골라 만들고, 좋아요를 전부 취소해 지운 사용자는 다시 고르지 않는다', async () => {
-    const { userId } = await createUserAccount('PREF10');
-    const t0 = new Date();
-    await likeMany(userId, photoIds.slice(0, 2), t0);
-    // 좋아요 직후 생성이 빠졌다고 보고 배치를 돌린다
-    await refreshUserPreferences(new Date(t0.getTime() + MINUTE));
+    const first = await api()
+      .get('/photos?sort=recommended&limit=5')
+      .set(bearer(token));
+    expect(first.status).toBe(200);
     expect(await versions(userId)).toHaveLength(1);
 
-    // 모두 취소 → 지움 → 다음 배치에서 다시 고르지 않음
-    await prisma.photo_likes.deleteMany({ where: { user_id: userId } });
-    await prisma.user_interactions.create({
-      data: {
-        user_id: userId,
-        type: 'UNLIKE',
-        photo_id: photoIds[0]!,
-        created_at: new Date(t0.getTime() + 2 * MINUTE),
-      },
-    });
-    await refreshUserPreferences(new Date(t0.getTime() + 3 * MINUTE));
+    // 스크롤(커서 있음) 중 좋아요를 더 눌러도 만들지 않는다
+    await api().put(`/photos/${photoIds[1]}/like`).set(bearer(token));
+    await api()
+      .get(
+        `/photos?sort=recommended&limit=5&cursor=${encodeURIComponent(first.body.nextCursor)}`,
+      )
+      .set(bearer(token));
+    expect(await versions(userId)).toHaveLength(1);
+
+    // 새로고침하면 반영한다 (MEAN은 변화마다)
+    await api().get('/photos?sort=recommended&limit=5').set(bearer(token));
+    expect(await versions(userId)).toHaveLength(2);
+
+    // 비회원 · 다른 정렬은 만들지 않는다
+    await api().delete(`/photos/${photoIds[0]}/like`).set(bearer(token));
+    await api().delete(`/photos/${photoIds[1]}/like`).set(bearer(token));
+    await api().get('/photos?sort=latest&limit=5').set(bearer(token));
+    expect(await versions(userId)).toHaveLength(2);
+
+    // 좋아요를 모두 취소한 뒤 새로고침 → 지운다
+    await api().get('/photos?sort=recommended&limit=5').set(bearer(token));
     expect(await versions(userId)).toHaveLength(0);
-    const again = await refreshUserPreferences(
-      new Date(t0.getTime() + 4 * MINUTE),
-    );
-    expect(again.checked).toBe(0);
   });
 
   it('PREF-11 MEAN은 좋아요마다 다시 만들지만, 1시간 안에 만든 세트는 지우지 않아 스크롤 중 커서의 세트가 남는다', async () => {

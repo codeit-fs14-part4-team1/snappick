@@ -13,7 +13,6 @@ import {
   USER_PREFERENCE_EMBEDDING,
   USER_PREFERENCE_LIMITS,
   USER_PREFERENCE_LLM,
-  USER_PREFERENCE_SWEEP_BATCH,
 } from './user-preference.config.js';
 import {
   embedPreferenceTexts,
@@ -48,7 +47,9 @@ import { parsePreferenceResponse } from './user-preference-response.js';
  * llm · groupmeans를 못 쓰거나(꺼짐 · 장수 부족 · 실패 · 상한) 어느 방식이든 묶음이 1개면 MEAN (결정 3: 취향 1개 유저는 단순 평균)
  * → user_preferences에 한 세트(1~2행) 저장 (최신 2세트 + 최근 1시간 세트 보관) → 로그 1줄
  *
- * 언제 만드나: 좋아요 · 취소 직후(requestUserPreferenceBuild) + 놓친 사용자를 1분마다 확인(refreshUserPreferences)
+ * 언제 만드나: 추천 피드 첫 페이지(커서 없음 = 새로고침)를 일반 사용자가 요청할 때만 (feeds.service getPhotos)
+ * - 좋아요 · 취소는 기록(photo_likes · user_interactions)만 하고 여기를 부르지 않는다. 주기 배치도 없다
+ * - 스크롤 중(커서 있음)에는 만들지 않고, 기준 시각 이전 세트를 읽기만 한다
  * - MEAN · KMEANS는 API 호출이 없어 바뀔 때마다 다시 만든다
  * - LLM · GROUPMEANS는 마지막 생성 뒤 좋아요 · 취소가 4건 쌓이면 다시 만든다 (다른 방식에서 넘어오면 바로)
  * - 비용 장치(LLM · GROUPMEANS 공통): 같은 사용자 1분 간격, 사용자별 하루 20회, 전체 하루 200회. 걸리면 마지막 취향을 그대로 쓴다
@@ -662,53 +663,4 @@ export async function buildUserPreference(
   } finally {
     await releaseBuilding(userId);
   }
-}
-
-/**
- * 좋아요 · 취소 직후 호출 (응답을 기다리게 하지 않는다)
- * 실패해도 좋아요 요청에는 영향이 없고, 1분마다 도는 배치가 다시 확인한다
- */
-export function requestUserPreferenceBuild(userId: string): void {
-  void buildUserPreference(userId).catch((error: unknown) => {
-    console.error('[user-preference] build failed', userId, error);
-  });
-}
-
-/**
- * 놓친 사용자 다시 확인 (1분마다)
- * 다시 만들 후보만 고른다: 취향이 없거나, 최신이 MEAN · KMEANS이거나, LLM · GROUPMEANS 이후 좋아요 · 취소가 4건 이상
- * (최종 판단은 buildUserPreference → planUserPreferenceBuild. 상한에 걸린 사용자는 남을 수 있어 최근 활동 순으로 고른다)
- */
-export async function refreshUserPreferences(now: Date = new Date()) {
-  const rows = await prisma.$queryRaw<{ user_id: string }[]>`
-    WITH latest AS (
-      SELECT DISTINCT ON (user_id) user_id, method, source_interaction_at
-      FROM user_preferences
-      ORDER BY user_id, version DESC
-    )
-    SELECT i.user_id::text AS user_id
-    FROM user_interactions i
-    LEFT JOIN latest p ON p.user_id = i.user_id
-    WHERE i.type IN ('LIKE', 'UNLIKE')
-      AND (p.user_id IS NULL OR i.created_at > p.source_interaction_at)
-      -- 취향이 없고 좋아요도 없는 사용자(전부 취소해 지운 경우)는 다시 고르지 않는다
-      AND (
-        p.user_id IS NOT NULL
-        OR EXISTS (SELECT 1 FROM photo_likes l WHERE l.user_id = i.user_id)
-      )
-    GROUP BY i.user_id, p.method
-    HAVING p.method IS NULL
-      OR p.method NOT IN ('LLM', 'GROUPMEANS')
-      OR COUNT(*) >= ${USER_PREFERENCE.rebuildAfterChanges}
-    ORDER BY MAX(i.created_at) DESC
-    LIMIT ${USER_PREFERENCE_SWEEP_BATCH}
-  `;
-  const counts: Record<string, number> = {};
-  for (const { user_id } of rows) {
-    const outcome = await buildUserPreference(user_id, now);
-    const key =
-      outcome.result === 'SAVED' ? `SAVED_${outcome.method}` : outcome.result;
-    counts[key] = (counts[key] ?? 0) + 1;
-  }
-  return { checked: rows.length, ...counts };
 }
