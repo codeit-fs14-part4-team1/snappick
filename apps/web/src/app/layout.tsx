@@ -1,7 +1,16 @@
 import Providers from './providers';
 import type { Metadata } from 'next';
+import localFont from 'next/font/local';
 import './globals.css';
 import AuthHeader from '@/features/auth/components/AuthHeader';
+
+// Pretendard 가변 글꼴 (weight 범위를 적어야 WebKit에서 굵기가 제대로 그려짐)
+const pretendard = localFont({
+  src: './fonts/PretendardVariable.woff2',
+  weight: '45 920',
+  display: 'swap',
+  variable: '--font-pretendard',
+});
 
 export const metadata: Metadata = {
   title: 'SnapPick',
@@ -15,7 +24,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ko">
+    <html lang="ko" className={pretendard.variable}>
       <body>
         <Providers>
           <AuthHeader />
