@@ -95,7 +95,7 @@ const isVector = (value: unknown): value is number[] =>
  */
 export async function embedPreferenceTexts(
   texts: string[],
-): Promise<{ model: string; vectors: number[][] }> {
+): Promise<{ model: string; vectors: number[][]; tokens?: number }> {
   const response = await getClient().embeddings.create({
     model: USER_PREFERENCE_EMBEDDING.model,
     dimensions: USER_PREFERENCE_EMBEDDING.dimensions,
@@ -111,5 +111,9 @@ export async function embedPreferenceTexts(
       `임베딩 응답이 ${USER_PREFERENCE_EMBEDDING.dimensions}차원 ${texts.length}개가 아닙니다.`,
     );
   }
-  return { model: USER_PREFERENCE_EMBEDDING.model, vectors };
+  return {
+    model: USER_PREFERENCE_EMBEDDING.model,
+    vectors,
+    tokens: response.usage?.total_tokens ?? 0,
+  };
 }

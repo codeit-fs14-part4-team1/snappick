@@ -200,6 +200,164 @@
   content: '•';
 }
 
+/* 개발 · 시연용 측정값 (API의 FEED_METRICS_ENABLED=true일 때만 보임) */
+.metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--color-border, #ddd);
+}
+
+.metricsTitle {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+/* 요약 · 캡션 · 단계 사이 구분선 (합계 윗줄과 같은 선) */
+.metricsSummary,
+.captions {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-border, #eee);
+}
+
+.metricsSummary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.metricsSummary dt {
+  color: var(--color-text-tertiary);
+}
+
+.metricsSummary dd {
+  margin: 0;
+}
+
+.captions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.captionsTitle {
+  margin: 0;
+  color: var(--color-text-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.captionList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.captionItem {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.captionEmpty {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.meanReference {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.meanFields {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.meanField {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 8px;
+}
+
+.meanField dt {
+  color: var(--color-text-tertiary);
+}
+
+.meanField dd {
+  margin: 0;
+}
+
+.captionSide {
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
+.captionSummary {
+  display: block;
+  color: var(--color-text-tertiary);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.step {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.stepValue {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stepTotal {
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px solid var(--color-border, #eee);
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.metricsNote {
+  margin: 0;
+  color: var(--color-text-tertiary);
+  font-size: 11px;
+  line-height: 16px;
+}
+
 @media (min-width: 768px) {
   .trigger {
     font-size: 14px;

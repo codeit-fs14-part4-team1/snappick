@@ -64,6 +64,7 @@ export default function FeedView() {
         onReset={handleReset}
         resetCount={resetCount}
         isRecommendLoading={isPending}
+        recommendMetrics={data?.pages[0]?.metrics}
       />
       <FeedList
         photos={photos}

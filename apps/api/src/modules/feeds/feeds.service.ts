@@ -10,8 +10,13 @@ import {
   spreadPhotographers,
 } from '../recommendations/feed-score.js';
 import { similarityRanks } from '../recommendations/photo-similarity.js';
+import { measure, measureSync, StepTimer } from '../../utils/step-timer.js';
+import { getUserPreferenceAlgorithm } from '../user-preferences/user-preference.config.js';
+import { type FeedMetrics, isFeedMetricsEnabled } from './feed-metrics.js';
 import {
   buildUserPreference,
+  getMeanPreferenceReference,
+  getUserPreferenceCaptions,
   getUserPreferencesAt,
 } from '../user-preferences/user-preference.service.js';
 import type { PhotosQuery } from './feeds.schema.js';
@@ -237,30 +242,40 @@ const unique = <T>(values: T[]): T[] => [...new Set(values)];
 async function recommendedScores(
   baseTime: Date,
   userId: string | null,
-): Promise<Map<string, number>[]> {
+  timer?: StepTimer,
+) {
   // ① 취향 유사도: 일반 사용자이고 기준 시각 당시 취향이 있을 때만
   const preference = userId
-    ? await getUserPreferencesAt(userId, baseTime)
+    ? await measure(timer, 'preference-read', () =>
+        getUserPreferencesAt(userId, baseTime),
+      )
     : null;
   // 취향마다 따로 유사도 순위 비율을 DB에서 구한다 (사진 벡터는 앱으로 가져오지 않는다)
   // 2개를 한 점수로 합치지 않고 취향별 목록을 5:5로 섞는다 (getPhotos의 interleave)
-  const [photos, ...similarityRanksBySide] = await Promise.all([
-    prisma.photos.findMany({
-      where: { created_at: { lte: baseTime } },
-      select: {
-        id: true,
-        photographer_id: true,
-        valueScore: {
+  const [photos, ...similarityRanksBySide] = await measure(
+    timer,
+    'similarity',
+    () =>
+      Promise.all([
+        prisma.photos.findMany({
+          where: { created_at: { lte: baseTime } },
           select: {
-            photo_score: true,
-            photographer_score: true,
-            is_new_photographer: true,
+            id: true,
+            photographer_id: true,
+            valueScore: {
+              select: {
+                photo_score: true,
+                photographer_score: true,
+                is_new_photographer: true,
+              },
+            },
           },
-        },
-      },
-    }),
-    ...(preference?.embeddings ?? []).map((h) => similarityRanks(h, baseTime)),
-  ]);
+        }),
+        ...(preference?.embeddings ?? []).map((h) =>
+          similarityRanks(h, baseTime),
+        ),
+      ]),
+  );
   const byPhotographer = new Map(
     photos.flatMap(({ photographer_id, valueScore }) =>
       valueScore ? [[photographer_id, valueScore]] : [],
@@ -275,11 +290,19 @@ async function recommendedScores(
       isNewPhotographer: score?.is_new_photographer ?? false,
     };
   });
-  return similarityRanksBySide.length > 0
-    ? similarityRanksBySide.map((ranks) =>
-        finalScores(valueScores, undefined, ranks),
-      )
-    : [finalScores(valueScores)];
+  const scoreMaps = measureSync(timer, 'score', () =>
+    similarityRanksBySide.length > 0
+      ? similarityRanksBySide.map((ranks) =>
+          finalScores(valueScores, undefined, ranks),
+        )
+      : [finalScores(valueScores)],
+  );
+  return {
+    scoreMaps,
+    method: preference?.method ?? null,
+    version: preference?.version ?? null,
+    photos: photos.length,
+  };
 }
 
 export async function getPhotos(query: PhotosQuery, viewer: Viewer) {
@@ -327,10 +350,22 @@ export async function getPhotos(query: PhotosQuery, viewer: Viewer) {
   const offset = readOffset(query.cursor, key);
   // 추천순 첫 페이지(새로고침)에서만 사용자 취향을 만든다 (반영 안 된 좋아요 · 취소가 있을 때만, 규칙은 취향 모듈이 판단)
   // 기준 시각보다 먼저 끝내야 이번 목록부터 새 취향이 쓰인다. 실패해도 피드는 이전 취향으로 보여 준다
+  // 측정값: FEED_METRICS_ENABLED=true이고 추천순일 때만 (feed-metrics.ts)
+  const timer =
+    isRecommended && isFeedMetricsEnabled() ? new StepTimer() : undefined;
+  const started = performance.now();
+  const heapBefore = process.memoryUsage().heapUsed;
+  let rebuilt = false;
   if (isRecommended && viewer.userId && !query.cursor) {
-    await buildUserPreference(viewer.userId).catch((error: unknown) => {
+    const outcome = await buildUserPreference(
+      viewer.userId,
+      new Date(),
+      timer,
+    ).catch((error: unknown) => {
       console.error('[user-preference] build failed', viewer.userId, error);
+      return null;
     });
+    rebuilt = outcome?.result === 'SAVED' || outcome?.result === 'CLEARED';
   }
   // 추천순은 첫 페이지 시각(기준 시각)을 커서에 담아 순서를 고정한다
   // 그 뒤에 올라온 사진은 이번 목록에서 빼서, 앞에 끼어들어 사진이 중복되지 않게 한다
@@ -368,15 +403,18 @@ export async function getPhotos(query: PhotosQuery, viewer: Viewer) {
 
   // 정렬 후보를 가볍게 가져와 서버에서 정렬한다
   // 사진 수가 수천 장을 넘으면 정렬을 SQL로 옮기기
-  const candidates = await prisma.photos.findMany({
-    where,
-    select: {
-      id: true,
-      photographer_id: true,
-      created_at: true,
-      _count: { select: { photoLike: true } },
-    },
-  });
+  const candidates = await measure(timer, 'candidates', () =>
+    prisma.photos.findMany({
+      where,
+      select: {
+        id: true,
+        photographer_id: true,
+        created_at: true,
+        _count: { select: { photoLike: true } },
+      },
+    }),
+  );
+  let scored: Awaited<ReturnType<typeof recommendedScores>> | null = null;
   const byLatest = (
     a: (typeof candidates)[number],
     b: (typeof candidates)[number],
@@ -390,29 +428,60 @@ export async function getPhotos(query: PhotosQuery, viewer: Viewer) {
     );
   } else if (baseTime) {
     // 취향이 2개면 취향별로 정렬한 목록을 한 장씩 번갈아 섞는다 (5:5)
-    const sorted = (await recommendedScores(baseTime, viewer.userId)).map(
-      (scores) => {
+    scored = await recommendedScores(baseTime, viewer.userId, timer);
+    const { scoreMaps } = scored;
+    measureSync(timer, 'sort', () => {
+      const sorted = scoreMaps.map((scores) => {
         const scoreOf = (id: string) => scores.get(id) ?? 0;
         return [...candidates].sort(
           (a, b) => scoreOf(b.id) - scoreOf(a.id) || byLatest(a, b),
         );
-      },
-    );
-    candidates.splice(
-      0,
-      candidates.length,
-      ...interleave(sorted, ({ id }) => id),
-    );
+      });
+      candidates.splice(
+        0,
+        candidates.length,
+        ...interleave(sorted, ({ id }) => id),
+      );
+    });
   }
   // 추천순은 정렬한 전체 목록에서 같은 작가가 연달아 나오지 않게 한 번 더 조정한다
   const ordered = isRecommended
-    ? spreadPhotographers(
-        candidates.map((photo) => ({
-          id: photo.id,
-          photographerId: photo.photographer_id,
-        })),
+    ? measureSync(timer, 'spread', () =>
+        spreadPhotographers(
+          candidates.map((photo) => ({
+            id: photo.id,
+            photographerId: photo.photographer_id,
+          })),
+        ),
       )
     : candidates;
+  // 측정값을 켰을 때만: 이번 정렬에 쓴 취향 캡션 (시간 측정에는 넣지 않는다)
+  const captions =
+    timer && viewer.userId && scored?.version
+      ? await getUserPreferenceCaptions(viewer.userId, scored.version)
+      : [];
+  // MEAN은 캡션이 없어, 평균을 만든 좋아요 사진들의 요약을 대신 보여 준다
+  const meanReference =
+    timer && viewer.userId && scored?.version && scored.method === 'MEAN'
+      ? await getMeanPreferenceReference(viewer.userId, scored.version)
+      : null;
+  const metrics: FeedMetrics | undefined = timer && {
+    algorithm: getUserPreferenceAlgorithm(),
+    method: scored?.method ?? null,
+    rebuilt,
+    likes: timer.likes,
+    captions,
+    meanReference,
+    sides: scored?.scoreMaps.length ?? 0,
+    photos: scored?.photos ?? 0,
+    steps: timer.steps,
+    totalMs: Math.round((performance.now() - started) * 10) / 10,
+    usage: timer.usage,
+    heapDeltaMB:
+      Math.round(
+        ((process.memoryUsage().heapUsed - heapBefore) / 1024 / 1024) * 10,
+      ) / 10,
+  };
 
   const pageIds = ordered
     .slice(offset, offset + query.limit)
@@ -467,5 +536,7 @@ export async function getPhotos(query: PhotosQuery, viewer: Viewer) {
       offset + query.limit < candidates.length
         ? nextCursor(offset + query.limit, key, baseTime)
         : null,
+    // 측정값을 켰을 때만 붙는다 (꺼져 있으면 응답 모양이 지금과 같음)
+    ...(metrics && { metrics }),
   };
 }

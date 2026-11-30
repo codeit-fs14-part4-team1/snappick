@@ -4,6 +4,11 @@ import type {
 } from '../../generated/prisma/client.js';
 import { prisma } from '../../lib/prisma.js';
 import {
+  measure,
+  measureSync,
+  type StepTimer,
+} from '../../utils/step-timer.js';
+import {
   CAPTION_FIELDS,
   getUserPreferenceAlgorithm,
   isUserPreferenceLlmEnabled,
@@ -231,6 +236,81 @@ export async function getUserPreferences(userId: string, version?: Date) {
 }
 
 /**
+ * 한 세트의 취향 캡션 요약 (추천 피드 측정값 표시용). MEAN은 캡션이 없어 칸이 비어 있다
+ */
+export async function getUserPreferenceCaptions(userId: string, version: Date) {
+  return prisma.user_preferences.findMany({
+    where: { user_id: userId, version },
+    orderBy: { side: 'asc' },
+    select: {
+      side: true,
+      look: true,
+      exposure: true,
+      color: true,
+      mood: true,
+      summary: true,
+    },
+  });
+}
+
+/**
+ * MEAN 세트가 참고한 좋아요 요약 (추천 피드 측정값 표시용). MEAN은 캡션이 없어 대신 보여 준다
+ * - 그 세트가 반영한 마지막 행동 시각까지의 최근 좋아요 중 캡션 · 벡터가 있는 최대 16장 (만들 때와 같은 기준)
+ * - 칸별 상위 2개 값과 장수, 평균 벡터와 가장 가까운 좋아요 사진의 summary
+ */
+export async function getMeanPreferenceReference(
+  userId: string,
+  version: Date,
+) {
+  const set = await prisma.user_preferences.findFirst({
+    where: { user_id: userId, version, method: 'MEAN' },
+    select: { embedding: true, source_interaction_at: true },
+  });
+  if (!set) return null;
+  const likes = await prisma.photo_likes.findMany({
+    where: { user_id: userId, created_at: { lte: set.source_interaction_at } },
+    orderBy: [{ created_at: 'desc' }, { photo_id: 'desc' }],
+    take: USER_PREFERENCE.likedCap,
+    select: { photo: { select: { feature: true } } },
+  });
+  const features = likes.flatMap(({ photo }) =>
+    photo.feature &&
+    photo.feature.embedding.length === USER_PREFERENCE_EMBEDDING.dimensions
+      ? [photo.feature]
+      : [],
+  );
+  if (features.length === 0) return null;
+  const top = (field: 'look' | 'exposure' | 'color' | 'mood') => {
+    const counts = new Map<string, number>();
+    for (const f of features) {
+      const value = f[field];
+      if (value) counts.set(value, (counts.get(value) ?? 0) + 1);
+    }
+    return [...counts]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 2)
+      .map(([value, count]) => ({ value, count }));
+  };
+  const dot = (a: number[], b: number[]) =>
+    a.reduce((sum, x, i) => sum + x * (b[i] ?? 0), 0);
+  const nearest = features.reduce((best, f) =>
+    dot(set.embedding, f.embedding) > dot(set.embedding, best.embedding)
+      ? f
+      : best,
+  );
+  return {
+    photos: features.length,
+    fields: {
+      look: top('look'),
+      exposure: top('exposure'),
+      color: top('color'),
+      mood: top('mood'),
+    },
+    nearestSummary: nearest.summary,
+  };
+}
+
+/**
  * 피드 기준 시각(baseTime) 당시의 취향: at 이전에 만든 세트 중 가장 최근
  * 추천 피드는 첫 페이지 시각을 커서에 담아 순서를 고정하므로, 같은 시각이면 스크롤 내내 같은 세트를 쓴다
  * (새 세트는 새로고침 때만 생긴다. 다른 탭 · 기기에서 새로 만들어도 최신 10세트 안이면 남아 있다)
@@ -408,21 +488,27 @@ const clusterForGroupmeans = (photos: PhotoForPreference[]) =>
 async function buildGroupmeansSides(
   photos: PhotoForPreference[],
   result: ClusterResult,
+  timer?: StepTimer,
 ): Promise<LlmSides> {
   const captions = photos.map(({ caption }) => caption);
-  const completed = result.clusters.map((cluster, i) =>
-    completePreferenceCaption(
-      {
-        group_name: `groupmeans-${i + 1}`,
-        photo_numbers: cluster.photo_numbers,
-        dominant_fields: {},
-      },
-      captions,
+  const completed = measureSync(timer, 'pref-caption', () =>
+    result.clusters.map((cluster, i) =>
+      completePreferenceCaption(
+        {
+          group_name: `groupmeans-${i + 1}`,
+          photo_numbers: cluster.photo_numbers,
+          dominant_fields: {},
+        },
+        captions,
+      ),
     ),
   );
-  const { vectors } = await embedPreferenceTexts(
-    completed.map(({ caption }) => toEmbeddingText(caption)),
+  const { vectors, tokens } = await measure(timer, 'pref-embed', () =>
+    embedPreferenceTexts(
+      completed.map(({ caption }) => toEmbeddingText(caption)),
+    ),
   );
+  if (timer) timer.usage.embeddingTokens += tokens ?? 0;
   const photoId = (n: number) => photos[n - 1]!.photo_id;
   return {
     sides: completed.map(({ caption }, i) => ({
@@ -441,27 +527,34 @@ async function buildGroupmeansSides(
 // KMEANS (노션 B1): K-means 군집 → 군집별 벡터 평균. API 호출 없음
 // 캡션은 설명용으로 LLM 흐름과 같은 칸 채우기 (대표 = 중심과 가장 가까운 사진)
 // 묶음이 1개면 sides를 비워 돌려준다 → MEAN (결정 3)
-function buildCentroidSides(photos: PhotoForPreference[]): LlmSides {
+function buildCentroidSides(
+  photos: PhotoForPreference[],
+  timer?: StepTimer,
+): LlmSides {
   const captions = photos.map(({ caption }) => caption);
-  const result = clusterPhotoVectors(photos.map(({ embedding }) => embedding));
+  const result = measureSync(timer, 'pref-cluster', () =>
+    clusterPhotoVectors(photos.map(({ embedding }) => embedding)),
+  );
   if (result.clusters.length < 2) {
     return {
       sides: [],
       log: { ...clusterLog(photos, result), single_group: true },
     };
   }
-  const completed = result.clusters.map((cluster, i) => ({
-    cluster,
-    ...completePreferenceCaption(
-      {
-        group_name: `kmeans-${i + 1}`,
-        photo_numbers: cluster.photo_numbers,
-        dominant_fields: {},
-      },
-      captions,
-      { representative: cluster.representative_photo_number },
-    ),
-  }));
+  const completed = measureSync(timer, 'pref-caption', () =>
+    result.clusters.map((cluster, i) => ({
+      cluster,
+      ...completePreferenceCaption(
+        {
+          group_name: `kmeans-${i + 1}`,
+          photo_numbers: cluster.photo_numbers,
+          dominant_fields: {},
+        },
+        captions,
+        { representative: cluster.representative_photo_number },
+      ),
+    })),
+  );
   const photoId = (n: number) => photos[n - 1]!.photo_id;
   return {
     sides: completed.map(({ caption, cluster }) => ({
@@ -479,13 +572,21 @@ function buildCentroidSides(photos: PhotoForPreference[]): LlmSides {
 
 // LLM 묶음 → 취향 캡션 → 임베딩. 실패하면 Error
 // 2장 이상 묶음이 1개뿐이면 임베딩하지 않고 sides를 비워 돌려준다 → MEAN (결정 3)
-async function buildLlmSides(photos: PhotoForPreference[]): Promise<LlmSides> {
+async function buildLlmSides(
+  photos: PhotoForPreference[],
+  timer?: StepTimer,
+): Promise<LlmSides> {
   const captions = photos.map(({ caption }) => caption);
   const labels = assignPhotoLabels(photos.length);
-  const { result, usage, attempts, ms } = await requestPreferenceGroups(
-    buildPreferenceInput(captions, labels),
-    (text) => parsePreferenceResponse(text, labels),
+  const { result, usage, attempts, ms } = await measure(timer, 'pref-llm', () =>
+    requestPreferenceGroups(buildPreferenceInput(captions, labels), (text) =>
+      parsePreferenceResponse(text, labels),
+    ),
   );
+  if (timer) {
+    timer.usage.llmInputTokens += usage.input_tokens;
+    timer.usage.llmOutputTokens += usage.output_tokens;
+  }
   const kept = result.groups
     .filter(
       ({ photo_numbers }) =>
@@ -507,12 +608,15 @@ async function buildLlmSides(photos: PhotoForPreference[]): Promise<LlmSides> {
       },
     };
   }
-  const completed = kept.map((group) =>
-    completePreferenceCaption(group, captions),
+  const completed = measureSync(timer, 'pref-caption', () =>
+    kept.map((group) => completePreferenceCaption(group, captions)),
   );
-  const { vectors } = await embedPreferenceTexts(
-    completed.map(({ caption }) => toEmbeddingText(caption)),
+  const { vectors, tokens } = await measure(timer, 'pref-embed', () =>
+    embedPreferenceTexts(
+      completed.map(({ caption }) => toEmbeddingText(caption)),
+    ),
   );
+  if (timer) timer.usage.embeddingTokens += tokens ?? 0;
   return {
     sides: completed.map(({ caption }, i) => ({
       caption,
@@ -533,11 +637,37 @@ async function buildLlmSides(photos: PhotoForPreference[]): Promise<LlmSides> {
 /**
  * 한 사용자의 취향을 필요하면 다시 만든다
  * now: 이번 생성의 기준 시각 (세트 version)
+ * timer: 추천 피드 측정값을 켰을 때만 단계별 시간 · 토큰을 모은다 (feeds/feed-metrics.ts)
  */
 export async function buildUserPreference(
   userId: string,
   now: Date = new Date(),
+  timer?: StepTimer,
 ): Promise<BuildOutcome> {
+  const loaded = await measure(timer, 'pref-load', () =>
+    loadBuildInputs(userId),
+  );
+  const { photos, latest, changes } = loaded;
+  // 측정값을 켰을 때만 전체 좋아요 수를 한 번 더 센다
+  if (timer) {
+    timer.likes = {
+      used: photos.length,
+      total: await prisma.photo_likes.count({ where: { user_id: userId } }),
+    };
+  }
+  const plan = planUserPreferenceBuild({
+    usableLikes: photos.length,
+    latest,
+    changes,
+    llmEnabled: isUserPreferenceLlmEnabled(),
+    algorithm: getUserPreferenceAlgorithm(),
+  });
+  if (plan === 'NONE') return { result: 'SKIPPED', reason: '바뀐 것 없음' };
+  return buildPlanned(userId, now, plan, loaded, timer);
+}
+
+// 다시 만들지 판단에 필요한 값 (최근 좋아요 · 최신 세트 · 마지막 변화 · 그 뒤 변화 수)
+async function loadBuildInputs(userId: string) {
   const [photos, latest, lastChange] = await Promise.all([
     loadLikedPhotos(userId),
     loadLatestSet(userId),
@@ -556,15 +686,16 @@ export async function buildUserPreference(
         },
       })
     : 0;
-  const plan = planUserPreferenceBuild({
-    usableLikes: photos.length,
-    latest,
-    changes,
-    llmEnabled: isUserPreferenceLlmEnabled(),
-    algorithm: getUserPreferenceAlgorithm(),
-  });
-  if (plan === 'NONE') return { result: 'SKIPPED', reason: '바뀐 것 없음' };
+  return { photos, latest, lastChange, changes };
+}
 
+async function buildPlanned(
+  userId: string,
+  now: Date,
+  plan: Exclude<BuildPlan, 'NONE'>,
+  { photos, latest, lastChange }: Awaited<ReturnType<typeof loadBuildInputs>>,
+  timer?: StepTimer,
+): Promise<BuildOutcome> {
   if (!(await claimBuilding(userId, now))) {
     return { result: 'SKIPPED', reason: '이미 만드는 중' };
   }
@@ -587,7 +718,7 @@ export async function buildUserPreference(
     let llmLog: Record<string, unknown> = {};
 
     if (plan === 'KMEANS') {
-      const built = buildCentroidSides(photos);
+      const built = buildCentroidSides(photos, timer);
       if (built.sides.length > 0) {
         method = 'KMEANS';
         sides = built.sides;
@@ -598,7 +729,11 @@ export async function buildUserPreference(
     if (plan === 'LLM' || plan === 'GROUPMEANS') {
       // GROUPMEANS는 군집부터 만든다 (API 없음). 묶음이 1개면 API를 부르지 않고 MEAN
       const clusters =
-        plan === 'GROUPMEANS' ? clusterForGroupmeans(photos) : null;
+        plan === 'GROUPMEANS'
+          ? measureSync(timer, 'pref-cluster', () =>
+              clusterForGroupmeans(photos),
+            )
+          : null;
       if (clusters && clusters.clusters.length < 2) {
         llmLog = {
           groupmeans: clusterLog(photos, clusters),
@@ -617,8 +752,8 @@ export async function buildUserPreference(
           try {
             const built =
               plan === 'LLM'
-                ? await buildLlmSides(photos)
-                : await buildGroupmeansSides(photos, clusters!);
+                ? await buildLlmSides(photos, timer)
+                : await buildGroupmeansSides(photos, clusters!, timer);
             // LLM 묶음이 1개면 sides가 비어 있다 → MEAN
             if (built.sides.length > 0) {
               method = plan;
@@ -638,9 +773,11 @@ export async function buildUserPreference(
         }
       }
     }
-    if (method === 'MEAN') sides = meanSide();
+    if (method === 'MEAN') sides = measureSync(timer, 'pref-mean', meanSide);
 
-    await saveSet(userId, now, method, sides, sourceInteractionAt);
+    await measure(timer, 'pref-save', () =>
+      saveSet(userId, now, method, sides, sourceInteractionAt),
+    );
     logBuild({
       user_id: userId,
       result: 'SAVED',
