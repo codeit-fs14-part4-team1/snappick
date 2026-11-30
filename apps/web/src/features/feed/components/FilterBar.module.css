@@ -88,6 +88,18 @@
   outline-offset: 2px;
 }
 
+/* PC · 태블릿: 필터 간격 12px, 검색창 위 32px, 카테고리 탭 위 여백 없음 */
+@media (min-width: 768px) {
+  .bar {
+    gap: 12px;
+    padding-top: 32px;
+  }
+
+  .categories {
+    margin-top: 0;
+  }
+}
+
 @media (max-width: 1199px) {
   .chipsArea::after {
     position: absolute;
@@ -108,7 +120,7 @@
 @media (max-width: 767px) {
   .bar {
     gap: 9px;
-    padding-top: 24px;
+    padding-top: 20px;
   }
 
   .categories {
@@ -132,11 +144,11 @@
     gap: 4px;
   }
 
-  /* 모바일 초기화는 아이콘만 (40px 버튼, 아이콘 24px) */
+  /* 모바일 초기화는 아이콘만 (칩·지역 버튼과 같은 36px, 아이콘 24px) → 나타나도 줄 높이 그대로 */
   .reset {
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     padding: 0;
   }
 
