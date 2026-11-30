@@ -124,24 +124,17 @@
   gap: 0 6px;
 }
 
+.fieldError {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 13px;
+  line-height: 20px;
+}
+
 .fieldHint {
   margin: 0;
   color: var(--color-text-tertiary);
   font-size: 12px;
-  line-height: 20px;
-}
-
-.field:has(> .fieldError) {
-  position: relative;
-}
-
-.fieldError {
-  position: absolute;
-  inset-block-start: calc(100% + 2px);
-  inset-inline: 0;
-  margin: 0;
-  color: var(--color-danger);
-  font-size: 13px;
   line-height: 20px;
 }
 
@@ -200,12 +193,6 @@
 
   .fieldRow {
     grid-template-columns: 1fr;
-  }
-
-  .fieldError {
-    inset-block-start: 100%;
-    font-size: 12px;
-    line-height: 12px;
   }
 
   .footerActions {

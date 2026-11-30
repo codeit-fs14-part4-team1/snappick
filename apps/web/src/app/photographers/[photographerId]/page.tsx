@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { notFound, useParams } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/ui/ToastProvider';
+import { queryKeys } from '@/lib/queryKeys';
 import { useBeforeUnloadWarning } from '@/hooks/useBeforeUnloadWarning';
 import { useLinkLeaveConfirm } from '@/hooks/useLinkLeaveConfirm';
 
@@ -198,6 +200,9 @@ export default function PhotographerProfilePage() {
 
   // 프로필 수정 완료 및 필수 항목 누락 안내에 사용함
   const { showToast } = useToast();
+
+  // 수정 완료 후 다른 화면의 작가·상품 조회 데이터를 갱신 대상으로 표시함
+  const queryClient = useQueryClient();
 
   // URL에서 조회할 작가 ID를 가져옴
   const { photographerId } = useParams<{ photographerId: string }>();
@@ -471,6 +476,27 @@ export default function PhotographerProfilePage() {
     showToast('저장하지 않은 변경 사항을 취소했어요.');
   };
 
+  // 서버 저장을 마친 뒤 준비 상태·프로필·상품 목록을 한 번씩만 다시 조회함
+  // 지금 화면에 없는 작가·상품 조회 데이터(목록, 저장한 작가 등)는 다음에 볼 때 다시 조회하도록 표시만 함
+  const refreshAfterSave = async (productsChanged: boolean) => {
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.photographers.all,
+        refetchType: 'none',
+      }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.products.all,
+        refetchType: 'none',
+      }),
+    ]);
+
+    return Promise.all([
+      readinessQuery.refetch(),
+      refetchPhotographer(),
+      productsChanged ? productsQuery.refetch() : undefined,
+    ]);
+  };
+
   // 수정 완료 시에만 기존 프로필 및 상품 API를 순서대로 호출함
   const handleCompleteProfileEdit = async () => {
     if (!editDraft || isSavingEdit) return;
@@ -582,11 +608,11 @@ export default function PhotographerProfilePage() {
         await saveMutation.mutateAsync({ input: toProductInput(product) });
       }
 
-      // 실제 서버 저장을 마친 후 최신 프로필 readiness를 확인함
-      const readinessResult = await readinessQuery.refetch();
-
-      // readiness 결과와 관계없이 저장된 최신 프로필 정보를 다시 조회함
-      await refetchPhotographer();
+      // 저장 요청마다 다시 조회하지 않고, 모든 저장을 마친 뒤 한 번만 최신 상태를 조회함
+      const [readinessResult] = await refreshAfterSave(
+        deletedProducts.length + updatedProducts.length + newProducts.length >
+          0,
+      );
 
       if (readinessResult.isError || !readinessResult.data) {
         // 이미 저장한 변경 사항을 다시 취소할 수는 없으므로 편집을 종료함
@@ -620,11 +646,7 @@ export default function PhotographerProfilePage() {
       if (requestedServerChange) {
         // 여러 개별 API 요청은 트랜잭션이 아니므로 일부 저장됐을 수 있음
         // 실제 서버 데이터를 재조회한 뒤 편집을 종료하여 잘못된 취소를 막음
-        await Promise.allSettled([
-          refetchPhotographer(),
-          productsQuery.refetch(),
-          readinessQuery.refetch(),
-        ]);
+        await refreshAfterSave(true).catch(() => undefined);
         setIsEditingProfile(false);
         setEditDraft(null);
         showToast(

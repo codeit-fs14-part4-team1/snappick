@@ -20,6 +20,8 @@ import { VALUE_SCORE_JOB_INTERVAL_MS } from './modules/recommendations/value-sco
 import { refreshValueScores } from './modules/recommendations/value-score.service.js';
 import { USER_PREFERENCE_SWEEP_INTERVAL_MS } from './modules/user-preferences/user-preference.config.js';
 import { refreshUserPreferences } from './modules/user-preferences/user-preference.service.js';
+import { PHOTO_CAPTION_JOB } from './modules/photo-captions/photo-caption.config.js';
+import { kickPhotoCaptionWorker } from './modules/photo-captions/photo-caption.jobs.js';
 
 const RESERVATION_STATUS_JOB_INTERVAL_MS = 10 * 60 * 1000;
 const PAYMENT_RECONCILE_JOB_INTERVAL_MS = 60 * 1000;
@@ -250,6 +252,11 @@ httpServer.listen(PORT, () => {
         console.log('[job:user-preferences]', result);
       }
     },
+  );
+
+  // 사진 캡션 · 벡터: 업로드 때 바로 만들지만, 놓친 사진 · 실패한 사진을 5분마다 다시 확인
+  startIntervalJob('photo-captions', PHOTO_CAPTION_JOB.intervalMs, async () =>
+    kickPhotoCaptionWorker(),
   );
 
   // 처리 중에 멈춘 결제를 토스 상태에 맞춤
