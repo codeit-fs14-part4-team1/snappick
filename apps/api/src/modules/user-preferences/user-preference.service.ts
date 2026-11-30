@@ -226,6 +226,20 @@ export async function getUserPreferences(userId: string, version?: Date) {
   };
 }
 
+/**
+ * 피드 기준 시각(baseTime) 당시의 취향: at 이전에 만든 세트 중 가장 최근
+ * 추천 피드는 첫 페이지 시각을 커서에 담아 순서를 고정하므로, 같은 시각이면 스크롤 내내 같은 세트를 쓴다
+ * (스크롤 중 좋아요로 새 세트가 생겨도 새로고침 전까지는 반영하지 않음. 보관 규칙이 1시간 동안 세트를 남긴다)
+ */
+export async function getUserPreferencesAt(userId: string, at: Date) {
+  const latest = await prisma.user_preferences.findFirst({
+    where: { user_id: userId, version: { lte: at } },
+    orderBy: { version: 'desc' },
+    select: { version: true },
+  });
+  return latest ? getUserPreferences(userId, latest.version) : null;
+}
+
 // ---------------------------------------------------------------------------
 // 만들기
 

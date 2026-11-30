@@ -57,25 +57,32 @@ export function spreadPhotographers<T extends { photographerId: string }>(
   return result;
 }
 
-// ① 유사도 (0~1). 0단계는 유사도가 없어 0이다
-// 사진 벡터·취향 벡터(h)를 연결하면 이 함수만 바꾼다
-export const similarityOf: (photoId: string) => number = () => 0;
-
 /**
  * 사진별 최종 점수 (추천 기획서 vol.2 6-5)
+ * ① = 취향 유사도의 순위 비율 (취향이 없으면 모두 0)
  * ② = 프리셋 비율 × (사진 점수 순위 비율, 작가 점수 순위 비율, 새 작가 보너스 0/1)
  * 최종 = a × ① + b × ②
  * scores: 순위 비율의 기준 집합. 필터와 상관없이 전체 사진을 넘겨야 같은 사진이 늘 같은 점수를 받는다
+ * similarities: 사진별 취향 유사도 (코사인). 없으면(비회원 · 작가 · 취향 없음) ①은 0
+ *               벡터가 없는 사진은 가장 낮은 유사도로 본다
  */
 export function finalScores(
   scores: ValueScore[],
   goal: Goal = DEFAULT_GOAL,
+  similarities?: Map<string, number>,
 ): Map<string, number> {
   const weights = GOAL_PRESETS[goal];
   const photoRanks = percentileRanks(scores.map((s) => s.photoScore));
   const photographerRanks = percentileRanks(
     scores.map((s) => s.photographerScore),
   );
+  const similarityRanks = similarities
+    ? percentileRanks(
+        scores.map(
+          (s) => similarities.get(s.photoId) ?? Number.NEGATIVE_INFINITY,
+        ),
+      )
+    : scores.map(() => 0);
 
   return new Map(
     scores.map((score, index) => {
@@ -85,7 +92,7 @@ export function finalScores(
         weights.newPhotographer * (score.isNewPhotographer ? 1 : 0);
       return [
         score.photoId,
-        FINAL_SCORE_WEIGHTS.similarity * similarityOf(score.photoId) +
+        FINAL_SCORE_WEIGHTS.similarity * (similarityRanks[index] ?? 0) +
           FINAL_SCORE_WEIGHTS.business * business,
       ];
     }),

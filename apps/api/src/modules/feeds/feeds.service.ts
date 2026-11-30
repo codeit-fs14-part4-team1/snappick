@@ -8,6 +8,7 @@ import {
   finalScores,
   spreadPhotographers,
 } from '../recommendations/feed-score.js';
+import { getUserPreferencesAt } from '../user-preferences/user-preference.service.js';
 import type { PhotosQuery } from './feeds.schema.js';
 import {
   getListedPhotographerIds,
@@ -226,8 +227,16 @@ const unique = <T>(values: T[]): T[] => [...new Set(values)];
  * baseTime 이후에 올라온 사진은 빼서, 스크롤 도중 새 사진 때문에 다른 사진의 비율이 바뀌지 않게 한다
  * 가치 점수 행이 없는 사진(등록 때 행을 못 만든 경우)은 같은 작가의 다른 사진 값으로 채운다
  * (작가 점수·새 작가 여부는 같은 작가 사진끼리 같은 값)
+ * userId: 일반 사용자면 기준 시각 당시 취향으로 ① 유사도를 넣는다 (스크롤 중 좋아요는 새로고침 때 반영)
  */
-async function recommendedScores(baseTime: Date): Promise<Map<string, number>> {
+async function recommendedScores(
+  baseTime: Date,
+  userId: string | null,
+): Promise<Map<string, number>> {
+  // ① 취향 유사도: 일반 사용자이고 기준 시각 당시 취향이 있을 때만
+  const preference = userId
+    ? await getUserPreferencesAt(userId, baseTime)
+    : null;
   const photos = await prisma.photos.findMany({
     where: { created_at: { lte: baseTime } },
     select: {
@@ -240,8 +249,28 @@ async function recommendedScores(baseTime: Date): Promise<Map<string, number>> {
           is_new_photographer: true,
         },
       },
+      ...(preference && { feature: { select: { embedding: true } } }),
     },
   });
+  // 취향이 2개면 더 가까운 쪽 (결정 5: MAX). 사진 · 취향 벡터 모두 길이 1이라 내적 = 코사인
+  const similarities = preference
+    ? new Map(
+        photos.flatMap((photo) => {
+          const embedding = photo.feature?.embedding ?? [];
+          if (embedding.length === 0) return [];
+          return [
+            [
+              photo.id,
+              Math.max(
+                ...preference.embeddings.map((h) =>
+                  h.reduce((sum, x, i) => sum + x * (embedding[i] ?? 0), 0),
+                ),
+              ),
+            ],
+          ];
+        }),
+      )
+    : undefined;
   const byPhotographer = new Map(
     photos.flatMap(({ photographer_id, valueScore }) =>
       valueScore ? [[photographer_id, valueScore]] : [],
@@ -258,6 +287,8 @@ async function recommendedScores(baseTime: Date): Promise<Map<string, number>> {
         isNewPhotographer: score?.is_new_photographer ?? false,
       };
     }),
+    undefined,
+    similarities,
   );
 }
 
@@ -360,7 +391,7 @@ export async function getPhotos(query: PhotosQuery, viewer: Viewer) {
       (a, b) => b._count.photoLike - a._count.photoLike || byLatest(a, b),
     );
   } else if (baseTime) {
-    const scores = await recommendedScores(baseTime);
+    const scores = await recommendedScores(baseTime, viewer.userId);
     const scoreOf = (id: string) => scores.get(id) ?? 0;
     candidates.sort((a, b) => scoreOf(b.id) - scoreOf(a.id) || byLatest(a, b));
   }

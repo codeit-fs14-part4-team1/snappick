@@ -4,7 +4,7 @@
  */
 
 // 최종 점수 = similarity × ① 유사도 + business × ② 비즈니스 점수
-// 0단계는 유사도가 없어 ①이 모두 0이다 (순서는 ②만으로 정렬한 것과 같다)
+// 일반 사용자에게 취향(user_preferences)이 있으면 ①은 취향 유사도의 순위 비율, 없으면 0 (순서는 ②만으로 정렬한 것과 같다)
 export const FINAL_SCORE_WEIGHTS = {
   similarity: 0.8,
   business: 0.2,
