@@ -9,6 +9,7 @@ import {
   interleave,
   spreadPhotographers,
 } from '../recommendations/feed-score.js';
+import { similarityRanks } from '../recommendations/photo-similarity.js';
 import {
   buildUserPreference,
   getUserPreferencesAt,
@@ -241,38 +242,25 @@ async function recommendedScores(
   const preference = userId
     ? await getUserPreferencesAt(userId, baseTime)
     : null;
-  const photos = await prisma.photos.findMany({
-    where: { created_at: { lte: baseTime } },
-    select: {
-      id: true,
-      photographer_id: true,
-      valueScore: {
-        select: {
-          photo_score: true,
-          photographer_score: true,
-          is_new_photographer: true,
+  // 취향마다 따로 유사도 순위 비율을 DB에서 구한다 (사진 벡터는 앱으로 가져오지 않는다)
+  // 2개를 한 점수로 합치지 않고 취향별 목록을 5:5로 섞는다 (getPhotos의 interleave)
+  const [photos, ...similarityRanksBySide] = await Promise.all([
+    prisma.photos.findMany({
+      where: { created_at: { lte: baseTime } },
+      select: {
+        id: true,
+        photographer_id: true,
+        valueScore: {
+          select: {
+            photo_score: true,
+            photographer_score: true,
+            is_new_photographer: true,
+          },
         },
       },
-      ...(preference && { feature: { select: { embedding: true } } }),
-    },
-  });
-  // 취향마다 따로 유사도를 구한다 (사진 · 취향 벡터 모두 길이 1이라 내적 = 코사인)
-  // 2개를 한 점수로 합치지 않고 취향별 목록을 5:5로 섞는다 (getPhotos의 interleave)
-  const similaritiesBySide = (preference?.embeddings ?? []).map(
-    (h) =>
-      new Map(
-        photos.flatMap((photo) => {
-          const embedding = photo.feature?.embedding ?? [];
-          if (embedding.length === 0) return [];
-          return [
-            [
-              photo.id,
-              h.reduce((sum, x, i) => sum + x * (embedding[i] ?? 0), 0),
-            ],
-          ];
-        }),
-      ),
-  );
+    }),
+    ...(preference?.embeddings ?? []).map((h) => similarityRanks(h, baseTime)),
+  ]);
   const byPhotographer = new Map(
     photos.flatMap(({ photographer_id, valueScore }) =>
       valueScore ? [[photographer_id, valueScore]] : [],
@@ -287,9 +275,9 @@ async function recommendedScores(
       isNewPhotographer: score?.is_new_photographer ?? false,
     };
   });
-  return similaritiesBySide.length > 0
-    ? similaritiesBySide.map((similarities) =>
-        finalScores(valueScores, undefined, similarities),
+  return similarityRanksBySide.length > 0
+    ? similarityRanksBySide.map((ranks) =>
+        finalScores(valueScores, undefined, ranks),
       )
     : [finalScores(valueScores)];
 }

@@ -24,6 +24,8 @@ import {
   silhouetteScore,
 } from '../../src/modules/user-preferences/user-preference-kmeans.js';
 import { parsePreferenceResponse } from '../../src/modules/user-preferences/user-preference-response.js';
+import { percentileRanks } from '../../src/modules/recommendations/feed-score.js';
+import { similarityRanks } from '../../src/modules/recommendations/photo-similarity.js';
 import {
   buildUserPreference,
   getUserPreferences,
@@ -808,5 +810,29 @@ describe('PREF · 취향 만들기 (테스트 DB, 가짜 LLM)', () => {
     expect(kept.at(-1)).toBe(at(5).getTime());
     expect(await getUserPreferences(userId, at(1))).toBeNull();
     expect((await getUserPreferences(userId, at(5)))?.version).toEqual(at(5));
+  });
+
+  it('PREF-21 피드 유사도 순위 비율은 DB에서 계산하고, 앱에서 벡터로 계산한 값과 같다 (기준 시각 이후 사진 · 벡터 없는 사진 제외)', async () => {
+    const features = await prisma.photo_features.findMany({
+      where: { photo: { created_at: { lte: new Date() } } },
+      select: { photo_id: true, embedding: true },
+    });
+    const withVector = features.filter((f) => f.embedding.length === 128);
+    const h = withVector[0]!.embedding;
+    const dot = (a: number[], b: number[]) =>
+      a.reduce((sum, x, i) => sum + x * b[i]!, 0);
+    const expected = percentileRanks(
+      withVector.map((f) => dot(h, f.embedding)),
+    );
+
+    const ranks = await similarityRanks(h, new Date());
+    expect(ranks.size).toBe(withVector.length);
+    withVector.forEach((f, i) =>
+      expect(ranks.get(f.photo_id)).toBeCloseTo(expected[i]!, 9),
+    );
+    // 자기 자신이 가장 가깝다
+    expect(ranks.get(withVector[0]!.photo_id)).toBe(1);
+    // 기준 시각보다 먼저면 사진이 없다
+    expect((await similarityRanks(h, new Date(0))).size).toBe(0);
   });
 });
