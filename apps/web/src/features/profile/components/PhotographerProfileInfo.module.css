@@ -244,13 +244,6 @@
     line-height: 26px;
   }
 
-  /* 문의 버튼을 통계 아래에 배치 */
-  .profileActions {
-    grid-column: 1;
-    grid-row: 4;
-    margin-top: 16px;
-  }
-
   /* 프로필과 상세 소개 사이 간격 */
   .introduction {
     margin-top: 48px;
@@ -330,13 +323,6 @@
     line-height: 24px;
   }
 
-  /* 통계 아래 문의 및 아이콘 버튼 배치 */
-  .profileActions {
-    grid-column: 1;
-    grid-row: 4;
-    margin-top: 16px;
-  }
-
   /* 모바일 상세 소개 여백 */
   .introduction {
     margin-top: 48px;
@@ -347,5 +333,32 @@
   .introduction h2 {
     font-size: 18px;
     line-height: 24px;
+  }
+}
+
+/* ========================================
+   태블릿 · 모바일 공통: 1199px 이하
+======================================== */
+
+@media (max-width: 1199px) {
+  /* 버튼 묶음을 풀어 문의 버튼과 아이콘을 각각 배치 */
+  .profileActions {
+    display: contents;
+  }
+
+  /* 문의하기 · 프로필 수정 버튼은 통계 아래 */
+  .profileActions > :not(.iconActions) {
+    grid-column: 1;
+    grid-row: 4;
+    margin-top: 16px;
+  }
+
+  /* 저장 · 공유 아이콘은 프로필 이미지 줄 오른쪽 위 */
+  .iconActions {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
+    margin-top: 0;
   }
 }
