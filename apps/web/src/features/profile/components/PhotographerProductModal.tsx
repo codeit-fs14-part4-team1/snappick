@@ -1,17 +1,12 @@
 'use client';
 
-import {
-  useId,
-  useState,
-  type ClipboardEvent,
-  type FormEvent,
-  type KeyboardEvent,
-} from 'react';
+import { useId, useState, type FormEvent } from 'react';
 
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import Modal from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/ToastProvider';
+import { formatPriceInput } from '@/utils/formatPriceInput';
 
 import type {
   PhotographerProduct,
@@ -36,40 +31,7 @@ type PhotographerProductModalProps = {
   onDelete: (productId: string) => void;
 };
 
-// 가격을 천 단위 구분 형식으로 변환함
-function formatPrice(value: string) {
-  const digits = value.replace(/\D/g, '').slice(0, 9);
-
-  return digits ? Number(digits).toLocaleString('ko-KR') : '';
-}
-
-// 기본 가격은 1원 이상 1억 원 이하의 정수만 허용함 (빈 값은 required가 확인함)
-// 쉼표 표시 때문에 type="text"를 써서 min·max를 쓸 수 없어 브라우저 검증 문구를 직접 지정함
-function getPriceError(value: string) {
-  const amount = Number(value.replaceAll(',', ''));
-
-  return value === '' ||
-    (Number.isInteger(amount) && amount >= 1 && amount <= 100_000_000)
-    ? ''
-    : '기본 가격은 1~100,000,000원으로 입력해 주세요.';
-}
-
-// 숫자 입력칸은 지수 표기(1e1)와 부호(+, -)를 숫자로 인정하므로 해당 문자 입력을 막음 (소수점은 허용)
-const BLOCKED_NUMBER_CHARS = /[eE+-]/;
-
-function blockNumberKeys(event: KeyboardEvent<HTMLInputElement>) {
-  if (BLOCKED_NUMBER_CHARS.test(event.key) && event.key.length === 1) {
-    event.preventDefault();
-  }
-}
-
-function blockNumberPaste(event: ClipboardEvent<HTMLInputElement>) {
-  if (BLOCKED_NUMBER_CHARS.test(event.clipboardData.getData('text'))) {
-    event.preventDefault();
-  }
-}
-
-// 촬영 시간이 1분 단위가 아니면 안내 문구를 반환함 (빈 값·범위는 required·min·max가 확인함)
+// 촬영 시간이 1분 단위가 아니면 안내 문구를 반환함
 function getDurationUnitError(value: string) {
   const minutes = Number(value) * 60;
 
@@ -89,6 +51,11 @@ export default function PhotographerProductModal({
   isSavingEdit = false,
 }: PhotographerProductModalProps) {
   const formId = useId();
+  const [touched, setTouched] = useState({
+    price: false,
+    duration: false,
+    photoCount: false,
+  });
 
   const { showToast } = useToast();
 
@@ -98,9 +65,8 @@ export default function PhotographerProductModal({
   // 상품 입력값을 관리함
   const [name, setName] = useState(product?.name ?? '');
 
-  const [price, setPrice] = useState(
-    product ? product.price.toLocaleString('ko-KR') : '',
-  );
+  const [price, setPrice] = useState(product ? String(product.price) : '');
+  const [isPriceFocused, setIsPriceFocused] = useState(false);
 
   const [durationHours, setDurationHours] = useState(
     product ? String(product.durationMinutes / 60) : '',
@@ -119,20 +85,39 @@ export default function PhotographerProductModal({
   // 상품 삭제 확인 화면의 표시 여부를 관리함
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 
-  const priceValue = Number(price.replaceAll(',', ''));
+  const priceValue = Number(price);
   const hoursValue = Number(durationHours);
   const minutesValue = hoursValue * 60;
   const durationMinutes = Math.round(minutesValue);
 
-  const priceValidation = getPriceError(price);
+  const priceValidation =
+    !Number.isInteger(priceValue) || priceValue < 1 || priceValue > 100_000_000
+      ? '기본 가격은 1~100,000,000원으로 입력해 주세요.'
+      : '';
 
   const durationValidation =
     !Number.isFinite(hoursValue) || hoursValue < 1 || hoursValue > 48
       ? '촬영 시간은 1~48시간 범위로 입력해 주세요.'
       : getDurationUnitError(durationHours);
 
-  // 필수 항목을 모두 입력한 경우에만 적용을 허용함 (값의 범위는 적용 시 브라우저가 확인함)
-  const canApply = Boolean(name.trim() && price && durationHours && photoCount);
+  const photoCountValue = Number(photoCount);
+  const photoCountValidation =
+    !Number.isInteger(photoCountValue) ||
+    photoCountValue < 1 ||
+    photoCountValue > 10_000
+      ? '제공 사진 수는 1~10,000장의 정수로 입력해 주세요.'
+      : '';
+
+  const priceError = touched.price && price ? priceValidation : '';
+  const durationError =
+    touched.duration && durationHours ? durationValidation : '';
+  const photoCountError =
+    touched.photoCount && photoCount ? photoCountValidation : '';
+  const canApply =
+    name.trim().length > 0 &&
+    !priceValidation &&
+    !durationValidation &&
+    !photoCountValidation;
 
   // 서버 저장 중에는 모달을 닫지 않도록 보호함
   const handleClose = () => {
@@ -148,35 +133,14 @@ export default function PhotographerProductModal({
     // 서버 저장 중에는 상품 변경 사항을 임시 적용하지 않음
     if (isSavingEdit) return;
 
+    if (!event.currentTarget.checkValidity()) return;
+
     const trimmedName = name.trim();
-    const photoCountValue = Number(photoCount);
     const trimmedNotice = commonNotice.trim();
 
     // 상품명을 확인함
     if (trimmedName.length < 1 || trimmedName.length > 50) {
       showToast('상품명은 1~50자로 입력해 주세요.', 'error');
-      return;
-    }
-
-    // 기본 가격과 촬영 시간을 확인함 (브라우저 기본 검증을 거치지 못한 경우를 대비함)
-    if (priceValidation) {
-      showToast(priceValidation, 'error');
-      return;
-    }
-
-    if (durationValidation) {
-      showToast(durationValidation, 'error');
-      return;
-    }
-
-    // 제공 사진 수를 확인함
-    if (
-      photoCount.trim() === '' ||
-      !Number.isInteger(photoCountValue) ||
-      photoCountValue < 1 ||
-      photoCountValue > 10_000
-    ) {
-      showToast('제공 사진 수는 1~10,000장으로 입력해 주세요.', 'error');
       return;
     }
 
@@ -287,7 +251,12 @@ export default function PhotographerProductModal({
     >
       {/* 상품 삭제 확인 중에는 제목·설명만 표시하고 입력 폼을 숨김 */}
       {!isDeleteConfirmOpen && (
-        <form id={formId} className={styles.form} onSubmit={handleSubmit}>
+        <form
+          id={formId}
+          className={styles.form}
+          onSubmit={handleSubmit}
+          noValidate
+        >
           {/* 상품명 입력 */}
           <div className={styles.field}>
             <div className={styles.labelWithCount}>
@@ -322,23 +291,39 @@ export default function PhotographerProductModal({
               <div className={styles.inputWrapper}>
                 <input
                   id={`${formId}-price`}
+                  ref={(input) => {
+                    input?.setCustomValidity(price ? priceValidation : '');
+                  }}
                   className={styles.input}
                   type="text"
                   inputMode="numeric"
-                  pattern="[0-9,]+"
-                  value={price}
-                  onChange={(event) => {
-                    const formatted = formatPrice(event.target.value);
-                    setPrice(formatted);
-                    event.currentTarget.setCustomValidity(
-                      getPriceError(formatted),
-                    );
+                  value={isPriceFocused ? price : formatPriceInput(price)}
+                  onChange={(event) =>
+                    setPrice(event.currentTarget.value.replace(/\D/g, ''))
+                  }
+                  onFocus={() => setIsPriceFocused(true)}
+                  onBlur={() => {
+                    setIsPriceFocused(false);
+                    setTouched((previous) => ({ ...previous, price: true }));
                   }}
+                  aria-invalid={priceError ? true : undefined}
+                  aria-describedby={
+                    priceError ? `${formId}-price-error` : undefined
+                  }
                   required
                 />
 
                 <span className={styles.inputUnit}>원</span>
               </div>
+              {priceError && (
+                <p
+                  id={`${formId}-price-error`}
+                  className={styles.fieldError}
+                  role="alert"
+                >
+                  {priceError}
+                </p>
+              )}
             </div>
 
             <div className={styles.field}>
@@ -349,27 +334,41 @@ export default function PhotographerProductModal({
               <div className={styles.inputWrapper}>
                 <input
                   id={`${formId}-hours`}
-                  className={styles.input}
-                  type="number"
-                  min={1}
-                  max={48}
-                  step="any"
-                  value={durationHours}
-                  onChange={(event) => {
-                    setDurationHours(event.target.value);
-
-                    // 1분 단위는 step으로 표현할 수 없어 브라우저 검증 문구를 직접 지정함
-                    event.currentTarget.setCustomValidity(
-                      getDurationUnitError(event.target.value),
+                  ref={(input) => {
+                    input?.setCustomValidity(
+                      durationHours ? durationValidation : '',
                     );
                   }}
-                  onKeyDown={blockNumberKeys}
-                  onPaste={blockNumberPaste}
+                  className={styles.input}
+                  type="text"
+                  inputMode="decimal"
+                  maxLength={24}
+                  value={durationHours}
+                  onChange={(event) => {
+                    const next = event.target.value.replaceAll(',', '');
+                    if (/^\d*(\.\d*)?$/.test(next)) setDurationHours(next);
+                  }}
+                  onBlur={() =>
+                    setTouched((previous) => ({ ...previous, duration: true }))
+                  }
+                  aria-invalid={durationError ? true : undefined}
+                  aria-describedby={
+                    durationError ? `${formId}-hours-error` : undefined
+                  }
                   required
                 />
 
                 <span className={styles.inputUnit}>시간</span>
               </div>
+              {durationError && (
+                <p
+                  id={`${formId}-hours-error`}
+                  className={styles.fieldError}
+                  role="alert"
+                >
+                  {durationError}
+                </p>
+              )}
             </div>
           </div>
 
@@ -382,20 +381,41 @@ export default function PhotographerProductModal({
             <div className={styles.inputWrapper}>
               <input
                 id={`${formId}-count`}
+                ref={(input) => {
+                  input?.setCustomValidity(
+                    photoCount ? photoCountValidation : '',
+                  );
+                }}
                 className={styles.input}
-                type="number"
-                min={1}
-                max={10000}
-                step={1}
+                type="text"
+                inputMode="numeric"
+                maxLength={24}
                 value={photoCount}
-                onChange={(event) => setPhotoCount(event.target.value)}
-                onKeyDown={blockNumberKeys}
-                onPaste={blockNumberPaste}
+                onChange={(event) => {
+                  const next = event.target.value.replaceAll(',', '');
+                  if (/^\d*$/.test(next)) setPhotoCount(next);
+                }}
+                onBlur={() =>
+                  setTouched((previous) => ({ ...previous, photoCount: true }))
+                }
+                aria-invalid={photoCountError ? true : undefined}
+                aria-describedby={
+                  photoCountError ? `${formId}-count-error` : undefined
+                }
                 required
               />
 
               <span className={styles.inputUnit}>장</span>
             </div>
+            {photoCountError && (
+              <p
+                id={`${formId}-count-error`}
+                className={styles.fieldError}
+                role="alert"
+              >
+                {photoCountError}
+              </p>
+            )}
           </div>
 
           {/* 결과물 전달 기간을 고정된 정책으로 표시함 */}
