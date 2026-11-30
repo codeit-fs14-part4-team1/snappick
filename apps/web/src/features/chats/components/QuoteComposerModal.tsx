@@ -1,11 +1,12 @@
 'use client';
 
-import { useId, useRef, useState, type FormEventHandler } from 'react';
+import { useId, useRef, useState } from 'react';
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import NaverMapPicker from '@/features/map/components/NaverMapPicker';
 import { ApiError } from '@/lib/api';
+import { formatPriceInput } from '@/utils/formatPriceInput';
 import SchedulePicker from './SchedulePicker';
 import TimePicker from './TimePicker';
 import QuoteNoticeList from './QuoteNoticeList';
@@ -39,9 +40,11 @@ function QuoteDialog({
   initialQuote,
 }: Omit<Props, 'open'>) {
   const id = useId();
-  const [durationError, setDurationError] = useState('');
-  const [priceError, setPriceError] = useState('');
-  const [photoCountError, setPhotoCountError] = useState('');
+  const [touched, setTouched] = useState({
+    price: false,
+    duration: false,
+    photoCount: false,
+  });
   const [referenceDate] = useState(() =>
     new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10),
   );
@@ -123,26 +126,28 @@ function QuoteDialog({
     Number.isInteger(count) && count >= 1 && count <= 10_000
       ? ''
       : '제공 사진 수는 1~10,000장으로 입력해 주세요.';
+  const priceError = touched.price && price ? priceValidation : '';
+  const durationError = touched.duration && duration ? durationValidation : '';
+  const photoCountError =
+    touched.photoCount && photoCount ? photoCountValidation : '';
   const canSubmit =
     Boolean(initialQuote || selectedProduct) &&
     Boolean(
       name && date && startTime && location.trim() && price && duration,
     ) &&
     photoCount !== '' &&
-    !priceError &&
-    !durationError &&
-    !photoCountError &&
+    !priceValidation &&
+    !durationValidation &&
+    !photoCountValidation &&
     includesOriginal !== null;
 
   function selectProduct(product: QuoteProduct) {
     setProductId(product.id);
     setQuoteName(product.name);
     setPrice(String(product.price));
-    setPriceError('');
     setDuration(String(product.durationMinutes / 60));
-    setDurationError('');
     setPhotoCount(String(product.photoCount));
-    setPhotoCountError('');
+    setTouched({ price: false, duration: false, photoCount: false });
     setIncludesOriginal(product.includesOriginal);
     setError('');
   }
@@ -166,6 +171,7 @@ function QuoteDialog({
       <form
         className={styles.form}
         aria-label={initialQuote ? '견적 수정' : '견적 작성'}
+        noValidate
         onSubmit={async (event) => {
           event.preventDefault();
           if (submitting.current) return;
@@ -197,13 +203,15 @@ function QuoteDialog({
             return;
           }
           if (durationValidation || priceValidation || photoCountValidation) {
-            setDurationError(durationValidation);
-            setPriceError(priceValidation);
-            setPhotoCountError(photoCountValidation);
+            setTouched({ price: true, duration: true, photoCount: true });
             return;
           }
           if (includesOriginal === null) {
             setError('원본 제공 여부를 선택해 주세요.');
+            return;
+          }
+          if (!event.currentTarget.checkValidity()) {
+            setError('입력한 견적 정보를 확인해 주세요.');
             return;
           }
           submitting.current = true;
@@ -315,19 +323,13 @@ function QuoteDialog({
                 unit="원"
                 required
                 value={price}
-                onChange={(value) => {
-                  setPrice(value);
-                  setPriceError('');
-                }}
+                onChange={setPrice}
                 invalid={Boolean(priceError)}
-                onBlur={() => setPriceError(price ? priceValidation : '')}
+                validationMessage={price ? priceValidation : ''}
+                onBlur={() =>
+                  setTouched((previous) => ({ ...previous, price: true }))
+                }
                 describedBy={priceError ? `${id}-price-error` : undefined}
-                onInvalid={(event) => {
-                  if (event.currentTarget.validity.valueMissing) {
-                    event.preventDefault();
-                    setPriceError('견적 금액을 입력해 주세요.');
-                  }
-                }}
               />
               <span
                 id={`${id}-price-error`}
@@ -346,13 +348,11 @@ function QuoteDialog({
                 decimal
                 required
                 value={duration}
-                onChange={(value) => {
-                  setDuration(value);
-                  setDurationError('');
-                }}
+                onChange={setDuration}
                 invalid={Boolean(durationError)}
+                validationMessage={duration ? durationValidation : ''}
                 onBlur={() =>
-                  setDurationError(duration ? durationValidation : '')
+                  setTouched((previous) => ({ ...previous, duration: true }))
                 }
                 describedBy={durationError ? `${id}-duration-error` : undefined}
               />
@@ -443,14 +443,12 @@ function QuoteDialog({
               unit="장"
               required
               value={photoCount}
-              onChange={(value) => {
-                setPhotoCount(value);
-                setPhotoCountError('');
-              }}
+              onChange={setPhotoCount}
               onBlur={() =>
-                setPhotoCountError(photoCount ? photoCountValidation : '')
+                setTouched((previous) => ({ ...previous, photoCount: true }))
               }
               invalid={Boolean(photoCountError)}
+              validationMessage={photoCount ? photoCountValidation : ''}
               describedBy={
                 photoCountError ? `${id}-photo-count-error` : undefined
               }
@@ -575,7 +573,7 @@ function QuoteNumberInput({
   required = false,
   invalid,
   describedBy,
-  onInvalid,
+  validationMessage,
   onBlur,
 }: {
   value: string;
@@ -585,34 +583,36 @@ function QuoteNumberInput({
   required?: boolean;
   invalid?: boolean;
   describedBy?: string;
-  onInvalid?: FormEventHandler<HTMLInputElement>;
+  validationMessage: string;
   onBlur?: () => void;
 }) {
-  const [focused, setFocused] = useState(false);
-  const display =
-    value && !focused
-      ? unit === '원'
-        ? Number(value).toLocaleString('ko-KR')
-        : value
-      : value;
+  const [isFocused, setIsFocused] = useState(false);
+  const isPrice = unit === '원';
+  const display = isPrice && !isFocused ? formatPriceInput(value) : value;
   return (
     <span className={styles.numberField}>
       <input
+        ref={(input) => {
+          input?.setCustomValidity(validationMessage);
+        }}
         type="text"
         inputMode={decimal ? 'decimal' : 'numeric'}
         value={display}
         required={required}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
-        onInvalid={onInvalid}
-        maxLength={24}
+        maxLength={isPrice ? undefined : 24}
         pattern={decimal ? undefined : '[0-9,]+'}
-        onFocus={() => setFocused(true)}
+        onFocus={isPrice ? () => setIsFocused(true) : undefined}
         onBlur={() => {
-          setFocused(false);
+          if (isPrice) setIsFocused(false);
           onBlur?.();
         }}
         onChange={(event) => {
+          if (isPrice) {
+            onChange(event.currentTarget.value.replace(/\D/g, ''));
+            return;
+          }
           const next = event.target.value.replaceAll(',', '');
           if ((decimal ? /^\d*(\.\d*)?$/ : /^\d*$/).test(next)) onChange(next);
         }}

@@ -120,6 +120,7 @@
   border: 2px solid var(--color-bg-base);
   border-radius: 50%;
   background: var(--color-bg-subtle);
+  object-fit: cover;
 }
 
 /* 긴 닉네임은 말줄임 */

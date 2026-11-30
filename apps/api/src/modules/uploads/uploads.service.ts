@@ -5,6 +5,7 @@ import { toImageUrl } from '../../utils/asset-url.js';
 import { HttpError } from '../../utils/http-error.js';
 import type { AccessTokenPayload } from '../../utils/tokens.js';
 import { getMyReadiness } from '../photographers/photographers.service.js';
+import { kickPhotoCaptionWorker } from '../photo-captions/photo-caption.jobs.js';
 import { createInitialValueScores } from '../recommendations/value-score.service.js';
 import {
   oneAtATime,
@@ -275,6 +276,9 @@ async function saveNewPhotos(
 
   // 원본을 못 지워도 등록은 성공이다. 남은 파일은 버킷 수명 주기 규칙이 지운다
   await removeFiles(stored.map(({ item }) => item.uploadKey));
+
+  // 추천용 캡션 · 벡터(photo_features)는 응답 뒤에 만든다. 실패해도 등록은 성공이고, 주기 작업이 다시 시도한다
+  kickPhotoCaptionWorker();
 
   const [representative, photoCount] = await Promise.all([
     prisma.representative_photos.findUnique({

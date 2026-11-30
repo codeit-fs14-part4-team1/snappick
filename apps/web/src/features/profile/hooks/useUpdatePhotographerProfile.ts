@@ -1,9 +1,8 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 
 import { useAuth } from '@/features/auth/context/AuthContext';
-import { queryKeys } from '@/lib/queryKeys';
 
 import { updatePhotographerProfile } from '../api';
 import type { UpdatePhotographerProfileInput } from '../types';
@@ -11,7 +10,6 @@ import type { UpdatePhotographerProfileInput } from '../types';
 // 사진작가 본인의 기본 정보 수정을 처리함
 export function useUpdatePhotographerProfile() {
   const { user, fetchWithAuth, refreshUser } = useAuth();
-  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (input: UpdatePhotographerProfileInput) => {
@@ -24,14 +22,10 @@ export function useUpdatePhotographerProfile() {
       return updatePhotographerProfile(input, fetchWithAuth);
     },
 
-    // 수정 성공 시 프로필과 로그인 사용자 정보를 갱신함
+    // 수정 성공 시 로그인 사용자 정보를 갱신함
+    // 프로필·준비 상태 조회 데이터는 호출하는 쪽에서 저장을 모두 마친 뒤 한 번만 갱신함
     onSuccess: async () => {
-      // 사진작가 프로필 및 준비 상태 조회 데이터를 갱신함
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.photographers.all,
-      });
-
-      // 헤더에 표시되는 사용자 정보도 최신 상태로 갱신함
+      // 헤더에 표시되는 사용자 정보를 최신 상태로 갱신함
       try {
         await refreshUser();
       } catch (error) {

@@ -1,11 +1,12 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState, type MouseEvent } from 'react';
 import type { ReservationStatus } from '@snappick/shared';
 import StateMessage from '@/components/ui/StateMessage';
 import { useReservationReviewEligibility } from '../hooks/useReservationReview';
 import type { ReviewBooking } from '@/features/my/reviews/types';
 import { formatDateWithWeekday } from '@/utils/dateTime';
+import { ApiError } from '@/lib/api';
 import { useConfirmReservationPurchase } from '../hooks/useConfirmReservationPurchase';
 
 import {
@@ -85,6 +86,14 @@ function isValidExpirationDate(value: string) {
   return Number(`${match[1]}${match[2]}${match[3]}`) >= getTodayKst();
 }
 
+// 형식이 맞는 유효 기간이 한국 시간 기준 오늘보다 이전이면 만료 (유효 기간 당일까지는 열 수 있음)
+function isExpiredLink(expirationPeriod: string) {
+  return (
+    /^\d{4}\.\d{2}\.\d{2}$/.test(expirationPeriod) &&
+    !isValidExpirationDate(expirationPeriod)
+  );
+}
+
 // 예약 상태와 계정 유형에 따라 결과물 전달 및 조회 영역을 표시
 export default function ReservationDeliverable({
   reservationId,
@@ -106,6 +115,9 @@ export default function ReservationDeliverable({
 
   const [link, setLink] = useState('');
   const [expirationPeriod, setExpirationPeriod] = useState('');
+  const [expiredLinkPeriod, setExpiredLinkPeriod] = useState<string | null>(
+    null,
+  );
   const [notice, setNotice] = useState('');
 
   const hasDeliverable =
@@ -148,6 +160,50 @@ export default function ReservationDeliverable({
     Boolean(reviewEligibilityQuery.data);
 
   const deliverable = deliverableQuery.data;
+  const linkExpirationPeriod = hasDeliverable
+    ? deliverable?.expirationPeriod
+    : undefined;
+
+  useEffect(() => {
+    if (
+      !linkExpirationPeriod ||
+      !/^\d{4}\.\d{2}\.\d{2}$/.test(linkExpirationPeriod)
+    ) {
+      return;
+    }
+
+    // 유효 기간 당일까지 열 수 있어 한국 시간 기준 다음 날 0시에 갱신한다.
+    const expiresAt =
+      Date.parse(
+        `${linkExpirationPeriod.replaceAll('.', '-')}T00:00:00+09:00`,
+      ) +
+      24 * 60 * 60 * 1000;
+    if (!Number.isFinite(expiresAt)) return;
+
+    let timer: number | undefined;
+    const refreshExpiration = () => {
+      window.clearTimeout(timer);
+      if (isExpiredLink(linkExpirationPeriod)) {
+        setExpiredLinkPeriod(linkExpirationPeriod);
+        return;
+      }
+
+      // 만료일이 멀어도 브라우저 타이머의 최대 지연 시간을 넘기지 않는다.
+      timer = window.setTimeout(
+        refreshExpiration,
+        Math.min(Math.max(1, expiresAt - Date.now()), 2_147_483_647),
+      );
+    };
+
+    refreshExpiration();
+    window.addEventListener('focus', refreshExpiration);
+    document.addEventListener('visibilitychange', refreshExpiration);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', refreshExpiration);
+      document.removeEventListener('visibilitychange', refreshExpiration);
+    };
+  }, [linkExpirationPeriod]);
 
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
@@ -310,6 +366,10 @@ export default function ReservationDeliverable({
   };
 
   const mutationError = isEditing ? updateMutation.error : createMutation.error;
+  const isPurchaseConfirmedError =
+    isEditing &&
+    mutationError instanceof ApiError &&
+    mutationError.code === 'ALREADY_PURCHASE_CONFIRMED';
 
   const showForm = isFormOpen && (isEditing ? canEdit : canDeliver);
 
@@ -450,10 +510,11 @@ export default function ReservationDeliverable({
 
             {mutationError && (
               <p className={styles.error} role="alert">
-                {isEditing
-                  ? '결과물을 수정하지 못했어요.'
-                  : '결과물을 전달하지 못했어요.'}
-                {' 다시 시도해 주세요.'}
+                {isPurchaseConfirmedError
+                  ? '구매가 확정되어 결과물을 수정할 수 없어요.'
+                  : isEditing
+                    ? '결과물을 수정하지 못했어요. 다시 시도해 주세요.'
+                    : '결과물을 전달하지 못했어요. 다시 시도해 주세요.'}
               </p>
             )}
 
@@ -500,6 +561,21 @@ export default function ReservationDeliverable({
 
   // 결과물 전달 완료 및 구매 확정 이후 조회 영역
   if (hasDeliverable && deliverable) {
+    // 링크 유효 기간이 지났는지 확인함
+    const { expirationPeriod: validThrough } = deliverable;
+    const isLinkExpired =
+      expiredLinkPeriod === validThrough || isExpiredLink(validThrough);
+
+    const checkExpirationBeforeOpen = (
+      event: MouseEvent<HTMLAnchorElement>,
+    ) => {
+      if (event.type === 'auxclick' && event.button !== 1) return;
+      if (!isExpiredLink(validThrough)) return;
+
+      event.preventDefault();
+      setExpiredLinkPeriod(validThrough);
+    };
+
     const title =
       status === 'PURCHASE_CONFIRMED'
         ? isPhotographer
@@ -520,14 +596,41 @@ export default function ReservationDeliverable({
               <dt>결과물 링크</dt>
 
               <dd className={styles.linkRow}>
-                <span className={styles.linkValue}>{deliverable.link}</span>
+                {/* 유효 기간이 지나면 링크를 오류 색상·취소선으로 표시함 */}
+                <span
+                  className={`${styles.linkValue} ${isLinkExpired ? styles.linkValueExpired : ''}`}
+                >
+                  {deliverable.link}
+                </span>
 
-                {isValidLink(deliverable.link) ? (
+                {/* 만료된 링크는 열 수 없도록 연결을 제거하고 만료 표시로 바꿈 */}
+                {isLinkExpired ? (
+                  <span className={styles.linkExpired}>
+                    만료
+                    <svg
+                      className={styles.linkOpenIcon}
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M5.6 5.6 18.4 18.4" />
+                    </svg>
+                  </span>
+                ) : isValidLink(deliverable.link) ? (
                   <a
                     className={styles.linkOpenButton}
                     href={deliverable.link}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={checkExpirationBeforeOpen}
+                    onAuxClick={checkExpirationBeforeOpen}
                   >
                     열기
                     <svg

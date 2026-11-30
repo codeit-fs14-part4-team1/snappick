@@ -46,6 +46,8 @@ type PhotoMetadataFormProps = {
   //키워드 추가
   onKeywordSubmit: (keyword: string) => boolean;
   onKeywordRemove: (keyword: string) => void;
+  //입력 중인 키워드를 고치면 이전 오류 문구를 지움
+  onKeywordEdit: () => void;
   keywordError: string | null;
   description: string;
   onDescriptionChange: (description: string) => void;
@@ -60,6 +62,7 @@ export default function PhotoMetadataForm({
   keywords,
   onKeywordSubmit,
   onKeywordRemove,
+  onKeywordEdit,
   keywordError,
   description,
   onDescriptionChange,
@@ -183,7 +186,11 @@ export default function PhotoMetadataForm({
               aria-describedby={
                 keywordError ? `${id}-keyword-error` : undefined
               }
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                //띄어쓰기를 지우거나 모두 지우는 등 입력을 고치면 오류 문구를 숨김 (Enter로 추가할 때 다시 검사)
+                if (keywordError) onKeywordEdit();
+              }}
               onKeyDown={handleKeywordKeyDown}
             />
           )}
