@@ -6,8 +6,14 @@ import { nextCursor, readCursorTime, readOffset } from '../../utils/cursor.js';
 import { HttpError } from '../../utils/http-error.js';
 import {
   finalScores,
+  interleave,
   spreadPhotographers,
 } from '../recommendations/feed-score.js';
+import { similarityRanks } from '../recommendations/photo-similarity.js';
+import {
+  buildUserPreference,
+  getUserPreferencesAt,
+} from '../user-preferences/user-preference.service.js';
 import type { PhotosQuery } from './feeds.schema.js';
 import {
   getListedPhotographerIds,
@@ -221,44 +227,59 @@ function assertValues(
 const unique = <T>(values: T[]): T[] => [...new Set(values)];
 
 /**
- * 추천순 점수 (사진 id → 최종 점수)
+ * 추천순 점수 (사진 id → 최종 점수). 취향이 2개면 취향마다 하나씩 (1번 취향부터)
  * 순위 비율이 필터마다 달라지지 않게 필터와 상관없이 전체 사진으로 계산한다
  * baseTime 이후에 올라온 사진은 빼서, 스크롤 도중 새 사진 때문에 다른 사진의 비율이 바뀌지 않게 한다
  * 가치 점수 행이 없는 사진(등록 때 행을 못 만든 경우)은 같은 작가의 다른 사진 값으로 채운다
  * (작가 점수·새 작가 여부는 같은 작가 사진끼리 같은 값)
+ * userId: 일반 사용자면 기준 시각 당시 취향으로 ① 유사도를 넣는다 (스크롤 중 좋아요는 새로고침 때 반영)
  */
-async function recommendedScores(baseTime: Date): Promise<Map<string, number>> {
-  const photos = await prisma.photos.findMany({
-    where: { created_at: { lte: baseTime } },
-    select: {
-      id: true,
-      photographer_id: true,
-      valueScore: {
-        select: {
-          photo_score: true,
-          photographer_score: true,
-          is_new_photographer: true,
+async function recommendedScores(
+  baseTime: Date,
+  userId: string | null,
+): Promise<Map<string, number>[]> {
+  // ① 취향 유사도: 일반 사용자이고 기준 시각 당시 취향이 있을 때만
+  const preference = userId
+    ? await getUserPreferencesAt(userId, baseTime)
+    : null;
+  // 취향마다 따로 유사도 순위 비율을 DB에서 구한다 (사진 벡터는 앱으로 가져오지 않는다)
+  // 2개를 한 점수로 합치지 않고 취향별 목록을 5:5로 섞는다 (getPhotos의 interleave)
+  const [photos, ...similarityRanksBySide] = await Promise.all([
+    prisma.photos.findMany({
+      where: { created_at: { lte: baseTime } },
+      select: {
+        id: true,
+        photographer_id: true,
+        valueScore: {
+          select: {
+            photo_score: true,
+            photographer_score: true,
+            is_new_photographer: true,
+          },
         },
       },
-    },
-  });
+    }),
+    ...(preference?.embeddings ?? []).map((h) => similarityRanks(h, baseTime)),
+  ]);
   const byPhotographer = new Map(
     photos.flatMap(({ photographer_id, valueScore }) =>
       valueScore ? [[photographer_id, valueScore]] : [],
     ),
   );
-  return finalScores(
-    photos.map((photo) => {
-      const score =
-        photo.valueScore ?? byPhotographer.get(photo.photographer_id);
-      return {
-        photoId: photo.id,
-        photoScore: photo.valueScore?.photo_score ?? 0,
-        photographerScore: score?.photographer_score ?? 0,
-        isNewPhotographer: score?.is_new_photographer ?? false,
-      };
-    }),
-  );
+  const valueScores = photos.map((photo) => {
+    const score = photo.valueScore ?? byPhotographer.get(photo.photographer_id);
+    return {
+      photoId: photo.id,
+      photoScore: photo.valueScore?.photo_score ?? 0,
+      photographerScore: score?.photographer_score ?? 0,
+      isNewPhotographer: score?.is_new_photographer ?? false,
+    };
+  });
+  return similarityRanksBySide.length > 0
+    ? similarityRanksBySide.map((ranks) =>
+        finalScores(valueScores, undefined, ranks),
+      )
+    : [finalScores(valueScores)];
 }
 
 export async function getPhotos(query: PhotosQuery, viewer: Viewer) {
@@ -304,8 +325,16 @@ export async function getPhotos(query: PhotosQuery, viewer: Viewer) {
     keyword ?? null,
   ]);
   const offset = readOffset(query.cursor, key);
+  // 추천순 첫 페이지(새로고침)에서만 사용자 취향을 만든다 (반영 안 된 좋아요 · 취소가 있을 때만, 규칙은 취향 모듈이 판단)
+  // 기준 시각보다 먼저 끝내야 이번 목록부터 새 취향이 쓰인다. 실패해도 피드는 이전 취향으로 보여 준다
+  if (isRecommended && viewer.userId && !query.cursor) {
+    await buildUserPreference(viewer.userId).catch((error: unknown) => {
+      console.error('[user-preference] build failed', viewer.userId, error);
+    });
+  }
   // 추천순은 첫 페이지 시각(기준 시각)을 커서에 담아 순서를 고정한다
   // 그 뒤에 올라온 사진은 이번 목록에서 빼서, 앞에 끼어들어 사진이 중복되지 않게 한다
+  // 취향도 이 시각 이전에 만든 세트를 스크롤 내내 쓴다 (스크롤 중에는 만들지 않음)
   const baseTime = isRecommended
     ? (readCursorTime(query.cursor) ?? new Date())
     : null;
@@ -360,9 +389,20 @@ export async function getPhotos(query: PhotosQuery, viewer: Viewer) {
       (a, b) => b._count.photoLike - a._count.photoLike || byLatest(a, b),
     );
   } else if (baseTime) {
-    const scores = await recommendedScores(baseTime);
-    const scoreOf = (id: string) => scores.get(id) ?? 0;
-    candidates.sort((a, b) => scoreOf(b.id) - scoreOf(a.id) || byLatest(a, b));
+    // 취향이 2개면 취향별로 정렬한 목록을 한 장씩 번갈아 섞는다 (5:5)
+    const sorted = (await recommendedScores(baseTime, viewer.userId)).map(
+      (scores) => {
+        const scoreOf = (id: string) => scores.get(id) ?? 0;
+        return [...candidates].sort(
+          (a, b) => scoreOf(b.id) - scoreOf(a.id) || byLatest(a, b),
+        );
+      },
+    );
+    candidates.splice(
+      0,
+      candidates.length,
+      ...interleave(sorted, ({ id }) => id),
+    );
   }
   // 추천순은 정렬한 전체 목록에서 같은 작가가 연달아 나오지 않게 한 번 더 조정한다
   const ordered = isRecommended

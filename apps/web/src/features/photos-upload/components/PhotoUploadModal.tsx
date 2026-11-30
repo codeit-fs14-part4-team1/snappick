@@ -48,6 +48,22 @@ function toFileInfos(files: File[]): UploadFileInfo[] {
   }));
 }
 
+// MIME 타입이 JPEG 등으로 잘못 전달된 파일도 내용으로 확인함
+// HEIC·HEIF·AVIF 등의 ISO BMFF 컨테이너는 지원 형식이 아니므로 차단
+async function isUnsupportedImageContainer(file: File): Promise<boolean> {
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+
+  if (bytes.length < 12) return false;
+
+  // ISO BMFF 계열 파일의 첫 번째 박스에 있는 'ftyp' 식별자
+  return (
+    bytes[4] === 0x66 &&
+    bytes[5] === 0x74 &&
+    bytes[6] === 0x79 &&
+    bytes[7] === 0x70
+  );
+}
+
 const SESSION_EXPIRED_MESSAGE = '로그인이 만료됐어요. 다시 로그인해 주세요.';
 
 const isUnauthorized = (error: unknown) => getApiErrorStatus(error) === 401;
@@ -142,9 +158,31 @@ export default function PhotoUploadModal({
     const validFiles: File[] = [];
     const messages: string[] = [];
     for (const file of files) {
+      // 기존 MIME 타입, 파일명 길이, 파일 크기 검사
       const fileCheck = validateFile(file);
-      if (fileCheck) messages.push(`${file.name}: ${fileCheck}`);
-      else validFiles.push(file);
+
+      if (fileCheck) {
+        messages.push(`${file.name}: ${fileCheck}`);
+        continue;
+      }
+
+      // MIME 타입이 허용 형식이더라도 실제 내용이
+      // 미지원 이미지 컨테이너라면 업로드하지 않음
+      try {
+        const isUnsupported = await isUnsupportedImageContainer(file);
+
+        if (isUnsupported) {
+          messages.push(`${file.name}: JPG, PNG, WebP만 올릴 수 있어요.`);
+          continue;
+        }
+      } catch {
+        messages.push(
+          `${file.name}: 파일 형식을 확인하지 못했어요. 다시 선택해 주세요.`,
+        );
+        continue;
+      }
+
+      validFiles.push(file);
     }
 
     //중복처리

@@ -19,14 +19,13 @@ export const USER_PREFERENCE = {
   // 묶음 수 · 묶음의 최소 사진 수 (1장 묶음은 버린다)
   maxGroups: 2,
   minGroupSize: 2,
-  // 보관: 최신 2세트 + 최근 1시간 안에 만든 세트
-  // 커서가 가리키는 세트가 스크롤 도중 지워지면 안 된다 (스크롤 중 1번 전환 때 이 세트로 이미 본 사진을 계산)
-  // MEAN은 좋아요마다 다시 만들어서 "최신 + 직전"만 남기면 한 번 스크롤하는 동안 좋아요 2번에 처음 세트가 지워진다
-  keepVersions: 2,
-  keepRecentMs: 60 * 60 * 1000,
+  // 보관: 사용자마다 최신 10세트. 새로 만들어 10세트를 넘으면 가장 오래된 버전부터 지운다
+  // - 스크롤 중인 탭 · 기기의 커서가 가리키는 세트가 지워지지 않게 (다른 탭 · 기기에서 바뀐 채로 10번 새로고침해야 지워진다)
+  // - 시간이 아닌 개수로 묶어, 좋아요 · 새로고침을 반복해도 한 사용자의 행이 끝없이 늘지 않게 (최대 10세트 × 2행)
+  keepVersions: 10,
 } as const;
 
-// LLM 비용 장치 (MEAN에는 적용하지 않는다)
+// 비용 장치 (API를 부르는 LLM · GROUPMEANS에 적용. MEAN · KMEANS에는 적용하지 않는다)
 export const USER_PREFERENCE_LIMITS = {
   // 같은 사용자의 LLM 생성 최소 간격
   minIntervalMs: 1 * MINUTE_MS,
@@ -36,11 +35,6 @@ export const USER_PREFERENCE_LIMITS = {
   // 생성 중 표시가 이보다 오래되면 실패로 보고 다시 시작할 수 있다
   buildingStaleMs: 5 * MINUTE_MS,
 } as const;
-
-// 놓친 사용자를 다시 확인하는 배치 간격 (좋아요 때 바로 만들지만, 그 사이 서버가 재시작되면 빠질 수 있다)
-export const USER_PREFERENCE_SWEEP_INTERVAL_MS = 1 * MINUTE_MS;
-// 배치 한 번에 처리할 최대 사용자 수
-export const USER_PREFERENCE_SWEEP_BATCH = 20;
 
 // LLM (2층 실험 · ablation과 같은 모델 · 추론 설정)
 export const USER_PREFERENCE_LLM = {
@@ -59,13 +53,54 @@ export const USER_PREFERENCE_EMBEDDING = {
 } as const;
 
 /**
- * LLM을 쓸지 (끄는 스위치)
- * USER_PREFERENCE_ENABLED=true이고 OPENAI_API_KEY가 있을 때만 켠다. 꺼져 있으면 모두 MEAN으로 만든다
+ * OpenAI를 부를지 (끄는 스위치. LLM · GROUPMEANS 임베딩 공통)
+ * USER_PREFERENCE_ENABLED=true이고 OPENAI_API_KEY가 있을 때만 켠다. 꺼져 있으면 llm · groupmeans는 MEAN으로 만든다
  * 기본이 꺼짐인 이유: 배포만으로 API 비용이 나가지 않게
  */
 export const isUserPreferenceLlmEnabled = () =>
   process.env.USER_PREFERENCE_ENABLED === 'true' &&
   Boolean(process.env.OPENAI_API_KEY);
+
+/**
+ * 취향을 만드는 알고리즘 (관리자가 고른다)
+ * USER_PREFERENCE_ALGORITHM
+ * - llm (기본, 노션 ablation B3): LLM 묶음 → 칸 채우기 → 임베딩 (method LLM)
+ * - groupmeans (B2): 벡터 K-means 묶음(두 군집 모두 4장 이상 · 실루엣 0.29) → 칸 채우기 → 임베딩 (method GROUPMEANS)
+ * - kmeans (B1): 벡터 K-means 묶음(B2와 같은 기준) → 군집별 벡터 평균, API 없음 (method KMEANS)
+ *   (캡션은 설명용으로 칸 채우기 · 대표 = 중심과 가장 가까운 사진. 피드 점수에는 쓰지 않음)
+ * - mean (B0): 좋아요 사진 벡터 평균 1행, 캡션 없음 (method MEAN)
+ * 모르는 값이면 llm으로 둔다
+ *
+ * llm · groupmeans는 OpenAI를 부르므로 isUserPreferenceLlmEnabled()가 켜져 있을 때만 쓴다
+ * 못 쓰면(꺼짐 · 장수 부족 · 실패 · 상한) · 묶음이 1개면 MEAN으로 저장한다 (결정 3: 취향 1개 유저는 단순 평균. kmeans도 같음)
+ */
+export const USER_PREFERENCE_ALGORITHMS = [
+  'llm',
+  'groupmeans',
+  'kmeans',
+  'mean',
+] as const;
+export type PreferenceAlgorithm = (typeof USER_PREFERENCE_ALGORITHMS)[number];
+export const getUserPreferenceAlgorithm = (): PreferenceAlgorithm => {
+  const value = process.env.USER_PREFERENCE_ALGORITHM?.trim().toLowerCase();
+  return (USER_PREFERENCE_ALGORITHMS as readonly string[]).includes(value ?? '')
+    ? (value as PreferenceAlgorithm)
+    : 'llm';
+};
+
+// K-means 공통 설정
+export const USER_PREFERENCE_KMEANS = {
+  // 배정이 바뀌지 않으면 그 전에 멈춘다
+  maxIterations: 20,
+} as const;
+
+// K-means 군집 규칙 (KMEANS · GROUPMEANS 공통, 노션 "사용자 벡터 로직 테스트 결과(3)" B1 · B2와 같은 값)
+export const USER_PREFERENCE_CLUSTER = {
+  // 두 군집 모두 4장 이상(좋아요 16장의 25%)인 나눔만 허용. 그냥 나누면 튀는 잡음 2장만 떼어 낸다
+  minClusterSize: 4,
+  // 조정용 유저 실루엣: 취향 1개 0.246~0.264, 취향 2개 0.312~0.460 → 사이 중간값
+  minSilhouette: 0.29,
+} as const;
 
 // 캡션 칸 (사진 캡션 v17 순서. 임베딩 글의 키 순서이기도 하다)
 export const ATTRIBUTE_FIELDS = [
