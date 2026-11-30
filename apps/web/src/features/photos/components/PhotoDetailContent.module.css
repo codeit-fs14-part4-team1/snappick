@@ -200,28 +200,6 @@ button.like:focus-visible {
   border-radius: 8px;
 }
 
-.avatar,
-.avatarPlaceholder {
-  flex-shrink: 0;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-}
-
-.avatar {
-  object-fit: cover;
-}
-
-.avatarPlaceholder {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-border);
-  color: var(--color-text-tertiary);
-  font-size: 22px;
-  font-weight: 600;
-}
-
 .photographerText {
   display: flex;
   flex-direction: column;

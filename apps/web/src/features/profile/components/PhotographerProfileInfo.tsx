@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 
+import Avatar from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
 import GuestLoginModal from '@/components/ui/GuestLoginModal';
 import { useToast } from '@/components/ui/ToastProvider';
@@ -178,31 +179,14 @@ export default function PhotographerProfileInfo({
     <section className={styles.container} aria-label="작가 기본 정보">
       {/* 프로필 이미지 및 작가 정보 영역 */}
       <div className={styles.profile}>
-        {/* 본인 미설정 상태에서 프로필 이미지가 없으면 회색 배경 적용 */}
-        <div
-          className={`${styles.profileImage} ${
-            isSelf && !isReady && !profileImageUrl
-              ? styles.profileImageUnset
-              : ''
-          }`}
-        >
-          {profileImageUrl ? (
-            // 프로필 이미지가 있으면 해당 이미지 표시
-            <Image
-              src={profileImageUrl}
-              alt={`${nickname} 프로필 사진`}
-              fill
-              sizes="160px"
-              unoptimized
-            />
-          ) : (
-            // 프로필 이미지가 없으면 기본 영역 표시
-            <span
-              className={styles.imagePlaceholder}
-              role="img"
-              aria-label="기본 프로필 이미지"
-            />
-          )}
+        {/* 프로필 사진이 없거나 불러오지 못하면 닉네임 첫 글자를 표시함 */}
+        <div className={styles.profileImage}>
+          <Avatar
+            src={profileImageUrl}
+            nickname={nickname}
+            size="xxl"
+            alt={`${nickname} 프로필 사진`}
+          />
         </div>
 
         {/* 작가 닉네임, 촬영 분야, 경력 및 활동 지역 */}

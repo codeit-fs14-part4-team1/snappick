@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import { Category, Region } from '@snappick/shared';
 
+import Avatar from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
 import Chip from '@/components/ui/Chip';
 import Modal from '@/components/ui/Modal';
@@ -506,29 +506,20 @@ export default function PhotographerBasicInfoModal({
 
           <div className={styles.profileImageRow}>
             {/* 새로 선택한 이미지를 우선 표시하고 없으면 기존 이미지를 표시함 */}
-            <div className={styles.profileImagePreview}>
-              {selectedImage?.previewUrl || photographer.profileImageUrl ? (
-                <Image
-                  src={
-                    selectedImage?.previewUrl ?? photographer.profileImageUrl!
-                  }
-                  alt={
-                    selectedImage
-                      ? '선택한 프로필 이미지 미리보기'
-                      : `${photographer.nickname} 프로필 이미지`
-                  }
-                  fill
-                  sizes="96px"
-                  unoptimized
-                />
-              ) : (
-                <span
-                  className={styles.profileImagePlaceholder}
-                  role="img"
-                  aria-label="등록된 프로필 이미지 없음"
-                />
-              )}
-            </div>
+            <Avatar
+              src={
+                selectedImage?.previewUrl ||
+                photographer.profileImageUrl ||
+                null
+              }
+              nickname={photographer.nickname}
+              size="xl"
+              alt={
+                selectedImage
+                  ? '선택한 프로필 이미지 미리보기'
+                  : `${photographer.nickname} 프로필 이미지`
+              }
+            />
 
             {/* 이미지 변경 버튼과 지원 형식을 표시함 */}
             <div className={styles.profileImageActions}>

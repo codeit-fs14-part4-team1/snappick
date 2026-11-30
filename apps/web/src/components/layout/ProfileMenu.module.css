@@ -15,27 +15,6 @@
   cursor: pointer;
 }
 
-.avatar,
-.avatarPlaceholder {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-}
-
-.avatar {
-  object-fit: cover;
-}
-
-.avatarPlaceholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-  font-size: 16px;
-  font-weight: 700;
-}
-
 .nickname {
   font-size: 14px;
   font-weight: 700;

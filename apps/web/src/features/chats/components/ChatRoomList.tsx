@@ -5,7 +5,7 @@ import { formatRelativeTime } from '@/utils/formatRelativeTime';
 import { useEffect, useRef } from 'react';
 import type { ChatRoomSummary, ChatViewerRole } from '../types';
 import { getMessagePreview, getPartnerName } from '../utils';
-import ChatAvatar from './ChatAvatar';
+import Avatar from '@/components/ui/Avatar';
 import styles from './ChatRooms.module.css';
 
 type ChatRoomListProps = {
@@ -134,7 +134,7 @@ export default function ChatRoomList({
                       room.id === selectedRoomId ? 'page' : undefined
                     }
                   >
-                    <ChatAvatar
+                    <Avatar
                       src={room.partner.profileImageUrl}
                       nickname={room.partner.nickname}
                     />
