@@ -85,7 +85,11 @@
   overflow-wrap: anywhere;
 }
 
-.title:focus {
+/* 모달 제목은 열릴 때 화면 낭독기를 위해 코드로 포커스를 받지만 Tab으로 이동할 수 없어 테두리를 표시하지 않음 */
+/* 아이폰 Safari는 코드로 준 포커스에도 :focus-visible을 적용해, 채팅 화면의 .workspace :focus-visible 같은 */
+/* 상위 영역 규칙이 제목에 녹색 테두리를 그리므로 .dialog를 붙여 우선순위를 높임 */
+.dialog .title:focus,
+.dialog .title:focus-visible {
   outline: none;
 }
 
