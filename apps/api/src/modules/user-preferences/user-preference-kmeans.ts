@@ -4,16 +4,16 @@ import {
 } from './user-preference.config.js';
 
 /**
- * 좋아요 사진 벡터 → 군집 최대 2개 (LLM 없이 묶기, method KMEANS)
+ * 좋아요 사진 벡터 → 군집 최대 2개 (LLM 없이 묶기, method KMEANS · GROUPMEANS)
  *
  * 사진 벡터는 길이 1이라 코사인 유사도(내적)로 비교한다 (spherical k-means: 중심도 길이 1로 맞춤)
  * 같은 입력이면 항상 같은 결과가 나오게 초기 중심을 무작위가 아닌 규칙으로 고른다
  * - 1번 중심: 전체 평균과 가장 가까운 사진
  * - 2번 중심: 나머지 사진을 하나씩 모두 시도해 가장 잘 묶인 결과
  *
- * 2개로 나누는 조건 (아니면 전체를 1개 군집으로)은 ClusterRule로 받는다
+ * 2개로 나누는 조건 (아니면 전체를 1개 군집으로)은 방식마다 ClusterRule로 받는다
  * - 사진이 2 × minClusterSize장 이상
- * - 두 군집이 모두 minClusterSize장 이상 (작은 군집은 LLM처럼 버리고 나머지를 1개 군집으로)
+ * - 군집 크기 조건 (작은 군집을 버릴지 · 그런 나눔을 금지할지)
  * - 실루엣 평균이 minSilhouette 이상 (억지로 나눈 군집을 막음)
  */
 
@@ -107,13 +107,17 @@ function runKmeans(vectors: number[][], initial: number[][]) {
 }
 
 /**
- * 군집 규칙
- * - minClusterSize: 2개로 나눌 때 한 군집의 최소 사진 수 (작은 쪽은 버리고 나머지를 1개 군집으로)
+ * 군집 규칙 (방식마다 다르다)
+ * - minClusterSize: 2개로 나눌 때 한 군집의 최소 사진 수
  * - minSilhouette: 2개로 나눈 결과의 실루엣 평균 문턱 (낮으면 1개 군집)
+ * - smallCluster
+ *   - drop: 가장 잘 묶인 나눔에서 작은 쪽을 버리고 나머지를 1개 군집으로 (KMEANS, LLM이 1장 묶음을 버리는 것과 같음)
+ *   - forbid: 두 군집이 모두 minClusterSize 이상인 나눔만 고르고, 없으면 전체를 1개 군집으로 (GROUPMEANS, 문서 B2)
  */
 export type ClusterRule = {
   minClusterSize: number;
   minSilhouette: number;
+  smallCluster: 'drop' | 'forbid';
 };
 
 /**
@@ -134,15 +138,21 @@ export function clusterPhotoVectors(
     iterations,
   });
 
-  const { minClusterSize, minSilhouette } = rule;
+  const { minClusterSize, minSilhouette, smallCluster } = rule;
   if (USER_PREFERENCE.maxGroups < 2 || vectors.length < 2 * minClusterSize) {
     return single(null, 0);
   }
 
   // 1번 중심은 고정, 2번 중심 후보를 모두 돌려 군집 안 유사도 합이 가장 큰 결과를 쓴다
   // (가장 먼 사진 하나만 쓰면 튀는 사진이 혼자 군집이 되는 경우가 많다. 최대 16장이라 모두 돌려도 가볍다)
+  // forbid면 두 군집이 모두 minClusterSize 이상인 결과 중에서만 고른다
   const mean = normalizedMean(vectors);
   const first = argMax(vectors.map((v) => dot(v, mean)));
+  const sizesOk = (assignment: number[]) =>
+    [0, 1].every(
+      (cluster) =>
+        assignment.filter((c) => c === cluster).length >= minClusterSize,
+    );
   let best: { assignment: number[]; fit: number; iterations: number } | null =
     null;
   for (const second of all) {
@@ -150,6 +160,7 @@ export function clusterPhotoVectors(
     if (dot(vectors[first]!, vectors[second]!) >= 1 - 1e-9) continue; // 같은 방향이면 나눌 수 없다
     const run = runKmeans(vectors, [vectors[first]!, vectors[second]!]);
     if (!run) continue;
+    if (smallCluster === 'forbid' && !sizesOk(run.assignment)) continue;
     if (!best || run.fit > best.fit + 1e-12) best = run;
   }
   if (!best) return single(null, 0);
@@ -161,7 +172,7 @@ export function clusterPhotoVectors(
   const kept = groups.filter((g) => g.length >= minClusterSize);
   const silhouette = silhouetteScore(vectors, assignment);
 
-  // 작은 쪽만 버리고 나머지를 1개 군집으로
+  // drop: 작은 쪽만 버리고 나머지를 1개 군집으로 (forbid는 위에서 걸러 여기 오지 않음)
   if (kept.length === 1) {
     return {
       clusters: [toCluster(kept[0]!, vectors)],

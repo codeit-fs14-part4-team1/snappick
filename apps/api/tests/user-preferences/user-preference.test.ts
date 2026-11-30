@@ -9,6 +9,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../../src/lib/prisma.js';
 import {
   USER_PREFERENCE_CENTROID,
+  USER_PREFERENCE_GROUPMEANS,
   USER_PREFERENCE_LIMITS,
 } from '../../src/modules/user-preferences/user-preference.config.js';
 import {
@@ -36,7 +37,13 @@ import { api, bearer } from '../helpers.js';
 
 // 가짜 LLM: 입력의 사진 이름표를 읽어 앞쪽 절반 / 뒤쪽 절반으로 묶음 2개를 돌려준다
 // singletons=true면 1장 묶음만 돌려준다 (2장 이상 묶음 없음 → 실패)
-const fake = vi.hoisted(() => ({ singletons: false, llmCalls: 0 }));
+// oneGroup=true면 모든 사진을 묶음 1개로 돌려준다 (결정 3 → MEAN)
+const fake = vi.hoisted(() => ({
+  singletons: false,
+  oneGroup: false,
+  llmCalls: 0,
+  embedCalls: 0,
+}));
 vi.mock('../../src/modules/user-preferences/user-preference-ai.js', () => ({
   requestPreferenceGroups: async <T>(
     input: string,
@@ -49,7 +56,9 @@ vi.mock('../../src/modules/user-preferences/user-preference-ai.js', () => ({
     const half = Math.ceil(labels.length / 2);
     const groups = fake.singletons
       ? [[labels[0]], [labels[1]]]
-      : [labels.slice(0, half), labels.slice(half)];
+      : fake.oneGroup
+        ? [labels]
+        : [labels.slice(0, half), labels.slice(half)];
     const text = JSON.stringify({
       captions: groups.map((ids, i) => ({
         group_name: `취향 ${i + 1}`,
@@ -68,6 +77,7 @@ vi.mock('../../src/modules/user-preferences/user-preference-ai.js', () => ({
     };
   },
   embedPreferenceTexts: async (texts: string[]) => ({
+    calls: (fake.embedCalls += 1),
     model: 'text-embedding-3-small',
     vectors: texts.map((_, i) =>
       Array.from({ length: 128 }, (__, j) => (j === i ? 1 : 0)),
@@ -93,6 +103,7 @@ afterEach(() => {
   fake.singletons = false;
   delete process.env.USER_PREFERENCE_ENABLED;
   delete process.env.USER_PREFERENCE_ALGORITHM;
+  fake.oneGroup = false;
 });
 
 // 축 하나만 크고 나머지는 작은 128차원 단위 벡터 (군집 시험용)
@@ -286,7 +297,7 @@ describe('PREF · K-means 군집 (DB 없음)', () => {
     );
   });
 
-  it('PREF-14 알고리즘별 판단: kmeans는 API와 상관없이 바뀔 때마다, 값이 없으면 llm', () => {
+  it('PREF-14 알고리즘별 판단: kmeans는 바뀔 때마다, groupmeans는 8장 · API부터 4건마다, 다른 방식에서 넘어오면 바로', () => {
     const plan = (
       input: Partial<Parameters<typeof planUserPreferenceBuild>[0]>,
     ) =>
@@ -302,9 +313,68 @@ describe('PREF · K-means 군집 (DB 없음)', () => {
     expect(
       plan({ algorithm: 'kmeans', latest: { method: 'KMEANS' }, changes: 1 }),
     ).toBe('KMEANS');
+    // groupmeans: 8장 미만 · API 꺼짐이면 MEAN
+    expect(plan({ algorithm: 'groupmeans' })).toBe('GROUPMEANS');
+    expect(plan({ algorithm: 'groupmeans', usableLikes: 7 })).toBe('MEAN');
+    expect(plan({ algorithm: 'groupmeans', llmEnabled: false })).toBe('MEAN');
+    // groupmeans끼리는 4건 쌓일 때만, MEAN에서 넘어오면 바로
+    const latest = { method: 'GROUPMEANS' as const };
+    expect(plan({ algorithm: 'groupmeans', latest, changes: 3 })).toBe('NONE');
+    expect(plan({ algorithm: 'groupmeans', latest, changes: 4 })).toBe(
+      'GROUPMEANS',
+    );
+    expect(
+      plan({ algorithm: 'groupmeans', latest: { method: 'MEAN' }, changes: 1 }),
+    ).toBe('GROUPMEANS');
+    // 알고리즘을 바꾸면 다음 변화 때 바로 (LLM → GROUPMEANS)
+    expect(
+      plan({ algorithm: 'groupmeans', latest: { method: 'LLM' }, changes: 1 }),
+    ).toBe('GROUPMEANS');
     // 값이 없으면 llm
     expect(plan({ latest: { method: 'KMEANS' } })).toBe('LLM');
     expect(plan({ algorithm: 'mean' })).toBe('MEAN');
+  });
+
+  it('PREF-16 groupmeans 군집: 두 군집이 모두 4장 이상인 나눔만 허용, 실루엣 0.29 미만이면 1개', () => {
+    const near = (axis: number, k: number) =>
+      unitVector(
+        axis,
+        Array.from({ length: 8 }, (_, i) => (i === k ? 0.1 : 0)),
+      );
+    // 6장 + 2장: kmeans 규칙은 2장 군집을 허용하지만 groupmeans는 1개 군집
+    const sixTwo = [
+      ...[2, 3, 4, 5, 6, 7].map((k) => near(0, k)),
+      near(1, 2),
+      near(1, 3),
+    ];
+    expect(
+      clusterPhotoVectors(sixTwo, USER_PREFERENCE_CENTROID).clusters,
+    ).toHaveLength(2);
+    expect(
+      clusterPhotoVectors(sixTwo, USER_PREFERENCE_GROUPMEANS),
+    ).toMatchObject({
+      clusters: [{ photo_numbers: [1, 2, 3, 4, 5, 6, 7, 8] }],
+      dropped_photo_numbers: [],
+    });
+
+    // 5장 + 4장, 뚜렷하게 다름 → 2개
+    const fiveFour = [
+      ...[2, 3, 4, 5, 6].map((k) => near(0, k)),
+      ...[2, 3, 4, 5].map((k) => near(1, k)),
+    ];
+    const split = clusterPhotoVectors(fiveFour, USER_PREFERENCE_GROUPMEANS);
+    expect(split.clusters.map((c) => c.photo_numbers)).toEqual([
+      [1, 2, 3, 4, 5],
+      [6, 7, 8, 9],
+    ]);
+    expect(split.silhouette).toBeGreaterThanOrEqual(
+      USER_PREFERENCE_GROUPMEANS.minSilhouette,
+    );
+
+    // 8장이 서로 다른 축: 4 · 4로 나눠도 실루엣이 낮아 1개
+    const spread = [0, 1, 2, 3, 4, 5, 6, 7].map((axis) => unitVector(axis));
+    const single = clusterPhotoVectors(spread, USER_PREFERENCE_GROUPMEANS);
+    expect(single.clusters).toHaveLength(1);
   });
 });
 
@@ -361,6 +431,171 @@ describe('PREF · 취향 만들기 (테스트 DB, 가짜 LLM)', () => {
     expect(
       await buildUserPreference(userId, new Date(t0.getTime() + 3 * MINUTE)),
     ).toMatchObject({ result: 'SAVED', method: 'KMEANS' });
+  });
+
+  // 서로 다른 스타일 사진 (군집이 갈리도록)
+  const stylePhotos = async (
+    where: { look: string; exposure: string },
+    take: number,
+  ) =>
+    (
+      await prisma.photo_features.findMany({
+        where: { ...where, summary: { not: null } },
+        orderBy: { photo_id: 'asc' },
+        take,
+        select: { photo_id: true },
+      })
+    ).map(({ photo_id }) => photo_id);
+
+  // groupmeans 규칙으로 2개로 갈리는 시드 사용자의 최근 좋아요 (오래된 것부터, likeMany에 그대로 넣으면 같은 순서가 된다)
+  const splittingSeedLikes = async () => {
+    const users = await prisma.$queryRaw<{ user_id: string }[]>`
+      SELECT user_id::text FROM photo_likes
+      GROUP BY user_id HAVING count(*) >= 16 ORDER BY user_id LIMIT 100`;
+    for (const { user_id } of users) {
+      const likes = await prisma.photo_likes.findMany({
+        where: { user_id },
+        orderBy: [{ created_at: 'desc' }, { photo_id: 'desc' }],
+        take: 16,
+        select: {
+          photo_id: true,
+          photo: { select: { feature: { select: { embedding: true } } } },
+        },
+      });
+      const vectors = likes.map((l) => l.photo.feature?.embedding ?? []);
+      if (vectors.some((v) => v.length !== 128)) continue;
+      const result = clusterPhotoVectors(vectors, USER_PREFERENCE_GROUPMEANS);
+      if (result.clusters.length === 2) {
+        return likes.map(({ photo_id }) => photo_id).reverse();
+      }
+    }
+    throw new Error('2개로 갈리는 시드 사용자가 없습니다.');
+  };
+
+  // 좋아요 순서(최신순)의 사진 캡션 · 벡터
+  const likedFeatures = async (liked: string[]) => {
+    const features = await prisma.photo_features.findMany({
+      where: { photo_id: { in: liked } },
+    });
+    const byId = new Map(features.map((f) => [f.photo_id, f]));
+    return [...liked].reverse().map((id) => byId.get(id)!);
+  };
+
+  it('PREF-17 USER_PREFERENCE_ALGORITHM=groupmeans: 군집 2개 → 칸 채우기(일치 횟수 대표) → 임베딩, LLM은 부르지 않고 4건마다 다시 만든다', async () => {
+    enableLlm();
+    process.env.USER_PREFERENCE_ALGORITHM = 'groupmeans';
+    // 문턱(실루엣 0.29)이 높아 스타일 두 개를 골라도 잘 안 갈린다 → 시드 사용자 중 실제로 갈리는 좋아요 16장을 쓴다
+    const liked = await splittingSeedLikes();
+    const { userId } = await createUserAccount('PREF17');
+    const t0 = new Date();
+    await likeMany(userId, liked, t0);
+
+    const ordered = await likedFeatures(liked);
+    const expected = clusterPhotoVectors(
+      ordered.map((f) => f.embedding),
+      USER_PREFERENCE_GROUPMEANS,
+    );
+    expect(expected.clusters).toHaveLength(2); // 전제: 두 스타일이 갈린다
+
+    const [llmBefore, embedBefore] = [fake.llmCalls, fake.embedCalls];
+    const now = new Date(t0.getTime() + MINUTE);
+    expect(await buildUserPreference(userId, now)).toMatchObject({
+      result: 'SAVED',
+      method: 'GROUPMEANS',
+      sides: 2,
+    });
+    expect(fake.llmCalls).toBe(llmBefore);
+    expect(fake.embedCalls).toBe(embedBefore + 1);
+
+    const captions = ordered.map(
+      (f) =>
+        Object.fromEntries(
+          (Object.keys(f) as (keyof typeof f)[]).map((k) => [k, f[k]]),
+        ) as unknown as Caption,
+    );
+    const rows = await prisma.user_preferences.findMany({
+      where: { user_id: userId, version: now },
+      orderBy: { side: 'asc' },
+    });
+    rows.forEach((row, i) => {
+      const { caption } = completePreferenceCaption(
+        {
+          group_name: 'g',
+          photo_numbers: expected.clusters[i]!.photo_numbers,
+          dominant_fields: {},
+        },
+        captions,
+      );
+      expect(row.summary).toBe(caption.summary);
+      expect(row.look).toBe(caption.look);
+      expect(row.exposure).toBe(caption.exposure);
+      // 벡터는 군집 중심이 아니라 캡션 임베딩 (가짜 임베딩: i번째 글은 i번 축)
+      expect(row.embedding[i]).toBe(1);
+      expect(row.model).toBeNull();
+      expect(row.prompt_version).toBeNull();
+    });
+
+    // 변화 3건까지는 그대로, 4건째에 다시 만든다
+    const extra = photoIds.filter((id) => !liked.includes(id)).slice(0, 4);
+    for (const [i, id] of extra.entries()) {
+      await like(userId, id, new Date(t0.getTime() + (2 + i) * MINUTE));
+      const at = new Date(t0.getTime() + (2 + i) * MINUTE + 30_000);
+      const outcome = await buildUserPreference(userId, at);
+      if (i < 3) expect(outcome).toMatchObject({ result: 'SKIPPED' });
+      else expect(outcome).toMatchObject({ result: 'SAVED' });
+    }
+  });
+
+  it('PREF-18 groupmeans에서 묶음이 1개면 임베딩 없이 MEAN (결정 3)', async () => {
+    enableLlm();
+    process.env.USER_PREFERENCE_ALGORITHM = 'groupmeans';
+    const liked = await stylePhotos(
+      { look: 'CINEMATIC', exposure: 'LOW_KEY' },
+      8,
+    );
+    const { userId } = await createUserAccount('PREF18');
+    const t0 = new Date();
+    await likeMany(userId, liked, t0);
+    const ordered = await likedFeatures(liked);
+    expect(
+      clusterPhotoVectors(
+        ordered.map((f) => f.embedding),
+        USER_PREFERENCE_GROUPMEANS,
+      ).clusters,
+    ).toHaveLength(1); // 전제: 한 스타일이라 나뉘지 않는다
+
+    const embedBefore = fake.embedCalls;
+    expect(
+      await buildUserPreference(userId, new Date(t0.getTime() + MINUTE)),
+    ).toMatchObject({ result: 'SAVED', method: 'MEAN', sides: 1 });
+    expect(fake.embedCalls).toBe(embedBefore);
+    const state = await prisma.user_preference_states.findUniqueOrThrow({
+      where: { user_id: userId },
+    });
+    expect(state.last_attempt_at).toBeNull(); // API를 부르지 않아 시도로 세지 않음
+  });
+
+  it('PREF-19 LLM이 2장 이상 묶음을 1개만 돌려주면 임베딩 없이 MEAN (결정 3)', async () => {
+    enableLlm();
+    fake.oneGroup = true;
+    const { userId } = await createUserAccount('PREF19');
+    const t0 = new Date();
+    const liked = photoIds.slice(0, 6);
+    await likeMany(userId, liked, t0);
+    const [llmBefore, embedBefore] = [fake.llmCalls, fake.embedCalls];
+    expect(
+      await buildUserPreference(userId, new Date(t0.getTime() + MINUTE)),
+    ).toMatchObject({ result: 'SAVED', method: 'MEAN', sides: 1 });
+    expect(fake.llmCalls).toBe(llmBefore + 1);
+    expect(fake.embedCalls).toBe(embedBefore);
+
+    const [row] = await prisma.user_preferences.findMany({
+      where: { user_id: userId },
+    });
+    const expected = meanVector(
+      (await likedFeatures(liked)).map((f) => f.embedding),
+    );
+    row!.embedding.forEach((x, i) => expect(x).toBeCloseTo(expected[i]!, 6));
   });
 
   it('PREF-04 좋아요 0장이면 만들지 않고, 2장이면 MEAN 1행 (캡션 칸 없음, 벡터 평균)', async () => {

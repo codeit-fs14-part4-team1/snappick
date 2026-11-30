@@ -26,7 +26,7 @@ export const USER_PREFERENCE = {
   keepRecentMs: 60 * 60 * 1000,
 } as const;
 
-// LLM 비용 장치 (MEAN · KMEANS에는 적용하지 않는다)
+// 비용 장치 (API를 부르는 LLM · GROUPMEANS에 적용. MEAN · KMEANS에는 적용하지 않는다)
 export const USER_PREFERENCE_LIMITS = {
   // 같은 사용자의 LLM 생성 최소 간격
   minIntervalMs: 1 * MINUTE_MS,
@@ -59,8 +59,8 @@ export const USER_PREFERENCE_EMBEDDING = {
 } as const;
 
 /**
- * LLM을 쓸지 (끄는 스위치)
- * USER_PREFERENCE_ENABLED=true이고 OPENAI_API_KEY가 있을 때만 켠다. 꺼져 있으면 llm은 MEAN으로 만든다
+ * OpenAI를 부를지 (끄는 스위치. LLM · GROUPMEANS 임베딩 공통)
+ * USER_PREFERENCE_ENABLED=true이고 OPENAI_API_KEY가 있을 때만 켠다. 꺼져 있으면 llm · groupmeans는 MEAN으로 만든다
  * 기본이 꺼짐인 이유: 배포만으로 API 비용이 나가지 않게
  */
 export const isUserPreferenceLlmEnabled = () =>
@@ -70,15 +70,21 @@ export const isUserPreferenceLlmEnabled = () =>
 /**
  * 취향을 만드는 알고리즘 (관리자가 고른다)
  * USER_PREFERENCE_ALGORITHM
- * - llm (기본): LLM 묶음 → 칸 채우기 → 임베딩 (method LLM)
+ * - llm (기본, 노션 ablation B3): LLM 묶음 → 칸 채우기 → 임베딩 (method LLM)
+ * - groupmeans (B2): 벡터 K-means 묶음(두 군집 모두 4장 이상 · 실루엣 0.29) → 칸 채우기 → 임베딩 (method GROUPMEANS)
  * - kmeans: 벡터 K-means 묶음 → 칸 채우기(대표 = 중심과 가장 가까운 사진) + 군집 중심 벡터, API 없음 (method KMEANS)
- * - mean: 좋아요 사진 벡터 평균 1행, 캡션 없음 (method MEAN)
+ * - mean (B0): 좋아요 사진 벡터 평균 1행, 캡션 없음 (method MEAN)
  * 모르는 값이면 llm으로 둔다
  *
- * llm은 OpenAI를 부르므로 isUserPreferenceLlmEnabled()가 켜져 있을 때만 쓰고,
- * 못 쓰면(꺼짐 · 장수 부족 · 실패 · 상한) MEAN으로 저장한다
+ * llm · groupmeans는 OpenAI를 부르므로 isUserPreferenceLlmEnabled()가 켜져 있을 때만 쓰고,
+ * 못 쓰면(꺼짐 · 장수 부족 · 실패 · 상한) · 묶음이 1개면 MEAN으로 저장한다 (결정 3: 취향 1개 유저는 단순 평균)
  */
-export const USER_PREFERENCE_ALGORITHMS = ['llm', 'kmeans', 'mean'] as const;
+export const USER_PREFERENCE_ALGORITHMS = [
+  'llm',
+  'groupmeans',
+  'kmeans',
+  'mean',
+] as const;
 export type PreferenceAlgorithm = (typeof USER_PREFERENCE_ALGORITHMS)[number];
 export const getUserPreferenceAlgorithm = (): PreferenceAlgorithm => {
   const value = process.env.USER_PREFERENCE_ALGORITHM?.trim().toLowerCase();
@@ -93,12 +99,22 @@ export const USER_PREFERENCE_KMEANS = {
   maxIterations: 20,
 } as const;
 
+// GROUPMEANS (노션 "사용자 벡터 로직 테스트 결과(3)" B2와 같은 값)
+export const USER_PREFERENCE_GROUPMEANS = {
+  // 두 군집 모두 4장 이상(좋아요 16장의 25%)인 나눔만 허용. 그냥 나누면 튀는 잡음 2장만 떼어 낸다
+  minClusterSize: 4,
+  // 조정용 유저 실루엣: 취향 1개 0.246~0.264, 취향 2개 0.312~0.460 → 사이 중간값
+  minSilhouette: 0.29,
+  smallCluster: 'forbid',
+} as const;
+
 // KMEANS (군집 중심 벡터 방식)
 export const USER_PREFERENCE_CENTROID = {
   // 1장 군집은 LLM처럼 버린다
   minClusterSize: USER_PREFERENCE.minGroupSize,
   // 경계가 흐린 억지 분할만 막는 낮은 문턱 (로컬 시드 사용자 190명은 모두 0.104 이상)
   minSilhouette: 0.05,
+  smallCluster: 'drop',
 } as const;
 
 // 캡션 칸 (사진 캡션 v17 순서. 임베딩 글의 키 순서이기도 하다)
