@@ -467,9 +467,9 @@ export default function PhotographerBasicInfoModal({
             return;
           }
 
-          // 상세 소개가 최대 1000자를 초과하지 않는지 확인함
+          // 작가 소개가 최대 1000자를 초과하지 않는지 확인함
           if (introduction.length > 1000) {
-            showToast('상세 소개는 1000자 이하로 입력해 주세요.', 'error');
+            showToast('작가 소개는 1000자 이하로 입력해 주세요.', 'error');
             return;
           }
 
@@ -700,11 +700,11 @@ export default function PhotographerBasicInfoModal({
           </div>
         </div>
 
-        {/* 상세 소개 입력 영역 */}
+        {/* 작가 소개 입력 영역 */}
         <div className={styles.field}>
           <div className={styles.labelWithCount}>
             <label htmlFor={`${formId}-introduction`} className={styles.label}>
-              상세 소개 <span className={styles.requiredMark}>*</span>
+              작가 소개 <span className={styles.requiredMark}>*</span>
             </label>
             <p
               id={`${formId}-introduction-count`}

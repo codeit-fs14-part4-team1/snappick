@@ -159,7 +159,7 @@
 /* 상세 소개 본문의 글자 크기와 줄 간격 설정 */
 .introduction p {
   margin: 0;
-  color: var(--color-text-secondary);
+  color: var(--color-text-primary);
   font-size: 16px;
   line-height: 1.5;
   overflow-wrap: anywhere;

@@ -1,19 +1,35 @@
-/* 상세 소개 아래에 AI 리뷰 요약 카드를 배치함 */
+/* 상세 소개 아래에 AI 리뷰 요약 카드를 배치함 (그라데이션 배경 + 연두 테두리) */
 .summary {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   width: 100%;
   min-width: 0;
   margin-top: 48px;
   padding: 24px 28px;
+  border: 1px solid var(--color-accent-soft);
   border-radius: 16px;
-  background-color: var(--color-bg-subtle);
+  background: linear-gradient(
+    172.24deg,
+    #f0f4d9 0%,
+    #f8faee 35.714%,
+    #ffffff 71.429%
+  );
 }
 
-/* AI 리뷰 요약 제목을 표시함 */
+/* 제목과 AI 정확도 안내를 세로로 배치함 */
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* AI 아이콘과 리뷰 요약 제목을 표시함 */
 .title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   color: var(--color-text-primary);
   font-size: 18px;
@@ -21,10 +37,35 @@
   line-height: 26px;
 }
 
+/* AI가 만든 요약임을 알리는 고정 안내 문구 */
+.disclaimer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--color-text-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* 안내 문구 옆 정보 아이콘 (누를 수 없는 장식) */
+.infoIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  border: 1.2px solid var(--color-text-tertiary);
+  border-radius: 50%;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+
 /* 리뷰 요약 문장을 표시함 */
 .description {
   margin: 0;
-  color: var(--color-text-secondary);
+  color: var(--color-text-primary);
   font-size: 16px;
   font-weight: 400;
   line-height: 24px;
@@ -36,7 +77,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -61,9 +102,33 @@
 /* 요약에 사용한 리뷰 범위를 안내함 */
 .note {
   margin: 0;
-  color: var(--color-text-secondary);
+  color: var(--color-text-tertiary);
   font-size: 13px;
   font-weight: 400;
   line-height: 20px;
-  opacity: 0.8;
+}
+
+/* 요약이 없을 때 카드 가운데 안내 (리뷰 부족 · 분석 중 · 제공 불가) */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 40px 0;
+  text-align: center;
+}
+
+.emptyTitle {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+.emptyDescription {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 20px;
 }

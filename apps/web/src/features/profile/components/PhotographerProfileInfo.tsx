@@ -291,9 +291,9 @@ export default function PhotographerProfileInfo({
         </dl>
       </div>
 
-      {/* 작가 상세 소개 영역 */}
+      {/* 작가 소개 영역 */}
       <div className={styles.introduction}>
-        <h2>상세 소개</h2>
+        <h2>작가 소개</h2>
 
         {/* 본인 미설정 상태에서는 전용 안내 문구 표시 */}
         <p>
