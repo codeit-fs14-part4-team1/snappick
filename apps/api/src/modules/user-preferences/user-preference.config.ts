@@ -72,12 +72,13 @@ export const isUserPreferenceLlmEnabled = () =>
  * USER_PREFERENCE_ALGORITHM
  * - llm (기본, 노션 ablation B3): LLM 묶음 → 칸 채우기 → 임베딩 (method LLM)
  * - groupmeans (B2): 벡터 K-means 묶음(두 군집 모두 4장 이상 · 실루엣 0.29) → 칸 채우기 → 임베딩 (method GROUPMEANS)
- * - kmeans: 벡터 K-means 묶음 → 칸 채우기(대표 = 중심과 가장 가까운 사진) + 군집 중심 벡터, API 없음 (method KMEANS)
+ * - kmeans (B1): 벡터 K-means 묶음(B2와 같은 기준) → 군집별 벡터 평균, API 없음 (method KMEANS)
+ *   (캡션은 설명용으로 칸 채우기 · 대표 = 중심과 가장 가까운 사진. 피드 점수에는 쓰지 않음)
  * - mean (B0): 좋아요 사진 벡터 평균 1행, 캡션 없음 (method MEAN)
  * 모르는 값이면 llm으로 둔다
  *
- * llm · groupmeans는 OpenAI를 부르므로 isUserPreferenceLlmEnabled()가 켜져 있을 때만 쓰고,
- * 못 쓰면(꺼짐 · 장수 부족 · 실패 · 상한) · 묶음이 1개면 MEAN으로 저장한다 (결정 3: 취향 1개 유저는 단순 평균)
+ * llm · groupmeans는 OpenAI를 부르므로 isUserPreferenceLlmEnabled()가 켜져 있을 때만 쓴다
+ * 못 쓰면(꺼짐 · 장수 부족 · 실패 · 상한) · 묶음이 1개면 MEAN으로 저장한다 (결정 3: 취향 1개 유저는 단순 평균. kmeans도 같음)
  */
 export const USER_PREFERENCE_ALGORITHMS = [
   'llm',
@@ -99,22 +100,12 @@ export const USER_PREFERENCE_KMEANS = {
   maxIterations: 20,
 } as const;
 
-// GROUPMEANS (노션 "사용자 벡터 로직 테스트 결과(3)" B2와 같은 값)
-export const USER_PREFERENCE_GROUPMEANS = {
+// K-means 군집 규칙 (KMEANS · GROUPMEANS 공통, 노션 "사용자 벡터 로직 테스트 결과(3)" B1 · B2와 같은 값)
+export const USER_PREFERENCE_CLUSTER = {
   // 두 군집 모두 4장 이상(좋아요 16장의 25%)인 나눔만 허용. 그냥 나누면 튀는 잡음 2장만 떼어 낸다
   minClusterSize: 4,
   // 조정용 유저 실루엣: 취향 1개 0.246~0.264, 취향 2개 0.312~0.460 → 사이 중간값
   minSilhouette: 0.29,
-  smallCluster: 'forbid',
-} as const;
-
-// KMEANS (군집 중심 벡터 방식)
-export const USER_PREFERENCE_CENTROID = {
-  // 1장 군집은 LLM처럼 버린다
-  minClusterSize: USER_PREFERENCE.minGroupSize,
-  // 경계가 흐린 억지 분할만 막는 낮은 문턱 (로컬 시드 사용자 190명은 모두 0.104 이상)
-  minSilhouette: 0.05,
-  smallCluster: 'drop',
 } as const;
 
 // 캡션 칸 (사진 캡션 v17 순서. 임베딩 글의 키 순서이기도 하다)

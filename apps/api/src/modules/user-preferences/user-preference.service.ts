@@ -9,9 +9,8 @@ import {
   isUserPreferenceLlmEnabled,
   type PreferenceAlgorithm,
   USER_PREFERENCE,
-  USER_PREFERENCE_CENTROID,
+  USER_PREFERENCE_CLUSTER,
   USER_PREFERENCE_EMBEDDING,
-  USER_PREFERENCE_GROUPMEANS,
   USER_PREFERENCE_LIMITS,
   USER_PREFERENCE_LLM,
   USER_PREFERENCE_SWEEP_BATCH,
@@ -44,9 +43,9 @@ import { parsePreferenceResponse } from './user-preference-response.js';
  * 최근 좋아요 16장 → USER_PREFERENCE_ALGORITHM에 따라 (노션 "사용자 벡터 로직 테스트 결과(3)"의 이름)
  *   llm (기본, B3): (4장 이상 · API 켜짐) LLM 묶음 → 2장 이상 묶음만 → 칸 채우기 + 대표 사진 summary → 임베딩 (LLM)
  *   groupmeans (B2): (8장 이상 · API 켜짐) 벡터 K-means 묶음(두 군집 모두 4장 이상 · 실루엣 0.29) → 칸 채우기 → 임베딩 (GROUPMEANS)
- *   kmeans: 벡터 K-means 묶음 → 칸 채우기(대표 = 중심과 가장 가까운 사진) + 군집 중심 벡터, API 없음 (KMEANS)
+ *   kmeans (B1): (8장 이상) 벡터 K-means 묶음(B2와 같은 기준) → 군집별 벡터 평균, API 없음 (KMEANS)
  *   mean (B0): 좋아요 사진 벡터 평균 (MEAN)
- * llm · groupmeans를 못 쓰거나(꺼짐 · 장수 부족 · 실패 · 상한) 묶음이 1개면 MEAN (결정 3: 취향 1개 유저는 단순 평균)
+ * llm · groupmeans를 못 쓰거나(꺼짐 · 장수 부족 · 실패 · 상한) 어느 방식이든 묶음이 1개면 MEAN (결정 3: 취향 1개 유저는 단순 평균)
  * → user_preferences에 한 세트(1~2행) 저장 (최신 2세트 + 최근 1시간 세트 보관) → 로그 1줄
  *
  * 언제 만드나: 좋아요 · 취소 직후(requestUserPreferenceBuild) + 놓친 사용자를 1분마다 확인(refreshUserPreferences)
@@ -99,7 +98,7 @@ const LIKE_TYPES = ['LIKE', 'UNLIKE'] as const;
 /**
  * 알고리즘 · 장수로 이번에 쓸 방식을 고른다
  * llm · groupmeans는 API가 꺼져 있거나 장수가 모자라면 MEAN
- * (groupmeans는 두 군집 모두 4장 이상이어야 나뉘므로 8장 미만이면 묶음 1개 → MEAN이라 API를 부르지 않는다)
+ * (groupmeans · kmeans는 두 군집 모두 4장 이상이어야 나뉘므로 8장 미만이면 묶음 1개 → MEAN)
  */
 function wantedMethod(
   algorithm: PreferenceAlgorithm,
@@ -113,11 +112,13 @@ function wantedMethod(
         : 'MEAN';
     case 'groupmeans':
       return llmEnabled &&
-        usableLikes >= 2 * USER_PREFERENCE_GROUPMEANS.minClusterSize
+        usableLikes >= 2 * USER_PREFERENCE_CLUSTER.minClusterSize
         ? 'GROUPMEANS'
         : 'MEAN';
     case 'kmeans':
-      return 'KMEANS';
+      return usableLikes >= 2 * USER_PREFERENCE_CLUSTER.minClusterSize
+        ? 'KMEANS'
+        : 'MEAN';
     case 'mean':
       return 'MEAN';
   }
@@ -396,17 +397,13 @@ const clusterLog = (photos: PhotoForPreference[], result: ClusterResult) => {
       photo_ids: cluster.photo_numbers.map(photoId),
     })),
     silhouette: result.silhouette,
-    dropped_photo_ids: result.dropped_photo_numbers.map(photoId),
     iterations: result.iterations,
   };
 };
 
 // GROUPMEANS 군집 (API 없음). 묶음이 2개일 때만 임베딩으로 넘어간다
 const clusterForGroupmeans = (photos: PhotoForPreference[]) =>
-  clusterPhotoVectors(
-    photos.map(({ embedding }) => embedding),
-    USER_PREFERENCE_GROUPMEANS,
-  );
+  clusterPhotoVectors(photos.map(({ embedding }) => embedding));
 
 // GROUPMEANS (노션 B2): K-means 군집 → 칸 채우기(LLM 묶음과 같은 대표 사진 기준) → 임베딩. 실패하면 Error
 async function buildGroupmeansSides(
@@ -442,13 +439,18 @@ async function buildGroupmeansSides(
   };
 }
 
-// KMEANS: K-means 군집 → 취향 캡션(LLM 흐름과 같은 칸 채우기) + 군집 중심 벡터. API 호출 없음
+// KMEANS (노션 B1): K-means 군집 → 군집별 벡터 평균. API 호출 없음
+// 캡션은 설명용으로 LLM 흐름과 같은 칸 채우기 (대표 = 중심과 가장 가까운 사진)
+// 묶음이 1개면 sides를 비워 돌려준다 → MEAN (결정 3)
 function buildCentroidSides(photos: PhotoForPreference[]): LlmSides {
   const captions = photos.map(({ caption }) => caption);
-  const result = clusterPhotoVectors(
-    photos.map(({ embedding }) => embedding),
-    USER_PREFERENCE_CENTROID,
-  );
+  const result = clusterPhotoVectors(photos.map(({ embedding }) => embedding));
+  if (result.clusters.length < 2) {
+    return {
+      sides: [],
+      log: { ...clusterLog(photos, result), single_group: true },
+    };
+  }
   const completed = result.clusters.map((cluster, i) => ({
     cluster,
     ...completePreferenceCaption(
@@ -587,8 +589,10 @@ export async function buildUserPreference(
 
     if (plan === 'KMEANS') {
       const built = buildCentroidSides(photos);
-      method = 'KMEANS';
-      sides = built.sides;
+      if (built.sides.length > 0) {
+        method = 'KMEANS';
+        sides = built.sides;
+      }
       llmLog = { kmeans: built.log };
     }
 

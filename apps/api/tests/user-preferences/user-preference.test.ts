@@ -8,8 +8,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { prisma } from '../../src/lib/prisma.js';
 import {
-  USER_PREFERENCE_CENTROID,
-  USER_PREFERENCE_GROUPMEANS,
+  USER_PREFERENCE_CLUSTER,
   USER_PREFERENCE_LIMITS,
 } from '../../src/modules/user-preferences/user-preference.config.js';
 import {
@@ -232,59 +231,68 @@ describe('PREF · 판단 · 응답 검증 · 칸 채우기 (DB 없음)', () => {
 });
 
 describe('PREF · K-means 군집 (DB 없음)', () => {
-  it('PREF-12 뚜렷한 두 방향이면 2개 군집(큰 군집이 먼저), 대표는 중심과 가장 가까운 사진, 같은 입력이면 같은 결과', () => {
-    // 1~5번: 0번 축 근처, 6~8번: 1번 축 근처. 2번 사진이 0번 축에 가장 가깝다
+  // axis 축 근처 벡터 (k번 칸에 작은 잡음)
+  const near = (axis: number, k: number, noise = 0.1) =>
+    unitVector(
+      axis,
+      Array.from({ length: 10 }, (_, i) => (i === k ? noise : 0)),
+    );
+
+  it('PREF-12 뚜렷한 두 방향(5장 · 4장)이면 2개 군집(큰 군집이 먼저), 대표는 중심과 가장 가까운 사진, 같은 입력이면 같은 결과', () => {
+    // 1~5번: 0번 축 근처 (2번이 잡음이 가장 작아 중심과 가장 가깝다), 6~9번: 1번 축 근처
     const vectors = [
-      unitVector(0, [0, 0.2, 0.1]),
-      unitVector(0, [0, 0.01]),
-      unitVector(0, [0, 0.1, 0, 0.2]),
-      unitVector(0, [0, 0, 0.2]),
-      unitVector(0, [0, 0.15, 0, 0, 0.1]),
-      unitVector(1, [0.1]),
-      unitVector(1, [0, 0, 0.1]),
-      unitVector(1, [0.05, 0, 0, 0.1]),
+      near(0, 2),
+      near(0, 3, 0.01),
+      near(0, 4),
+      near(0, 5),
+      near(0, 6),
+      near(1, 2),
+      near(1, 3),
+      near(1, 4),
+      near(1, 5),
     ];
-    const result = clusterPhotoVectors(vectors, USER_PREFERENCE_CENTROID);
+    const result = clusterPhotoVectors(vectors);
     expect(result.clusters.map((c) => c.photo_numbers)).toEqual([
       [1, 2, 3, 4, 5],
-      [6, 7, 8],
+      [6, 7, 8, 9],
     ]);
     expect(result.clusters[0]!.representative_photo_number).toBe(2);
-    expect(result.silhouette).toBeGreaterThan(0.5);
-    // 중심은 군집 사진 벡터 평균 → 길이 1
-    expect(result.clusters[1]!.centroid).toEqual(meanVector(vectors.slice(5)));
-    expect(clusterPhotoVectors(vectors, USER_PREFERENCE_CENTROID)).toEqual(
-      result,
+    expect(result.silhouette).toBeGreaterThanOrEqual(
+      USER_PREFERENCE_CLUSTER.minSilhouette,
     );
+    // 중심은 군집 사진 벡터 평균 → 길이 1 (노션 B1의 군집별 벡터 평균)
+    expect(result.clusters[1]!.centroid).toEqual(meanVector(vectors.slice(5)));
+    expect(clusterPhotoVectors(vectors)).toEqual(result);
   });
 
-  it('PREF-13 3장 이하는 나누지 않고, 튀는 사진 1장은 버리고, 경계가 흐리면 1개 군집', () => {
-    const three = [unitVector(0), unitVector(1), unitVector(2)];
-    expect(clusterPhotoVectors(three, USER_PREFERENCE_CENTROID)).toMatchObject({
-      clusters: [{ photo_numbers: [1, 2, 3] }],
+  it('PREF-13 노션 B1 · B2 기준: 8장 미만 · 한쪽이 4장 미만 · 실루엣 0.29 미만이면 1개 군집', () => {
+    // 7장: 두 방향이 뚜렷해도 4장 · 4장을 만들 수 없다
+    const seven = [
+      ...[2, 3, 4, 5].map((k) => near(0, k)),
+      ...[2, 3, 4].map((k) => near(1, k)),
+    ];
+    expect(clusterPhotoVectors(seven)).toMatchObject({
+      clusters: [{ photo_numbers: [1, 2, 3, 4, 5, 6, 7] }],
       silhouette: null,
     });
 
-    const withOutlier = [
-      unitVector(0, [0, 0.1]),
-      unitVector(0, [0, 0, 0.1]),
-      unitVector(0, [0, 0.05, 0.05]),
-      unitVector(0, [0, 0, 0, 0.1]),
-      unitVector(5),
+    // 6장 + 2장: 2장 쪽을 떼어 내는 나눔은 허용하지 않는다 → 전체 1개
+    const sixTwo = [
+      ...[2, 3, 4, 5, 6, 7].map((k) => near(0, k)),
+      near(1, 2),
+      near(1, 3),
     ];
-    const dropped = clusterPhotoVectors(withOutlier, USER_PREFERENCE_CENTROID);
-    expect(dropped.clusters.map((c) => c.photo_numbers)).toEqual([
-      [1, 2, 3, 4],
+    const notSplit = clusterPhotoVectors(sixTwo);
+    expect(notSplit.clusters.map((c) => c.photo_numbers)).toEqual([
+      [1, 2, 3, 4, 5, 6, 7, 8],
     ]);
-    expect(dropped.dropped_photo_numbers).toEqual([5]);
 
-    // 4장이 서로 다른 축: 2개 군집으로 나누지 않는다
-    const spread = [0, 1, 2, 3].map((axis) => unitVector(axis));
-    expect(
-      clusterPhotoVectors(spread, USER_PREFERENCE_CENTROID).clusters,
-    ).toHaveLength(1);
+    // 8장이 서로 다른 축: 4 · 4로 나눠도 실루엣이 낮아 1개
+    const spread = [0, 1, 2, 3, 4, 5, 6, 7].map((axis) => unitVector(axis));
+    expect(clusterPhotoVectors(spread).clusters).toHaveLength(1);
+  });
 
-    // 실루엣: 잘 나눈 배정은 1에 가깝고, 서로 다른 축을 묶은 배정은 0 (minSilhouette 미만 → 1개 군집)
+  it('PREF-16 실루엣: 잘 나눈 배정은 1에 가깝고, 서로 다른 축을 묶은 배정은 문턱(0.29) 미만', () => {
     const pairs = [
       unitVector(0),
       unitVector(0, [0, 0.01]),
@@ -292,12 +300,13 @@ describe('PREF · K-means 군집 (DB 없음)', () => {
       unitVector(1, [0.01]),
     ];
     expect(silhouetteScore(pairs, [0, 0, 1, 1])).toBeGreaterThan(0.9);
+    const spread = [0, 1, 2, 3].map((axis) => unitVector(axis));
     expect(silhouetteScore(spread, [0, 0, 1, 1])).toBeLessThan(
-      USER_PREFERENCE_CENTROID.minSilhouette,
+      USER_PREFERENCE_CLUSTER.minSilhouette,
     );
   });
 
-  it('PREF-14 알고리즘별 판단: kmeans는 바뀔 때마다, groupmeans는 8장 · API부터 4건마다, 다른 방식에서 넘어오면 바로', () => {
+  it('PREF-14 알고리즘별 판단: kmeans · groupmeans는 8장부터, kmeans는 바뀔 때마다 · groupmeans는 4건마다, 다른 방식에서 넘어오면 바로', () => {
     const plan = (
       input: Partial<Parameters<typeof planUserPreferenceBuild>[0]>,
     ) =>
@@ -308,8 +317,9 @@ describe('PREF · K-means 군집 (DB 없음)', () => {
         llmEnabled: true,
         ...input,
       });
-    // kmeans: API 스위치와 상관없이 KMEANS, 변화 1건마다
+    // kmeans: API 스위치와 상관없이 KMEANS, 8장 미만이면 MEAN, 변화 1건마다
     expect(plan({ algorithm: 'kmeans', llmEnabled: false })).toBe('KMEANS');
+    expect(plan({ algorithm: 'kmeans', usableLikes: 7 })).toBe('MEAN');
     expect(
       plan({ algorithm: 'kmeans', latest: { method: 'KMEANS' }, changes: 1 }),
     ).toBe('KMEANS');
@@ -334,56 +344,15 @@ describe('PREF · K-means 군집 (DB 없음)', () => {
     expect(plan({ latest: { method: 'KMEANS' } })).toBe('LLM');
     expect(plan({ algorithm: 'mean' })).toBe('MEAN');
   });
-
-  it('PREF-16 groupmeans 군집: 두 군집이 모두 4장 이상인 나눔만 허용, 실루엣 0.29 미만이면 1개', () => {
-    const near = (axis: number, k: number) =>
-      unitVector(
-        axis,
-        Array.from({ length: 8 }, (_, i) => (i === k ? 0.1 : 0)),
-      );
-    // 6장 + 2장: kmeans 규칙은 2장 군집을 허용하지만 groupmeans는 1개 군집
-    const sixTwo = [
-      ...[2, 3, 4, 5, 6, 7].map((k) => near(0, k)),
-      near(1, 2),
-      near(1, 3),
-    ];
-    expect(
-      clusterPhotoVectors(sixTwo, USER_PREFERENCE_CENTROID).clusters,
-    ).toHaveLength(2);
-    expect(
-      clusterPhotoVectors(sixTwo, USER_PREFERENCE_GROUPMEANS),
-    ).toMatchObject({
-      clusters: [{ photo_numbers: [1, 2, 3, 4, 5, 6, 7, 8] }],
-      dropped_photo_numbers: [],
-    });
-
-    // 5장 + 4장, 뚜렷하게 다름 → 2개
-    const fiveFour = [
-      ...[2, 3, 4, 5, 6].map((k) => near(0, k)),
-      ...[2, 3, 4, 5].map((k) => near(1, k)),
-    ];
-    const split = clusterPhotoVectors(fiveFour, USER_PREFERENCE_GROUPMEANS);
-    expect(split.clusters.map((c) => c.photo_numbers)).toEqual([
-      [1, 2, 3, 4, 5],
-      [6, 7, 8, 9],
-    ]);
-    expect(split.silhouette).toBeGreaterThanOrEqual(
-      USER_PREFERENCE_GROUPMEANS.minSilhouette,
-    );
-
-    // 8장이 서로 다른 축: 4 · 4로 나눠도 실루엣이 낮아 1개
-    const spread = [0, 1, 2, 3, 4, 5, 6, 7].map((axis) => unitVector(axis));
-    const single = clusterPhotoVectors(spread, USER_PREFERENCE_GROUPMEANS);
-    expect(single.clusters).toHaveLength(1);
-  });
 });
 
 describe('PREF · 취향 만들기 (테스트 DB, 가짜 LLM)', () => {
-  it('PREF-15 USER_PREFERENCE_ALGORITHM=kmeans면 군집마다 캡션을 채우고 중심 벡터를 저장한다 (LLM · 임베딩 호출 없음)', async () => {
+  it('PREF-15 USER_PREFERENCE_ALGORITHM=kmeans면 군집마다 군집 중심 벡터를 저장하고(캡션은 설명용), 묶음이 1개면 MEAN (LLM · 임베딩 호출 없음)', async () => {
     process.env.USER_PREFERENCE_ALGORITHM = 'kmeans';
     const { userId } = await createUserAccount('PREF15');
     const t0 = new Date();
-    const liked = photoIds.slice(0, 8);
+    // 노션 기준(4장 · 실루엣 0.29)으로 실제로 갈리는 시드 사용자의 좋아요 16장
+    const liked = await splittingSeedLikes();
     await likeMany(userId, liked, t0);
     const callsBefore = fake.llmCalls;
     const now = new Date(t0.getTime() + MINUTE);
@@ -397,10 +366,8 @@ describe('PREF · 취향 만들기 (테스트 DB, 가짜 LLM)', () => {
     });
     const byId = new Map(features.map((f) => [f.photo_id, f]));
     const ordered = [...liked].reverse().map((id) => byId.get(id)!);
-    const expected = clusterPhotoVectors(
-      ordered.map((f) => f.embedding),
-      USER_PREFERENCE_CENTROID,
-    );
+    const expected = clusterPhotoVectors(ordered.map((f) => f.embedding));
+    expect(expected.clusters).toHaveLength(2); // 전제: 2개로 갈린다
 
     const rows = await prisma.user_preferences.findMany({
       where: { user_id: userId, version: now },
@@ -427,10 +394,27 @@ describe('PREF · 취향 만들기 (테스트 DB, 가짜 LLM)', () => {
     });
 
     // 바뀌면 다시 만든다 (MEAN처럼 변화 1건이면 충분)
-    await like(userId, photoIds[8]!, new Date(t0.getTime() + 2 * MINUTE));
+    const extra = photoIds.find((id) => !liked.includes(id))!;
+    await like(userId, extra, new Date(t0.getTime() + 2 * MINUTE));
     expect(
       await buildUserPreference(userId, new Date(t0.getTime() + 3 * MINUTE)),
-    ).toMatchObject({ result: 'SAVED', method: 'KMEANS' });
+    ).toMatchObject({ result: 'SAVED' });
+
+    // 한 스타일 8장이면 묶음 1개 → MEAN (결정 3)
+    const single = await createUserAccount('PREF15B');
+    const oneStyle = await stylePhotos(
+      { look: 'CINEMATIC', exposure: 'LOW_KEY' },
+      8,
+    );
+    await likeMany(single.userId, oneStyle, t0);
+    expect(
+      clusterPhotoVectors(
+        (await likedFeatures(oneStyle)).map((f) => f.embedding),
+      ).clusters,
+    ).toHaveLength(1); // 전제: 나뉘지 않는다
+    expect(
+      await buildUserPreference(single.userId, new Date(t0.getTime() + MINUTE)),
+    ).toMatchObject({ result: 'SAVED', method: 'MEAN', sides: 1 });
   });
 
   // 서로 다른 스타일 사진 (군집이 갈리도록)
@@ -464,7 +448,7 @@ describe('PREF · 취향 만들기 (테스트 DB, 가짜 LLM)', () => {
       });
       const vectors = likes.map((l) => l.photo.feature?.embedding ?? []);
       if (vectors.some((v) => v.length !== 128)) continue;
-      const result = clusterPhotoVectors(vectors, USER_PREFERENCE_GROUPMEANS);
+      const result = clusterPhotoVectors(vectors);
       if (result.clusters.length === 2) {
         return likes.map(({ photo_id }) => photo_id).reverse();
       }
@@ -491,10 +475,7 @@ describe('PREF · 취향 만들기 (테스트 DB, 가짜 LLM)', () => {
     await likeMany(userId, liked, t0);
 
     const ordered = await likedFeatures(liked);
-    const expected = clusterPhotoVectors(
-      ordered.map((f) => f.embedding),
-      USER_PREFERENCE_GROUPMEANS,
-    );
+    const expected = clusterPhotoVectors(ordered.map((f) => f.embedding));
     expect(expected.clusters).toHaveLength(2); // 전제: 두 스타일이 갈린다
 
     const [llmBefore, embedBefore] = [fake.llmCalls, fake.embedCalls];
@@ -558,10 +539,7 @@ describe('PREF · 취향 만들기 (테스트 DB, 가짜 LLM)', () => {
     await likeMany(userId, liked, t0);
     const ordered = await likedFeatures(liked);
     expect(
-      clusterPhotoVectors(
-        ordered.map((f) => f.embedding),
-        USER_PREFERENCE_GROUPMEANS,
-      ).clusters,
+      clusterPhotoVectors(ordered.map((f) => f.embedding)).clusters,
     ).toHaveLength(1); // 전제: 한 스타일이라 나뉘지 않는다
 
     const embedBefore = fake.embedCalls;
