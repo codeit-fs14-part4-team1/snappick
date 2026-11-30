@@ -28,6 +28,7 @@ export const loginRateLimit = rateLimit({
   windowMs: LOGIN_WINDOW_MS,
   limit: LOGIN_MAX_FAILURES,
   skipSuccessfulRequests: true,
+  requestWasSuccessful: (_req, res) => res.statusCode !== 401,
   skip: (req) => getLoginEmail(req) === null,
   keyGenerator: (req) => `login:${getLoginEmail(req)}`,
   standardHeaders: 'draft-7',
