@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 
-import Button from '@/components/ui/Button';
+import PageContainer from '@/components/layout/PageContainer';
 import StateMessage from '@/components/ui/StateMessage';
 
 import { useAuth } from '@/features/auth/context/AuthContext';
@@ -13,7 +13,12 @@ import { ApiError } from '@/lib/api';
 
 import { socialLogin, socialSignup } from '../api';
 import { takeReturnPath } from '../returnPath';
-import { consumeSocialAuth } from '../socialAuth';
+import {
+  consumeSocialAuth,
+  SocialAuthExpiredError,
+  startSocialAuth,
+} from '../socialAuth';
+import styles from './SocialAuthCallback.module.css';
 import type {
   SocialAuthIntent,
   SocialAuthResponse,
@@ -50,8 +55,15 @@ type CallbackSuccess = {
   linkedAccountId?: string;
 };
 
+// 요청 정보가 만료되어 같은 목적으로 새 인증을 시작해야 하는 경우
+type CallbackRestart = {
+  status: 'restart';
+  provider: PendingSocialAuth['provider'];
+  intent: CallbackIntent;
+};
+
 type CallbackResult =
-  CallbackSuccess | { status: 'cancelled' } | CallbackFailure;
+  CallbackSuccess | { status: 'cancelled' } | CallbackFailure | CallbackRestart;
 
 // 검증된 소셜 인증 요청 정보를 관리함
 type PreparedCallback =
@@ -60,7 +72,8 @@ type PreparedCallback =
       pendingAuth: PendingSocialAuth;
       input: SocialLoginInput;
     }
-  | CallbackFailure;
+  | CallbackFailure
+  | CallbackRestart;
 
 const LOGIN_TARGET: RetryTarget = {
   href: '/login',
@@ -257,7 +270,26 @@ function prepareSocialAuth(): PreparedCallback {
   // 최초 인증 요청과 콜백의 state 및 주소를 검증함
   try {
     pendingAuth = consumeSocialAuth(state);
-  } catch {
+  } catch (error) {
+    // 이 탭에서 시작한 요청이 만료된 경우 원래 목적(로그인·가입·연결)으로 새 인증을 시작함
+    if (error instanceof SocialAuthExpiredError) {
+      // 제공자 화면에서 취소했거나 오류가 난 경우는 새 인증 창을 띄우지 않고 원래 흐름으로 안내함
+      if (searchParams.has('error')) {
+        return createFailure(
+          searchParams.get('error') === 'access_denied'
+            ? '소셜 인증이 취소되었어요.'
+            : '소셜 인증을 완료하지 못했어요.',
+          getRetryTarget(error.intent),
+        );
+      }
+
+      return {
+        status: 'restart',
+        provider: error.provider,
+        intent: error.intent,
+      };
+    }
+
     return createFailure(
       '소셜 인증 요청이 만료되었거나 올바르지 않아요. 다시 시도해 주세요.',
     );
@@ -308,7 +340,7 @@ async function completeSocialAuth(
     return { status: 'cancelled' };
   }
 
-  if (callback.status === 'error') {
+  if (callback.status === 'error' || callback.status === 'restart') {
     return callback;
   }
 
@@ -401,6 +433,9 @@ export default function SocialAuthCallback() {
 
   const [failure, setFailure] = useState<CallbackFailure | null>(null);
 
+  // 만료된 요청을 새 인증으로 다시 시작하는 동안 안내 문구를 바꿈
+  const [isRestarting, setIsRestarting] = useState(false);
+
   const activeRef = useRef(false);
 
   // 세션 복원 중에도 검증된 콜백 정보를 유지함
@@ -468,6 +503,22 @@ export default function SocialAuthCallback() {
           }
 
           router.replace(result.href);
+        } else if (result.status === 'restart') {
+          // 새 state로 같은 목적의 인증을 시작해 제공자 인증 창으로 이동함
+          try {
+            setIsRestarting(true);
+            startSocialAuth(result.provider, result.intent);
+          } catch (error) {
+            setIsRestarting(false);
+            setFailure(
+              createFailure(
+                error instanceof Error && error.message
+                  ? error.message
+                  : '소셜 인증을 다시 시작하지 못했어요. 다시 시도해 주세요.',
+                getRetryTarget(result.intent),
+              ),
+            );
+          }
         } else if (result.status === 'error') {
           // 연결 결과를 내 정보 화면에서 표시하도록 이동함
           if (result.presentation === 'toast') {
@@ -490,24 +541,31 @@ export default function SocialAuthCallback() {
     return cleanup;
   }, [login, authStatus, user, fetchWithAuth, queryClient, router]);
 
+  // 404·403 공통 안내와 같은 레이아웃(PageContainer + StateMessage)으로 진행·오류 상태를 표시함
   return (
-    <section aria-label="소셜 인증">
+    <PageContainer>
       {failure ? (
-        <>
-          <p role="alert">{failure.message}</p>
-
-          <Button
-            variant="outline"
-            size="md"
-            fullWidth
-            onClick={() => router.replace(failure.target.href)}
-          >
-            {failure.target.label}
-          </Button>
-        </>
+        <StateMessage
+          className={styles.state}
+          role="alert"
+          title={failure.message}
+          button={{
+            label: failure.target.label,
+            // 오류 화면으로 뒤로가기 되지 않도록 replace로 이동함
+            onClick: () => router.replace(failure.target.href),
+          }}
+        />
       ) : (
-        <StateMessage title="소셜 인증을 처리하고 있어요." role="status" />
+        <StateMessage
+          className={styles.state}
+          role="status"
+          title={
+            isRestarting
+              ? '인증 요청이 만료되어 다시 연결하고 있어요.'
+              : '소셜 인증을 처리하고 있어요.'
+          }
+        />
       )}
-    </section>
+    </PageContainer>
   );
 }
