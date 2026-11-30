@@ -95,6 +95,25 @@
   overflow-wrap: anywhere;
 }
 
+/* 유효 기간이 지난 결과물 링크: 오류 색상과 취소선 */
+.linkValueExpired {
+  color: var(--color-danger);
+  text-decoration: line-through;
+}
+
+/* 만료 표시 (열기 버튼 자리, 링크 연결 없음) */
+.linkExpired {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-danger);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
 /* 결과물 링크 열기 버튼 */
 .linkOpenButton {
   display: inline-flex;
