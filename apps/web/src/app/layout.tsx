@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
 import AuthHeader from '@/features/auth/components/AuthHeader';
+import Footer from '@/components/layout/Footer';
 
 // Pretendard 가변 글꼴 (weight 범위를 적어야 WebKit에서 굵기가 제대로 그려짐)
 const pretendard = localFont({
@@ -29,6 +30,7 @@ export default function RootLayout({
         <Providers>
           <AuthHeader />
           <main id="main-content">{children}</main>
+          <Footer />
         </Providers>
       </body>
     </html>
