@@ -3,8 +3,20 @@
   width: 100%;
   margin-inline: auto;
 
-  /* 데스크톱 기준 상단 여백 적용 */
+  /* 페이지 첫 섹션 위 여백 (MY픽 등 다른 페이지와 같은 기준) */
   padding-top: 56px;
+}
+
+@media (max-width: 1199px) {
+  .container {
+    padding-top: 32px;
+  }
+}
+
+@media (max-width: 767px) {
+  .container {
+    padding-top: 24px;
+  }
 }
 
 /* 프로필 이미지, 작가 정보, 버튼을 3열 그리드로 배치 */

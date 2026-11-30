@@ -1,8 +1,7 @@
-/* 리뷰 영역과 페이지 하단 여백 */
+/* 리뷰 영역 */
 .reviews {
   width: 100%;
   margin-top: 48px;
-  padding-bottom: calc(120px - var(--page-padding, 0px));
 }
 
 /* 리뷰 제목, 평균 평점, 리뷰 수 배치 */
