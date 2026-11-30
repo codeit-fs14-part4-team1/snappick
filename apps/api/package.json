@@ -13,6 +13,7 @@
     "postinstall": "prisma generate",
     "s3:check": "tsx scripts/s3-check.ts",
     "seed:photo-features": "tsx scripts/photo-features/make-photo-features-seed.ts",
+    "captions:backfill": "tsx scripts/photo-features/backfill-captions.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
