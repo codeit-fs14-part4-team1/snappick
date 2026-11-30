@@ -477,23 +477,30 @@ export default function PhotographerProfilePage() {
   };
 
   // 서버 저장을 마친 뒤 준비 상태·프로필·상품 목록을 한 번씩만 다시 조회함
-  // 지금 화면에 없는 작가·상품 조회 데이터(목록, 저장한 작가 등)는 다음에 볼 때 다시 조회하도록 표시만 함
-  const refreshAfterSave = async (productsChanged: boolean) => {
+  // 변경 요청이 있었던 조회 데이터만 다음에 볼 때 다시 조회하도록 표시함
+  const refreshAfterSave = async (
+    serverChangeRequested: boolean,
+    productChangeRequested: boolean,
+  ) => {
     await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.photographers.all,
-        refetchType: 'none',
-      }),
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.products.all,
-        refetchType: 'none',
-      }),
+      serverChangeRequested
+        ? queryClient.invalidateQueries({
+            queryKey: queryKeys.photographers.all,
+            refetchType: 'none',
+          })
+        : undefined,
+      productChangeRequested
+        ? queryClient.invalidateQueries({
+            queryKey: queryKeys.products.all,
+            refetchType: 'none',
+          })
+        : undefined,
     ]);
 
     return Promise.all([
       readinessQuery.refetch(),
       refetchPhotographer(),
-      productsChanged ? productsQuery.refetch() : undefined,
+      productChangeRequested ? productsQuery.refetch() : undefined,
     ]);
   };
 
@@ -536,6 +543,7 @@ export default function PhotographerProfilePage() {
 
     setIsSavingEdit(true);
     let requestedServerChange = false;
+    let requestedProductChange = false;
 
     // 오류 안내에 쓸 현재 저장 단계
     let stage: SaveStage = '프로필을';
@@ -590,13 +598,16 @@ export default function PhotographerProfilePage() {
 
       // 최대 3개 제한을 유지하기 위해 삭제를 신규 등록보다 먼저 처리함
       stage = '촬영 상품을';
+      requestedProductChange =
+        deletedProducts.length + updatedProducts.length + newProducts.length >
+        0;
+      requestedServerChange ||= requestedProductChange;
+
       for (const product of deletedProducts) {
-        requestedServerChange = true;
         await deleteMutation.mutateAsync(product.productId);
       }
 
       for (const product of updatedProducts) {
-        requestedServerChange = true;
         await saveMutation.mutateAsync({
           productId: product.productId,
           input: toProductInput(product),
@@ -604,14 +615,13 @@ export default function PhotographerProfilePage() {
       }
 
       for (const product of newProducts) {
-        requestedServerChange = true;
         await saveMutation.mutateAsync({ input: toProductInput(product) });
       }
 
       // 저장 요청마다 다시 조회하지 않고, 모든 저장을 마친 뒤 한 번만 최신 상태를 조회함
       const [readinessResult] = await refreshAfterSave(
-        deletedProducts.length + updatedProducts.length + newProducts.length >
-          0,
+        requestedServerChange,
+        requestedProductChange,
       );
 
       if (readinessResult.isError || !readinessResult.data) {
@@ -646,7 +656,9 @@ export default function PhotographerProfilePage() {
       if (requestedServerChange) {
         // 여러 개별 API 요청은 트랜잭션이 아니므로 일부 저장됐을 수 있음
         // 실제 서버 데이터를 재조회한 뒤 편집을 종료하여 잘못된 취소를 막음
-        await refreshAfterSave(true).catch(() => undefined);
+        await refreshAfterSave(true, requestedProductChange).catch(
+          () => undefined,
+        );
         setIsEditingProfile(false);
         setEditDraft(null);
         showToast(
