@@ -45,7 +45,7 @@ import { parsePreferenceResponse } from './user-preference-response.js';
  *   kmeans (B1): (8장 이상) 벡터 K-means 묶음(B2와 같은 기준) → 군집별 벡터 평균, API 없음 (KMEANS)
  *   mean (B0): 좋아요 사진 벡터 평균 (MEAN)
  * llm · groupmeans를 못 쓰거나(꺼짐 · 장수 부족 · 실패 · 상한) 어느 방식이든 묶음이 1개면 MEAN (결정 3: 취향 1개 유저는 단순 평균)
- * → user_preferences에 한 세트(1~2행) 저장 (최신 2세트 + 최근 1시간 세트 보관) → 로그 1줄
+ * → user_preferences에 한 세트(1~2행) 저장 (사용자마다 최신 10세트 보관) → 로그 1줄
  *
  * 언제 만드나: 추천 피드 첫 페이지(커서 없음 = 새로고침)를 일반 사용자가 요청할 때만 (feeds.service getPhotos)
  * - 좋아요 · 취소는 기록(photo_likes · user_interactions)만 하고 여기를 부르지 않는다. 주기 배치도 없다
@@ -233,7 +233,7 @@ export async function getUserPreferences(userId: string, version?: Date) {
 /**
  * 피드 기준 시각(baseTime) 당시의 취향: at 이전에 만든 세트 중 가장 최근
  * 추천 피드는 첫 페이지 시각을 커서에 담아 순서를 고정하므로, 같은 시각이면 스크롤 내내 같은 세트를 쓴다
- * (스크롤 중 좋아요로 새 세트가 생겨도 새로고침 전까지는 반영하지 않음. 보관 규칙이 1시간 동안 세트를 남긴다)
+ * (새 세트는 새로고침 때만 생긴다. 다른 탭 · 기기에서 새로 만들어도 최신 10세트 안이면 남아 있다)
  */
 export async function getUserPreferencesAt(userId: string, at: Date) {
   const latest = await prisma.user_preferences.findFirst({
@@ -361,18 +361,16 @@ async function saveSet(
         source_interaction_at: sourceInteractionAt,
       })),
     });
-    // 최신 2세트와 최근 1시간 안의 세트를 빼고 지운다
+    // 최신 10세트를 넘으면 가장 오래된 버전부터 지운다
     const versions = await tx.user_preferences.findMany({
       where: { user_id: userId },
       distinct: ['version'],
       orderBy: { version: 'desc' },
       select: { version: true },
     });
-    const keepAfter = version.getTime() - USER_PREFERENCE.keepRecentMs;
     const old = versions
       .slice(USER_PREFERENCE.keepVersions)
-      .map(({ version: v }) => v)
-      .filter((v) => v.getTime() < keepAfter);
+      .map(({ version: v }) => v);
     if (old.length > 0) {
       await tx.user_preferences.deleteMany({
         where: { user_id: userId, version: { in: old } },

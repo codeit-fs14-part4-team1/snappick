@@ -646,7 +646,7 @@ describe('PREF · 취향 만들기 (테스트 DB, 가짜 LLM)', () => {
     }
   });
 
-  it('PREF-06 LLM 취향은 좋아요 · 취소 4건이 쌓일 때만 다시 만들고, 1시간 지난 세트는 최신 2개만 남긴다', async () => {
+  it('PREF-06 LLM 취향은 좋아요 · 취소 4건이 쌓일 때만 다시 만들고, 피드용 조회는 최신 · 커서 버전을 돌려준다', async () => {
     enableLlm();
     const { userId } = await createUserAccount('PREF06');
     const t0 = new Date();
@@ -670,7 +670,7 @@ describe('PREF · 취향 만들기 (테스트 DB, 가짜 LLM)', () => {
       await buildUserPreference(userId, new Date(t0.getTime() + 2 * HOUR)),
     ).toMatchObject({ method: 'LLM' });
 
-    // 4건 더 → 세 번째 세트. 최신 2개가 아니고 1시간이 지난 첫 세트는 지워진다
+    // 4건 더 → 세 번째 세트 (최신 10세트 안이라 앞 세트도 남는다)
     await likeMany(
       userId,
       photoIds.slice(12, 16),
@@ -680,9 +680,10 @@ describe('PREF · 취향 만들기 (테스트 DB, 가짜 LLM)', () => {
     expect((await versions(userId)).map((v) => v.version)).toEqual([
       t0.getTime() + 3 * HOUR,
       t0.getTime() + 2 * HOUR,
+      t0.getTime() + 10 * MINUTE,
     ]);
 
-    // 피드용 조회: 최신 / 커서에 적힌 직전 버전 / 지워진 버전
+    // 피드용 조회: 최신 / 커서에 적힌 직전 버전 / 없는 버전
     const latest = await getUserPreferences(userId);
     expect(latest?.version.getTime()).toBe(t0.getTime() + 3 * HOUR);
     expect(latest?.embeddings).toHaveLength(2);
@@ -692,7 +693,7 @@ describe('PREF · 취향 만들기 (테스트 DB, 가짜 LLM)', () => {
     );
     expect(previous?.version.getTime()).toBe(t0.getTime() + 2 * HOUR);
     expect(
-      await getUserPreferences(userId, new Date(t0.getTime() + 10 * MINUTE)),
+      await getUserPreferences(userId, new Date(t0.getTime() + 15 * MINUTE)),
     ).toBeNull();
   });
 
@@ -792,18 +793,20 @@ describe('PREF · 취향 만들기 (테스트 DB, 가짜 LLM)', () => {
     expect(await versions(userId)).toHaveLength(0);
   });
 
-  it('PREF-11 MEAN은 좋아요마다 다시 만들지만, 1시간 안에 만든 세트는 지우지 않아 스크롤 중 커서의 세트가 남는다', async () => {
+  it('PREF-11 보관은 최신 10세트: 넘으면 가장 오래된 버전부터 지우고, 10세트 안의 커서 버전은 남는다', async () => {
     const { userId } = await createUserAccount('PREF11');
     const t0 = new Date();
-    await like(userId, photoIds[0]!, t0);
-    const pinned = new Date(t0.getTime() + MINUTE);
-    await buildUserPreference(userId, pinned);
-    // 같은 스크롤 중 좋아요 2번 → MEAN 세트 2개 더
-    await like(userId, photoIds[1]!, new Date(t0.getTime() + 2 * MINUTE));
-    await buildUserPreference(userId, new Date(t0.getTime() + 3 * MINUTE));
-    await like(userId, photoIds[2]!, new Date(t0.getTime() + 4 * MINUTE));
-    await buildUserPreference(userId, new Date(t0.getTime() + 5 * MINUTE));
-    expect(await versions(userId)).toHaveLength(3);
-    expect((await getUserPreferences(userId, pinned))?.version).toEqual(pinned);
+    const at = (n: number) => new Date(t0.getTime() + n * MINUTE);
+    // MEAN은 변화마다 다시 만든다 → 좋아요 + 만들기 12번 = 세트 12개를 만들려 함
+    for (let i = 0; i < 12; i += 1) {
+      await like(userId, photoIds[i]!, at(i * 2));
+      await buildUserPreference(userId, at(i * 2 + 1));
+    }
+    const kept = (await versions(userId)).map((v) => v.version);
+    expect(kept).toHaveLength(10);
+    // 가장 오래된 2개(첫 · 둘째 세트)만 지워졌다
+    expect(kept.at(-1)).toBe(at(5).getTime());
+    expect(await getUserPreferences(userId, at(1))).toBeNull();
+    expect((await getUserPreferences(userId, at(5)))?.version).toEqual(at(5));
   });
 });
