@@ -365,22 +365,24 @@ export default function PhotographerReviews({
                         {replyComment.length} / 1000
                       </p>
                       <div className={styles.replyEditorButtons}>
-                        <button
+                        <Button
                           type="button"
-                          className={styles.replyCancelButton}
+                          variant="outline"
+                          size="sm"
                           onClick={handleCancelReply}
                           disabled={isSavingReply}
                         >
                           취소
-                        </button>
+                        </Button>
 
-                        <button
+                        <Button
                           type="submit"
-                          className={styles.replySubmitButton}
+                          variant="primary"
+                          size="sm"
                           disabled={isSavingReply || !replyComment.trim()}
                         >
                           {isSavingReply ? '수정 중...' : '수정 완료'}
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   </form>
@@ -448,7 +450,7 @@ export default function PhotographerReviews({
                   {replyReviewId === review.reviewId ? (
                     // 답글 작성 중에는 입력 영역을 표시함
                     <form
-                      className={`${styles.replyEditor} ${styles.replyCreateEditor}`}
+                      className={styles.replyEditor}
                       onSubmit={(event) => {
                         event.preventDefault();
                         void handleSubmitReply();
@@ -479,35 +481,38 @@ export default function PhotographerReviews({
                           {replyComment.length} / 1000
                         </p>
                         <div className={styles.replyEditorButtons}>
-                          <button
+                          <Button
                             type="button"
-                            className={styles.replyCancelButton}
+                            variant="outline"
+                            size="sm"
                             onClick={handleCancelReply}
                             disabled={isSavingReply}
                           >
                             취소
-                          </button>
+                          </Button>
 
-                          <button
+                          <Button
                             type="submit"
-                            className={styles.replySubmitButton}
+                            variant="primary"
+                            size="sm"
                             disabled={isSavingReply || !replyComment.trim()}
                           >
                             {isSavingReply ? '등록 중...' : '등록'}
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     </form>
                   ) : (
                     // 답글을 작성하지 않은 경우 작성 버튼을 표시함
-                    <button
+                    <Button
                       type="button"
-                      className={styles.replyWriteButton}
+                      variant="outline"
+                      size="sm"
                       onClick={() => handleStartReply(review.reviewId)}
                       disabled={isSavingReply}
                     >
                       답글 작성
-                    </button>
+                    </Button>
                   )}
                 </div>
               )}

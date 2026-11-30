@@ -10,7 +10,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 16px;
-  margin-bottom: 8px;
+  margin-bottom: 16px;
 }
 
 /* 리뷰 제목 */
@@ -40,7 +40,7 @@
 .reviewList {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -49,8 +49,17 @@
 /* 리뷰 항목 사이에 구분선을 표시함 */
 .reviewItem {
   min-width: 0;
-  padding: 24px 0;
-  border-bottom: 1px solid var(--color-border);
+  padding: 16px 0;
+}
+
+/* 리뷰 헤더 바로 아래는 헤더 간격(16px)만 */
+.reviewItem:first-child {
+  padding-top: 0;
+}
+
+/* 리뷰와 리뷰 사이에만 연한 회색 줄 */
+.reviewItem + .reviewItem {
+  border-top: 1px solid var(--color-bg-subtle);
 }
 
 /* 리뷰 작성자와 작성일 배치 */
@@ -58,8 +67,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 8px;
+  margin-bottom: 2px;
 }
 
 /* 리뷰 작성자 */
@@ -79,11 +88,11 @@
 
 /* 개별 리뷰 별점 */
 .stars {
-  margin-bottom: 12px;
+  margin-bottom: 8px;
   color: var(--color-accent);
   font-size: 15px;
   letter-spacing: 0;
-  line-height: 24px;
+  line-height: 20px;
 }
 
 /* 리뷰 본문 */
@@ -91,14 +100,14 @@
   margin: 0;
   color: var(--color-text-primary);
   font-size: 14px;
-  line-height: 22px;
+  line-height: 24px;
   overflow-wrap: anywhere;
 }
 
 /* 작가 답글 박스 */
 .reply {
   margin-top: 12px;
-  padding: 16px 20px;
+  padding: 14px 16px;
   border-radius: 12px;
   background-color: var(--color-bg-subtle);
 }
@@ -109,7 +118,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   justify-content: space-between;
 }
 
@@ -203,27 +212,6 @@
   margin-top: 20px;
 }
 
-/* 답글 작성 버튼 */
-.replyWriteButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 36px;
-  padding: 8px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  background-color: var(--color-bg-base);
-  color: var(--color-text-primary);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* 답글 작성 버튼 마우스 호버 */
-.replyWriteButton:hover {
-  background-color: var(--color-bg-subtle);
-}
-
 /* 답글 작성 및 수정 입력 영역 표시 */
 .replyEditor {
   display: flex;
@@ -293,63 +281,6 @@
   gap: 8px;
 }
 
-/* 답글 작성 및 수정 취소 버튼 */
-.replyCancelButton {
-  min-height: 32px;
-  padding: 6px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  background-color: var(--color-bg-base);
-  color: var(--color-text-primary);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* 답글 등록 및 수정 완료 버튼 */
-.replySubmitButton {
-  min-height: 32px;
-  padding: 6px 12px;
-  border: none;
-  border-radius: 8px;
-  background-color: var(--color-text-primary);
-  color: var(--color-bg-base);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.replyCreateEditor :is(.replyCancelButton, .replySubmitButton) {
-  display: flex;
-  height: 32px;
-  align-items: center;
-  justify-content: center;
-  padding: 0 14px;
-  font-family: 'Noto Sans KR', sans-serif;
-  font-size: 13px;
-  font-style: normal;
-  font-weight: 500;
-  line-height: 20px;
-}
-
-.replyCreateEditor .replyCancelButton {
-  border: 1px solid var(--color-border, #e5e5e5);
-  background: var(--color-bg-base, #fff);
-  color: var(--color-text-primary, #111);
-}
-
-.replyCreateEditor .replySubmitButton {
-  background: var(--color-primary, #353535);
-}
-
-/* 저장 중 비활성화된 버튼 */
-.replyWriteButton:disabled,
-.replyCancelButton:disabled,
-.replySubmitButton:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 /* 모바일 답글 작성 영역 */
 @media (max-width: 767px) {
   .replyEditor {
@@ -365,8 +296,7 @@
     width: 100%;
   }
 
-  .replyCancelButton,
-  .replySubmitButton {
+  .replyEditorButtons > * {
     flex: 1;
   }
 }
@@ -388,6 +318,23 @@
 
 @media (max-width: 767px) {
   .rating {
+    font-size: 18px;
+  }
+}
+
+/* 모바일: 섹션 간격 · 제목 크기 */
+@media (max-width: 767px) {
+  .reviews {
+    margin-top: 32px;
+  }
+
+  /* 섹션 제목은 작가 소개 · AI 리뷰 요약과 같은 18px (평균 평점과 같은 크기) */
+  .title,
+  .rating {
+    line-height: 26px;
+  }
+
+  .title {
     font-size: 18px;
   }
 }
