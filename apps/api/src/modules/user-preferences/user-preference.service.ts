@@ -55,7 +55,9 @@ import { parsePreferenceResponse } from './user-preference-response.js';
  * - 비용 장치(LLM · GROUPMEANS 공통): 같은 사용자 1분 간격, 사용자별 하루 20회, 전체 하루 200회. 걸리면 마지막 취향을 그대로 쓴다
  *
  * 사진 캡션 · 벡터는 photo_features에서 읽는다. 캡션이 없는 사진(분석 전 · 실패)은 빼고 센다
- * 저장 작가는 넣지 않는다 (결정 5: 취향 2개를 MAX로 합쳐 priority를 쓸 곳이 없음)
+ * 저장 작가는 넣지 않는다 (priority를 쓸 곳이 없음)
+ * - 피드는 취향 2개를 5:5로 섞는다 (노션 "사용자 벡터 로직 테스트 결과(3)"의 평가 방식, priority KEEP과 같음)
+ * - 결정 5는 취향 2개를 MAX로 합치는 방식이었으나, 흔한 스타일의 취향이 모든 사진과 가까워 다른 취향이 묻혀 5:5로 바꿨다
  */
 
 type PhotoForPreference = {

@@ -6,6 +6,7 @@ import { nextCursor, readCursorTime, readOffset } from '../../utils/cursor.js';
 import { HttpError } from '../../utils/http-error.js';
 import {
   finalScores,
+  interleave,
   spreadPhotographers,
 } from '../recommendations/feed-score.js';
 import { getUserPreferencesAt } from '../user-preferences/user-preference.service.js';
@@ -222,7 +223,7 @@ function assertValues(
 const unique = <T>(values: T[]): T[] => [...new Set(values)];
 
 /**
- * 추천순 점수 (사진 id → 최종 점수)
+ * 추천순 점수 (사진 id → 최종 점수). 취향이 2개면 취향마다 하나씩 (1번 취향부터)
  * 순위 비율이 필터마다 달라지지 않게 필터와 상관없이 전체 사진으로 계산한다
  * baseTime 이후에 올라온 사진은 빼서, 스크롤 도중 새 사진 때문에 다른 사진의 비율이 바뀌지 않게 한다
  * 가치 점수 행이 없는 사진(등록 때 행을 못 만든 경우)은 같은 작가의 다른 사진 값으로 채운다
@@ -232,7 +233,7 @@ const unique = <T>(values: T[]): T[] => [...new Set(values)];
 async function recommendedScores(
   baseTime: Date,
   userId: string | null,
-): Promise<Map<string, number>> {
+): Promise<Map<string, number>[]> {
   // ① 취향 유사도: 일반 사용자이고 기준 시각 당시 취향이 있을 때만
   const preference = userId
     ? await getUserPreferencesAt(userId, baseTime)
@@ -252,44 +253,42 @@ async function recommendedScores(
       ...(preference && { feature: { select: { embedding: true } } }),
     },
   });
-  // 취향이 2개면 더 가까운 쪽 (결정 5: MAX). 사진 · 취향 벡터 모두 길이 1이라 내적 = 코사인
-  const similarities = preference
-    ? new Map(
+  // 취향마다 따로 유사도를 구한다 (사진 · 취향 벡터 모두 길이 1이라 내적 = 코사인)
+  // 2개를 한 점수로 합치지 않고 취향별 목록을 5:5로 섞는다 (getPhotos의 interleave)
+  const similaritiesBySide = (preference?.embeddings ?? []).map(
+    (h) =>
+      new Map(
         photos.flatMap((photo) => {
           const embedding = photo.feature?.embedding ?? [];
           if (embedding.length === 0) return [];
           return [
             [
               photo.id,
-              Math.max(
-                ...preference.embeddings.map((h) =>
-                  h.reduce((sum, x, i) => sum + x * (embedding[i] ?? 0), 0),
-                ),
-              ),
+              h.reduce((sum, x, i) => sum + x * (embedding[i] ?? 0), 0),
             ],
           ];
         }),
-      )
-    : undefined;
+      ),
+  );
   const byPhotographer = new Map(
     photos.flatMap(({ photographer_id, valueScore }) =>
       valueScore ? [[photographer_id, valueScore]] : [],
     ),
   );
-  return finalScores(
-    photos.map((photo) => {
-      const score =
-        photo.valueScore ?? byPhotographer.get(photo.photographer_id);
-      return {
-        photoId: photo.id,
-        photoScore: photo.valueScore?.photo_score ?? 0,
-        photographerScore: score?.photographer_score ?? 0,
-        isNewPhotographer: score?.is_new_photographer ?? false,
-      };
-    }),
-    undefined,
-    similarities,
-  );
+  const valueScores = photos.map((photo) => {
+    const score = photo.valueScore ?? byPhotographer.get(photo.photographer_id);
+    return {
+      photoId: photo.id,
+      photoScore: photo.valueScore?.photo_score ?? 0,
+      photographerScore: score?.photographer_score ?? 0,
+      isNewPhotographer: score?.is_new_photographer ?? false,
+    };
+  });
+  return similaritiesBySide.length > 0
+    ? similaritiesBySide.map((similarities) =>
+        finalScores(valueScores, undefined, similarities),
+      )
+    : [finalScores(valueScores)];
 }
 
 export async function getPhotos(query: PhotosQuery, viewer: Viewer) {
@@ -391,9 +390,20 @@ export async function getPhotos(query: PhotosQuery, viewer: Viewer) {
       (a, b) => b._count.photoLike - a._count.photoLike || byLatest(a, b),
     );
   } else if (baseTime) {
-    const scores = await recommendedScores(baseTime, viewer.userId);
-    const scoreOf = (id: string) => scores.get(id) ?? 0;
-    candidates.sort((a, b) => scoreOf(b.id) - scoreOf(a.id) || byLatest(a, b));
+    // 취향이 2개면 취향별로 정렬한 목록을 한 장씩 번갈아 섞는다 (5:5)
+    const sorted = (await recommendedScores(baseTime, viewer.userId)).map(
+      (scores) => {
+        const scoreOf = (id: string) => scores.get(id) ?? 0;
+        return [...candidates].sort(
+          (a, b) => scoreOf(b.id) - scoreOf(a.id) || byLatest(a, b),
+        );
+      },
+    );
+    candidates.splice(
+      0,
+      candidates.length,
+      ...interleave(sorted, ({ id }) => id),
+    );
   }
   // 추천순은 정렬한 전체 목록에서 같은 작가가 연달아 나오지 않게 한 번 더 조정한다
   const ordered = isRecommended
