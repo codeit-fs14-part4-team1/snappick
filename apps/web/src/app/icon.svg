@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <defs>
+    <radialGradient id="orb" cx="40%" cy="34%" r="78%">
+      <stop offset="0" stop-color="#2c3424"/>
+      <stop offset="0.5" stop-color="#454e39"/>
+      <stop offset="0.85" stop-color="#626c56"/>
+      <stop offset="1" stop-color="#58614c"/>
+    </radialGradient>
+    <linearGradient id="sage" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8eed4"/>
+      <stop offset="1" stop-color="#c4cea6"/>
+    </linearGradient>
+  </defs>
+  <circle cx="16" cy="16" r="15.5" fill="url(#orb)"/>
+  <path d="M16 4.03L18.736 13.264L27.97 16L18.736 18.736L16 27.97L13.264 18.736L4.03 16L13.264 13.264Z" fill="url(#sage)"/>
+</svg>
