@@ -37,6 +37,26 @@ export function percentileRanks(values: number[]): number[] {
 }
 
 /**
+ * 취향 2개 섞기 (노션 "사용자 벡터 로직 테스트 결과(3)": 취향 2개면 5:5)
+ * 취향마다 따로 정렬한 목록을 앞에서부터 한 장씩 번갈아 꺼낸다 (1번 목록부터). 이미 꺼낸 사진은 건너뛴다
+ * 취향마다 유사도 기준선이 달라(흔한 스타일의 취향은 모든 사진과 가깝다) 한 점수로 합치면 한쪽 취향이 묻힌다
+ */
+export function interleave<T>(lists: T[][], keyOf: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  const result: T[] = [];
+  const longest = Math.max(0, ...lists.map((list) => list.length));
+  for (let i = 0; i < longest; i += 1) {
+    for (const list of lists) {
+      const item = list[i];
+      if (item === undefined || seen.has(keyOf(item))) continue;
+      seen.add(keyOf(item));
+      result.push(item);
+    }
+  }
+  return result;
+}
+
+/**
  * ③ 같은 작가 연속 조정 (추천 기획서 vol.2 6-1)
  * 위에서부터 채우며, 바로 앞과 같은 작가면 그 아래에서 다른 작가의 첫 사진을 먼저 올린다
  * 남은 사진이 모두 같은 작가면 그대로 이어 붙인다
@@ -57,25 +77,34 @@ export function spreadPhotographers<T extends { photographerId: string }>(
   return result;
 }
 
-// ① 유사도 (0~1). 0단계는 유사도가 없어 0이다
-// 사진 벡터·취향 벡터(h)를 연결하면 이 함수만 바꾼다
-export const similarityOf: (photoId: string) => number = () => 0;
+// 벡터가 없는 사진의 유사도 순위 비율 (중간값)
+export const MISSING_SIMILARITY_RANK = 0.5;
 
 /**
  * 사진별 최종 점수 (추천 기획서 vol.2 6-5)
+ * ① = 취향 유사도의 순위 비율 (취향이 없으면 모두 0)
  * ② = 프리셋 비율 × (사진 점수 순위 비율, 작가 점수 순위 비율, 새 작가 보너스 0/1)
  * 최종 = a × ① + b × ②
  * scores: 순위 비율의 기준 집합. 필터와 상관없이 전체 사진을 넘겨야 같은 사진이 늘 같은 점수를 받는다
+ * similarityRanks: 취향 하나에 대한 사진별 유사도 순위 비율 (DB에서 계산, photo-similarity.ts)
+ *                  없으면(비회원 · 작가 · 취향 없음) ①은 0. 취향이 2개면 취향마다 따로 부르고 목록을 interleave로 섞는다
+ *                  벡터가 없는 사진(캡션 · 임베딩 전인 새 사진)은 중간값(0.5)으로 본다
+ *                  (최하위로 두면 캡션 스위치가 꺼져 있거나 처리 전인 동안 새 사진이 추천에서 밀린다)
  */
 export function finalScores(
   scores: ValueScore[],
   goal: Goal = DEFAULT_GOAL,
+  similarityRanks?: Map<string, number>,
 ): Map<string, number> {
   const weights = GOAL_PRESETS[goal];
   const photoRanks = percentileRanks(scores.map((s) => s.photoScore));
   const photographerRanks = percentileRanks(
     scores.map((s) => s.photographerScore),
   );
+  const similarityOf = (photoId: string) =>
+    similarityRanks
+      ? (similarityRanks.get(photoId) ?? MISSING_SIMILARITY_RANK)
+      : 0;
 
   return new Map(
     scores.map((score, index) => {

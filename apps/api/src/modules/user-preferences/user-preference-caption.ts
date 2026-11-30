@@ -8,7 +8,7 @@ import type { Caption } from './user-preference-prompt.js';
 import type { PreferenceGroup } from './user-preference-response.js';
 
 /**
- * 묶음 → 취향 캡션 (LLM 재호출 없음)
+ * 묶음 → 취향 캡션 (LLM 재호출 없음. LLM 묶음 · K-means 군집 모두 이 함수로 채운다)
  * 칸마다: 공통값 → 우세 조합(근거 사진 과반에서 함께 나타날 때만) → 대표 사진 값
  * summary: 대표 사진의 summary (ablation B3. LLM summary보다 검색 정확도가 같거나 높았다)
  */
@@ -26,10 +26,13 @@ export type CaptionGroup = Pick<
 
 /**
  * photos: 좋아요 사진 캡션 (좋아요 순서, group.photo_numbers가 이 순서의 번호)
+ * representative: 대표 사진을 밖에서 정했으면 그 번호 (K-means는 군집 중심과 가장 가까운 사진)
+ *                 없으면 아래 일치 횟수로 고른다 (LLM 묶음)
  */
 export function completePreferenceCaption(
   group: CaptionGroup,
   photos: Caption[],
+  options: { representative?: number } = {},
 ) {
   const numbers = [...group.photo_numbers].sort((a, b) => a - b);
   const value = (n: number, field: AttributeField) => photos[n - 1]![field];
@@ -84,7 +87,7 @@ export function completePreferenceCaption(
   const scores = eligible
     .map((n) => ({ photo_number: n, score: score(n) }))
     .sort((a, b) => b.score - a.score || a.photo_number - b.photo_number);
-  const representative = scores[0]!.photo_number;
+  const representative = options.representative ?? scores[0]!.photo_number;
 
   const caption = Object.fromEntries([
     ...ATTRIBUTE_FIELDS.map((field) => [

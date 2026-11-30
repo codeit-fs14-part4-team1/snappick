@@ -5,12 +5,14 @@ import type {
 import { prisma } from '../../lib/prisma.js';
 import {
   CAPTION_FIELDS,
+  getUserPreferenceAlgorithm,
   isUserPreferenceLlmEnabled,
+  type PreferenceAlgorithm,
   USER_PREFERENCE,
+  USER_PREFERENCE_CLUSTER,
   USER_PREFERENCE_EMBEDDING,
   USER_PREFERENCE_LIMITS,
   USER_PREFERENCE_LLM,
-  USER_PREFERENCE_SWEEP_BATCH,
 } from './user-preference.config.js';
 import {
   embedPreferenceTexts,
@@ -27,22 +29,35 @@ import {
   type Caption,
   PROMPT_VERSION,
 } from './user-preference-prompt.js';
+import {
+  type ClusterResult,
+  clusterPhotoVectors,
+  normalizedMean,
+} from './user-preference-kmeans.js';
 import { parsePreferenceResponse } from './user-preference-response.js';
 
 /**
  * 사용자 취향 만들기 (추천 피드 ① 유사도의 h)
  *
- * 최근 좋아요 16장 → (4장 이상이고 LLM이 켜져 있으면) LLM 묶음 → 2장 이상 묶음만 → 칸 채우기 + 대표 사진 summary → 임베딩
- *                 → (아니면) 좋아요 사진 벡터 평균(MEAN)
- * → user_preferences에 한 세트(1~2행) 저장 (최신 2세트 + 최근 1시간 세트 보관) → 로그 1줄
+ * 최근 좋아요 16장 → USER_PREFERENCE_ALGORITHM에 따라 (노션 "사용자 벡터 로직 테스트 결과(3)"의 이름)
+ *   llm (기본, B3): (4장 이상 · API 켜짐) LLM 묶음 → 2장 이상 묶음만 → 칸 채우기 + 대표 사진 summary → 임베딩 (LLM)
+ *   groupmeans (B2): (8장 이상 · API 켜짐) 벡터 K-means 묶음(두 군집 모두 4장 이상 · 실루엣 0.29) → 칸 채우기 → 임베딩 (GROUPMEANS)
+ *   kmeans (B1): (8장 이상) 벡터 K-means 묶음(B2와 같은 기준) → 군집별 벡터 평균, API 없음 (KMEANS)
+ *   mean (B0): 좋아요 사진 벡터 평균 (MEAN)
+ * llm · groupmeans를 못 쓰거나(꺼짐 · 장수 부족 · 실패 · 상한) 어느 방식이든 묶음이 1개면 MEAN (결정 3: 취향 1개 유저는 단순 평균)
+ * → user_preferences에 한 세트(1~2행) 저장 (사용자마다 최신 10세트 보관) → 로그 1줄
  *
- * 언제 만드나: 좋아요 · 취소 직후(requestUserPreferenceBuild) + 놓친 사용자를 1분마다 확인(refreshUserPreferences)
- * - MEAN은 API 호출이 없어 바뀔 때마다 다시 만든다
- * - LLM은 마지막 생성 뒤 좋아요 · 취소가 4건 쌓이면 다시 만든다 (MEAN → 4장 넘으면 바로)
- * - LLM 비용 장치: 같은 사용자 1분 간격, 사용자별 하루 20회, 전체 하루 200회. 걸리면 마지막 취향을 그대로 쓴다
+ * 언제 만드나: 추천 피드 첫 페이지(커서 없음 = 새로고침)를 일반 사용자가 요청할 때만 (feeds.service getPhotos)
+ * - 좋아요 · 취소는 기록(photo_likes · user_interactions)만 하고 여기를 부르지 않는다. 주기 배치도 없다
+ * - 스크롤 중(커서 있음)에는 만들지 않고, 기준 시각 이전 세트를 읽기만 한다
+ * - MEAN · KMEANS는 API 호출이 없어 바뀔 때마다 다시 만든다
+ * - LLM · GROUPMEANS는 마지막 생성 뒤 좋아요 · 취소가 4건 쌓이면 다시 만든다 (다른 방식에서 넘어오면 바로)
+ * - 비용 장치(LLM · GROUPMEANS 공통): 같은 사용자 1분 간격, 사용자별 하루 20회, 전체 하루 200회. 걸리면 마지막 취향을 그대로 쓴다
  *
  * 사진 캡션 · 벡터는 photo_features에서 읽는다. 캡션이 없는 사진(분석 전 · 실패)은 빼고 센다
- * 저장 작가는 넣지 않는다 (결정 5: 취향 2개를 MAX로 합쳐 priority를 쓸 곳이 없음)
+ * 저장 작가는 넣지 않는다 (priority를 쓸 곳이 없음)
+ * - 피드는 취향 2개를 5:5로 섞는다 (노션 "사용자 벡터 로직 테스트 결과(3)"의 평가 방식, priority KEEP과 같음)
+ * - 결정 5는 취향 2개를 MAX로 합치는 방식이었으나, 흔한 스타일의 취향이 모든 사진과 가까워 다른 취향이 묻혀 5:5로 바꿨다
  */
 
 type PhotoForPreference = {
@@ -57,7 +72,12 @@ type LatestSet = {
   source_interaction_at: Date;
 };
 
-export type BuildPlan = 'NONE' | 'CLEAR' | 'MEAN' | 'LLM';
+// 만들 방식 (저장 method와 같은 이름). LLM · GROUPMEANS는 OpenAI를 부른다
+export type BuildPlan = 'NONE' | 'CLEAR' | PreferenceMethod;
+
+// API를 부르는 방식: 변화가 쌓였을 때만 다시 만들고 비용 장치를 거친다
+const isApiMethod = (method: PreferenceMethod) =>
+  method === 'LLM' || method === 'GROUPMEANS';
 
 export type BuildOutcome =
   | { result: 'SKIPPED'; reason: string }
@@ -67,7 +87,7 @@ export type BuildOutcome =
       method: PreferenceMethod;
       version: Date;
       sides: number;
-      // LLM을 시도했다가 실패해 MEAN으로 저장했으면 그 이유
+      // LLM · 임베딩을 시도했다가 실패해 MEAN으로 저장했으면 그 이유
       llmFailure?: FeatureAnalysisResult;
     };
 
@@ -77,36 +97,65 @@ const LIKE_TYPES = ['LIKE', 'UNLIKE'] as const;
 // 판단 (DB 없음, 테스트 대상)
 
 /**
+ * 알고리즘 · 장수로 이번에 쓸 방식을 고른다
+ * llm · groupmeans는 API가 꺼져 있거나 장수가 모자라면 MEAN
+ * (groupmeans · kmeans는 두 군집 모두 4장 이상이어야 나뉘므로 8장 미만이면 묶음 1개 → MEAN)
+ */
+function wantedMethod(
+  algorithm: PreferenceAlgorithm,
+  usableLikes: number,
+  llmEnabled: boolean,
+): PreferenceMethod {
+  switch (algorithm) {
+    case 'llm':
+      return llmEnabled && usableLikes >= USER_PREFERENCE.llmMinLikes
+        ? 'LLM'
+        : 'MEAN';
+    case 'groupmeans':
+      return llmEnabled &&
+        usableLikes >= 2 * USER_PREFERENCE_CLUSTER.minClusterSize
+        ? 'GROUPMEANS'
+        : 'MEAN';
+    case 'kmeans':
+      return usableLikes >= 2 * USER_PREFERENCE_CLUSTER.minClusterSize
+        ? 'KMEANS'
+        : 'MEAN';
+    case 'mean':
+      return 'MEAN';
+  }
+}
+
+/**
  * 다시 만들지 정한다
  * usableLikes: 캡션 · 벡터가 있는 최근 좋아요 수 (최대 16)
  * changes: 마지막 생성 이후 좋아요 · 취소 수
+ * algorithm: USER_PREFERENCE_ALGORITHM (없으면 llm)
  */
 export function planUserPreferenceBuild(input: {
   usableLikes: number;
   latest: Pick<LatestSet, 'method'> | null;
   changes: number;
   llmEnabled: boolean;
+  algorithm?: PreferenceAlgorithm;
 }): BuildPlan {
   const { usableLikes, latest, changes, llmEnabled } = input;
   if (usableLikes === 0) return latest ? 'CLEAR' : 'NONE';
-  const wanted: BuildPlan =
-    llmEnabled && usableLikes >= USER_PREFERENCE.llmMinLikes ? 'LLM' : 'MEAN';
+  const wanted = wantedMethod(
+    input.algorithm ?? 'llm',
+    usableLikes,
+    llmEnabled,
+  );
   if (!latest) return wanted;
   if (changes === 0) return 'NONE';
-  if (wanted === 'MEAN') return 'MEAN';
-  // MEAN에서 LLM 문턱을 넘었으면 바로, LLM끼리는 변화가 쌓였을 때만
-  if (latest.method === 'MEAN') return 'LLM';
-  return changes >= USER_PREFERENCE.rebuildAfterChanges ? 'LLM' : 'NONE';
+  // API를 부르지 않는 방식(MEAN · KMEANS)은 바뀔 때마다 다시 만든다
+  if (!isApiMethod(wanted)) return wanted;
+  // 최신이 다른 방식이면(MEAN에서 문턱을 넘음 · 알고리즘을 바꿈) 바로, 같은 방식끼리는 변화가 쌓였을 때만
+  if (latest.method !== wanted) return wanted;
+  return changes >= USER_PREFERENCE.rebuildAfterChanges ? wanted : 'NONE';
 }
 
 // 좋아요 사진 벡터 평균 → 길이 1 (사진 벡터도 길이 1)
-export function meanVector(vectors: number[][]): number[] {
-  const sum = vectors[0]!.map((_, i) =>
-    vectors.reduce((total, vector) => total + vector[i]!, 0),
-  );
-  const norm = Math.sqrt(sum.reduce((total, x) => total + x * x, 0));
-  return norm ? sum.map((x) => x / norm) : sum;
-}
+export const meanVector = normalizedMean;
 
 // LLM 실패 분류 (user_preference_states.last_attempt_result)
 function classifyFailure(error: unknown): FeatureAnalysisResult {
@@ -181,6 +230,20 @@ export async function getUserPreferences(userId: string, version?: Date) {
   };
 }
 
+/**
+ * 피드 기준 시각(baseTime) 당시의 취향: at 이전에 만든 세트 중 가장 최근
+ * 추천 피드는 첫 페이지 시각을 커서에 담아 순서를 고정하므로, 같은 시각이면 스크롤 내내 같은 세트를 쓴다
+ * (새 세트는 새로고침 때만 생긴다. 다른 탭 · 기기에서 새로 만들어도 최신 10세트 안이면 남아 있다)
+ */
+export async function getUserPreferencesAt(userId: string, at: Date) {
+  const latest = await prisma.user_preferences.findFirst({
+    where: { user_id: userId, version: { lte: at } },
+    orderBy: { version: 'desc' },
+    select: { version: true },
+  });
+  return latest ? getUserPreferences(userId, latest.version) : null;
+}
+
 // ---------------------------------------------------------------------------
 // 만들기
 
@@ -215,7 +278,7 @@ const releaseBuilding = (userId: string) =>
 
 /**
  * LLM 비용 장치 확인. 걸렸으면 이유, 아니면 null
- * last_attempt_at은 LLM을 시도한 시각이다 (MEAN은 기록하지 않음)
+ * last_attempt_at은 LLM · GROUPMEANS 임베딩을 시도한 시각이다 (MEAN · KMEANS는 기록하지 않음)
  */
 async function llmLimitReason(
   userId: string,
@@ -298,18 +361,16 @@ async function saveSet(
         source_interaction_at: sourceInteractionAt,
       })),
     });
-    // 최신 2세트와 최근 1시간 안의 세트를 빼고 지운다
+    // 최신 10세트를 넘으면 가장 오래된 버전부터 지운다
     const versions = await tx.user_preferences.findMany({
       where: { user_id: userId },
       distinct: ['version'],
       orderBy: { version: 'desc' },
       select: { version: true },
     });
-    const keepAfter = version.getTime() - USER_PREFERENCE.keepRecentMs;
     const old = versions
       .slice(USER_PREFERENCE.keepVersions)
-      .map(({ version: v }) => v)
-      .filter((v) => v.getTime() < keepAfter);
+      .map(({ version: v }) => v);
     if (old.length > 0) {
       await tx.user_preferences.deleteMany({
         where: { user_id: userId, version: { in: old } },
@@ -328,7 +389,96 @@ type LlmSides = {
   log: Record<string, unknown>;
 };
 
+const clusterLog = (photos: PhotoForPreference[], result: ClusterResult) => {
+  const photoId = (n: number) => photos[n - 1]!.photo_id;
+  return {
+    groups: result.clusters.map((cluster) => ({
+      photo_ids: cluster.photo_numbers.map(photoId),
+    })),
+    silhouette: result.silhouette,
+    iterations: result.iterations,
+  };
+};
+
+// GROUPMEANS 군집 (API 없음). 묶음이 2개일 때만 임베딩으로 넘어간다
+const clusterForGroupmeans = (photos: PhotoForPreference[]) =>
+  clusterPhotoVectors(photos.map(({ embedding }) => embedding));
+
+// GROUPMEANS (노션 B2): K-means 군집 → 칸 채우기(LLM 묶음과 같은 대표 사진 기준) → 임베딩. 실패하면 Error
+async function buildGroupmeansSides(
+  photos: PhotoForPreference[],
+  result: ClusterResult,
+): Promise<LlmSides> {
+  const captions = photos.map(({ caption }) => caption);
+  const completed = result.clusters.map((cluster, i) =>
+    completePreferenceCaption(
+      {
+        group_name: `groupmeans-${i + 1}`,
+        photo_numbers: cluster.photo_numbers,
+        dominant_fields: {},
+      },
+      captions,
+    ),
+  );
+  const { vectors } = await embedPreferenceTexts(
+    completed.map(({ caption }) => toEmbeddingText(caption)),
+  );
+  const photoId = (n: number) => photos[n - 1]!.photo_id;
+  return {
+    sides: completed.map(({ caption }, i) => ({
+      caption,
+      embedding: vectors[i]!,
+    })),
+    log: {
+      ...clusterLog(photos, result),
+      representative_photo_ids: completed.map(({ review }) =>
+        photoId(review.representative_photo_number),
+      ),
+    },
+  };
+}
+
+// KMEANS (노션 B1): K-means 군집 → 군집별 벡터 평균. API 호출 없음
+// 캡션은 설명용으로 LLM 흐름과 같은 칸 채우기 (대표 = 중심과 가장 가까운 사진)
+// 묶음이 1개면 sides를 비워 돌려준다 → MEAN (결정 3)
+function buildCentroidSides(photos: PhotoForPreference[]): LlmSides {
+  const captions = photos.map(({ caption }) => caption);
+  const result = clusterPhotoVectors(photos.map(({ embedding }) => embedding));
+  if (result.clusters.length < 2) {
+    return {
+      sides: [],
+      log: { ...clusterLog(photos, result), single_group: true },
+    };
+  }
+  const completed = result.clusters.map((cluster, i) => ({
+    cluster,
+    ...completePreferenceCaption(
+      {
+        group_name: `kmeans-${i + 1}`,
+        photo_numbers: cluster.photo_numbers,
+        dominant_fields: {},
+      },
+      captions,
+      { representative: cluster.representative_photo_number },
+    ),
+  }));
+  const photoId = (n: number) => photos[n - 1]!.photo_id;
+  return {
+    sides: completed.map(({ caption, cluster }) => ({
+      caption,
+      embedding: cluster.centroid,
+    })),
+    log: {
+      ...clusterLog(photos, result),
+      representative_photo_ids: completed.map(({ cluster }) =>
+        photoId(cluster.representative_photo_number),
+      ),
+    },
+  };
+}
+
 // LLM 묶음 → 취향 캡션 → 임베딩. 실패하면 Error
+// 2장 이상 묶음이 1개뿐이면 임베딩하지 않고 sides를 비워 돌려준다 → MEAN (결정 3)
 async function buildLlmSides(photos: PhotoForPreference[]): Promise<LlmSides> {
   const captions = photos.map(({ caption }) => caption);
   const labels = assignPhotoLabels(photos.length);
@@ -345,13 +495,24 @@ async function buildLlmSides(photos: PhotoForPreference[]): Promise<LlmSides> {
   if (kept.length === 0) {
     throw new Error('2장 이상인 묶음이 없습니다.');
   }
+  const photoId = (n: number) => photos[n - 1]!.photo_id;
+  const llmLog = { usage: usage satisfies LlmUsage, attempts, ms };
+  if (kept.length === 1) {
+    return {
+      sides: [],
+      log: {
+        single_group: kept[0]!.photo_numbers.map(photoId),
+        dropped_singletons: result.groups.length - kept.length,
+        ...llmLog,
+      },
+    };
+  }
   const completed = kept.map((group) =>
     completePreferenceCaption(group, captions),
   );
   const { vectors } = await embedPreferenceTexts(
     completed.map(({ caption }) => toEmbeddingText(caption)),
   );
-  const photoId = (n: number) => photos[n - 1]!.photo_id;
   return {
     sides: completed.map(({ caption }, i) => ({
       caption,
@@ -364,9 +525,7 @@ async function buildLlmSides(photos: PhotoForPreference[]): Promise<LlmSides> {
         dominant_accepted: review.dominant_check.accepted,
       })),
       dropped_singletons: result.groups.length - kept.length,
-      usage: usage satisfies LlmUsage,
-      attempts,
-      ms,
+      ...llmLog,
     },
   };
 }
@@ -402,6 +561,7 @@ export async function buildUserPreference(
     latest,
     changes,
     llmEnabled: isUserPreferenceLlmEnabled(),
+    algorithm: getUserPreferenceAlgorithm(),
   });
   if (plan === 'NONE') return { result: 'SKIPPED', reason: '바뀐 것 없음' };
 
@@ -426,29 +586,55 @@ export async function buildUserPreference(
     let llmFailure: FeatureAnalysisResult | undefined;
     let llmLog: Record<string, unknown> = {};
 
-    if (plan === 'LLM') {
-      const limit = await llmLimitReason(userId, now);
-      if (limit) {
-        // 상한에 걸리면 마지막 취향을 그대로 쓴다. 취향이 없거나 MEAN이면 MEAN은 갱신한다
-        if (latest?.method === 'LLM') {
-          logBuild({ user_id: userId, result: 'SKIPPED', reason: limit });
-          return { result: 'SKIPPED', reason: limit };
-        }
-        llmLog = { llm_skipped: limit };
+    if (plan === 'KMEANS') {
+      const built = buildCentroidSides(photos);
+      if (built.sides.length > 0) {
+        method = 'KMEANS';
+        sides = built.sides;
+      }
+      llmLog = { kmeans: built.log };
+    }
+
+    if (plan === 'LLM' || plan === 'GROUPMEANS') {
+      // GROUPMEANS는 군집부터 만든다 (API 없음). 묶음이 1개면 API를 부르지 않고 MEAN
+      const clusters =
+        plan === 'GROUPMEANS' ? clusterForGroupmeans(photos) : null;
+      if (clusters && clusters.clusters.length < 2) {
+        llmLog = {
+          groupmeans: clusterLog(photos, clusters),
+          single_group: true,
+        };
       } else {
-        try {
-          const built = await buildLlmSides(photos);
-          method = 'LLM';
-          sides = built.sides;
-          llmLog = built.log;
-          await recordLlmAttempt(userId, now, 'OK');
-        } catch (error) {
-          llmFailure = classifyFailure(error);
-          llmLog = {
-            llm_failure: llmFailure,
-            error: error instanceof Error ? error.message : String(error),
-          };
-          await recordLlmAttempt(userId, now, llmFailure);
+        const limit = await llmLimitReason(userId, now);
+        if (limit) {
+          // 상한에 걸리면 같은 방식의 마지막 취향을 그대로 쓴다. 취향이 없거나 다른 방식이면 MEAN으로 갱신한다
+          if (latest?.method === plan) {
+            logBuild({ user_id: userId, result: 'SKIPPED', reason: limit });
+            return { result: 'SKIPPED', reason: limit };
+          }
+          llmLog = { llm_skipped: limit };
+        } else {
+          try {
+            const built =
+              plan === 'LLM'
+                ? await buildLlmSides(photos)
+                : await buildGroupmeansSides(photos, clusters!);
+            // LLM 묶음이 1개면 sides가 비어 있다 → MEAN
+            if (built.sides.length > 0) {
+              method = plan;
+              sides = built.sides;
+            }
+            // LLM 로그는 기존 모양 그대로 (CloudWatch에서 같은 키로 찾게)
+            llmLog = plan === 'LLM' ? built.log : { groupmeans: built.log };
+            await recordLlmAttempt(userId, now, 'OK');
+          } catch (error) {
+            llmFailure = classifyFailure(error);
+            llmLog = {
+              llm_failure: llmFailure,
+              error: error instanceof Error ? error.message : String(error),
+            };
+            await recordLlmAttempt(userId, now, llmFailure);
+          }
         }
       }
     }
@@ -475,53 +661,4 @@ export async function buildUserPreference(
   } finally {
     await releaseBuilding(userId);
   }
-}
-
-/**
- * 좋아요 · 취소 직후 호출 (응답을 기다리게 하지 않는다)
- * 실패해도 좋아요 요청에는 영향이 없고, 1분마다 도는 배치가 다시 확인한다
- */
-export function requestUserPreferenceBuild(userId: string): void {
-  void buildUserPreference(userId).catch((error: unknown) => {
-    console.error('[user-preference] build failed', userId, error);
-  });
-}
-
-/**
- * 놓친 사용자 다시 확인 (1분마다)
- * 다시 만들 후보만 고른다: 취향이 없거나, 최신이 MEAN이거나, LLM 이후 좋아요 · 취소가 4건 이상
- * (최종 판단은 buildUserPreference → planUserPreferenceBuild. 상한에 걸린 사용자는 남을 수 있어 최근 활동 순으로 고른다)
- */
-export async function refreshUserPreferences(now: Date = new Date()) {
-  const rows = await prisma.$queryRaw<{ user_id: string }[]>`
-    WITH latest AS (
-      SELECT DISTINCT ON (user_id) user_id, method, source_interaction_at
-      FROM user_preferences
-      ORDER BY user_id, version DESC
-    )
-    SELECT i.user_id::text AS user_id
-    FROM user_interactions i
-    LEFT JOIN latest p ON p.user_id = i.user_id
-    WHERE i.type IN ('LIKE', 'UNLIKE')
-      AND (p.user_id IS NULL OR i.created_at > p.source_interaction_at)
-      -- 취향이 없고 좋아요도 없는 사용자(전부 취소해 지운 경우)는 다시 고르지 않는다
-      AND (
-        p.user_id IS NOT NULL
-        OR EXISTS (SELECT 1 FROM photo_likes l WHERE l.user_id = i.user_id)
-      )
-    GROUP BY i.user_id, p.method
-    HAVING p.method IS NULL
-      OR p.method = 'MEAN'
-      OR COUNT(*) >= ${USER_PREFERENCE.rebuildAfterChanges}
-    ORDER BY MAX(i.created_at) DESC
-    LIMIT ${USER_PREFERENCE_SWEEP_BATCH}
-  `;
-  const counts: Record<string, number> = {};
-  for (const { user_id } of rows) {
-    const outcome = await buildUserPreference(user_id, now);
-    const key =
-      outcome.result === 'SAVED' ? `SAVED_${outcome.method}` : outcome.result;
-    counts[key] = (counts[key] ?? 0) + 1;
-  }
-  return { checked: rows.length, ...counts };
 }
