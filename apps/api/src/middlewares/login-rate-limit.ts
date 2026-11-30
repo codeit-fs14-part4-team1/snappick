@@ -17,6 +17,10 @@ function getLoginEmail(req: Request): string | null {
   return email || null;
 }
 
+function getLoginKey(req: Request) {
+  return `login:${getLoginEmail(req)}`;
+}
+
 /**
  * 이메일 로그인 무차별 대입 방지 (AUTH-L2-12)
  * - IP가 아닌 이메일 기준으로 센다. 프록시 뒤에서는 trust proxy 설정 없이 IP를 믿을 수 없어서다
@@ -28,9 +32,16 @@ export const loginRateLimit = rateLimit({
   windowMs: LOGIN_WINDOW_MS,
   limit: LOGIN_MAX_FAILURES,
   skipSuccessfulRequests: true,
-  requestWasSuccessful: (_req, res) => res.statusCode !== 401,
+  requestWasSuccessful: async (req, res): Promise<boolean> => {
+    if (res.statusCode === 200) {
+      await loginRateLimit.resetKey(getLoginKey(req));
+      return false;
+    }
+
+    return res.statusCode !== 401;
+  },
   skip: (req) => getLoginEmail(req) === null,
-  keyGenerator: (req) => `login:${getLoginEmail(req)}`,
+  keyGenerator: getLoginKey,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   // IP를 쓰지 않으므로 프록시 헤더(X-Forwarded-For) 관련 검사는 끈다
