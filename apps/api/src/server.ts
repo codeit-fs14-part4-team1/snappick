@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import './config/app-secrets.js';
+import { env } from './config/env.js';
 import { app } from './app.js';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
@@ -29,7 +30,7 @@ const httpServer = createServer(app);
 // socket.io 서버를 만듬. io는 접속한 소켓과 room을 관리.
 const io = new Server(httpServer, {
   cors: {
-    origin: process.env.ORIGIN || 'http://localhost:3000',
+    origin: env.allowedOrigins,
   },
 });
 
