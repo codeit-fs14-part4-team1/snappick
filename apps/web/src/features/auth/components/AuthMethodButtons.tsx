@@ -8,6 +8,8 @@ import styles from './AuthMethodButtons.module.css';
 // 이메일 버튼 표시 여부와 각 버튼의 클릭 동작을 전달받음
 type AuthMethodButtonsProps = {
   showEmail?: boolean;
+  // 버튼 문구: 회원가입은 "…로 시작하기"(기본), 로그인은 "…로 로그인하기"
+  action?: 'start' | 'login';
   disabled?: boolean;
   handlers?: {
     kakao?: () => void;
@@ -21,28 +23,34 @@ type AuthMethodButtonsProps = {
 const AUTH_METHODS = [
   {
     id: 'kakao',
-    label: '카카오로 시작하기',
+    name: '카카오',
     icon: '/kakao.png',
   },
   {
     id: 'naver',
-    label: '네이버로 시작하기',
+    name: '네이버',
     icon: '/naver.png',
   },
   {
     id: 'google',
-    label: 'Google로 시작하기',
+    name: 'Google',
     icon: '/google.png',
   },
   {
     id: 'email',
-    label: '이메일로 시작하기',
+    name: '이메일',
     icon: '/email.png',
   },
 ] as const;
 
+const ACTION_LABEL = {
+  start: '로 시작하기',
+  login: '로 로그인하기',
+} as const;
+
 export default function AuthMethodButtons({
   showEmail = false,
+  action = 'start',
   disabled = false,
   handlers = {},
 }: AuthMethodButtonsProps) {
@@ -81,7 +89,8 @@ export default function AuthMethodButtons({
             }
             disabled={disabled}
           >
-            {method.label}
+            {method.name}
+            {ACTION_LABEL[action]}
           </Button>
         );
       })}
