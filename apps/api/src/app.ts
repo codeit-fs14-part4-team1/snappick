@@ -1,4 +1,5 @@
 import express, { type Express } from 'express';
+import { env } from './config/env.js';
 import { prisma } from './lib/prisma.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { chatsRouter } from './modules/chats/chats.routes.js';
@@ -40,7 +41,7 @@ export const app: Express = express();
 
 app.use(
   cors({
-    origin: process.env.ORIGIN || 'http://localhost:3000',
+    origin: env.allowedOrigins,
     credentials: true,
   }),
 );
