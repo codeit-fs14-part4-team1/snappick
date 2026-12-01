@@ -62,9 +62,15 @@ const SOCIAL_AUTH_CHANNEL = 'snappick:social-auth-result';
 
 // 새 창에서 원래 창으로 보내는 인증 결과
 // useReturnPath: 로그인 후 돌아갈 화면은 원래 창의 sessionStorage에 있어 원래 창에서 꺼냄
+// 토스트보다 눈에 띄게 알려야 하는 오류는 모달 제목과 다음 행동(버튼)을 함께 보냄 (예: 가입되지 않은 계정)
+export type SocialAuthNotice = {
+  title: string;
+  action: { href: string; label: string };
+};
+
 export type SocialAuthPopupResult =
   | { status: 'success'; href: string; useReturnPath?: boolean }
-  | { status: 'error'; message: string };
+  | { status: 'error'; message: string; notice?: SocialAuthNotice };
 
 type SocialAuthPopupMessage = SocialAuthPopupResult & { popupId: string };
 
@@ -318,7 +324,12 @@ export function subscribeSocialAuthResult(
             href: message.href,
             useReturnPath: message.useReturnPath,
           }
-        : { status: 'error', message: message.message },
+        : {
+            status: 'error',
+            message: message.message,
+            // 모달로 알릴 오류(가입되지 않은 계정 등)는 제목과 다음 행동도 함께 넘김
+            ...(message.notice && { notice: message.notice }),
+          },
     );
   };
 

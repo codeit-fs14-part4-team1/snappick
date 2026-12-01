@@ -214,8 +214,8 @@ export default function LoginForm() {
           <Image
             src="/logo.svg"
             alt="SnapPick 로그인"
-            width={107}
-            height={23}
+            width={200}
+            height={43}
             className={styles.logo}
           />
         </h1>
@@ -347,6 +347,7 @@ export default function LoginForm() {
 
       {/* 로그인 화면에서는 소셜 로그인 버튼만 표시하고 인증 기능을 연결함 */}
       <AuthMethodButtons
+        action="login"
         handlers={{
           kakao: () => handleSocialLogin('KAKAO'),
           naver: () => handleSocialLogin('NAVER'),

@@ -4,13 +4,18 @@ import { getApiErrorStatus } from '@/lib/api';
 import Header, { type HeaderUser } from '@/components/layout/Header';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/lib/queryKeys';
 import { io } from 'socket.io-client';
 
+// 소셜 인증 콜백 화면 (/auth/{provider}/callback): 주로 새 창에서 열려 헤더 링크로 다른 화면에 이동하지 않게 헤더를 숨김
+const AUTH_CALLBACK_PATH = /^\/auth\/[^/]+\/callback\/?$/;
+
 // 인증 상태를 기존 Header에 전달함
 export default function AuthHeader() {
   const { user, authStatus, accessToken, fetchWithAuth } = useAuth();
+  const isAuthCallback = AUTH_CALLBACK_PATH.test(usePathname());
 
   // 로그인 사용자 정보를 Header에서 사용하는 형식으로 변환함
   const headerUser: HeaderUser | null =
@@ -26,7 +31,7 @@ export default function AuthHeader() {
   // 로그인한 경우에만 미읽음 알림을 조회
   const unreadQuery = useQuery({
     queryKey: queryKeys.notifications.hasUnread(),
-    enabled: headerUser !== null,
+    enabled: headerUser !== null && !isAuthCallback,
     queryFn: async ({ signal }) => {
       const result = await fetchWithAuth<{ hasUnseen: boolean }>(
         '/me/notifications/has-unread',
@@ -43,6 +48,8 @@ export default function AuthHeader() {
   useEffect(() => {
     const url = process.env.NEXT_PUBLIC_API_BASE_URL;
     if (!url || !accessToken || authStatus !== 'authenticated') return;
+    // 콜백 화면에서는 헤더가 없으므로 알림 실시간 연결도 열지 않음
+    if (isAuthCallback) return;
 
     const socket = io(url, {
       auth: { token: accessToken },
@@ -112,7 +119,9 @@ export default function AuthHeader() {
       socket.off('connect_error', handleConnectError);
       socket.disconnect();
     };
-  }, [accessToken, authStatus, fetchWithAuth, queryClient]);
+  }, [accessToken, authStatus, fetchWithAuth, queryClient, isAuthCallback]);
+
+  if (isAuthCallback) return null;
 
   return (
     <Header

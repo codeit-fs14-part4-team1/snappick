@@ -50,6 +50,8 @@ type CallbackFailure = {
   target: RetryTarget;
   presentation: 'page' | 'toast';
   popupId?: string;
+  // 새 창에서 진행했을 때 원래 창에 토스트 대신 모달로 알릴 제목 (다음 행동은 target)
+  noticeTitle?: string;
 };
 
 type CallbackSuccess = {
@@ -202,15 +204,15 @@ function getRequestFailure(
     }
   }
 
-  // 가입되지 않은 소셜 계정은 회원가입 화면으로 안내함
+  // 가입되지 않은 소셜 계정은 회원가입 화면으로 안내함 (새 창이면 원래 창에 모달로 알림)
   if (intent.mode === 'login' && status === 404) {
-    return createFailure(
-      '가입되지 않은 계정이에요. 회원가입을 진행해 주세요.',
-      {
+    return {
+      ...createFailure('소셜 계정으로 가입 후 로그인해 주세요.', {
         href: '/signup',
         label: '회원가입',
-      },
-    );
+      }),
+      noticeTitle: '가입되지 않은 계정이에요',
+    };
   }
 
   // 이미 가입된 계정은 기존 로그인 방식으로 안내함
@@ -597,7 +599,13 @@ export default function SocialAuthCallback() {
           // 나머지 인증 오류는 원래 창에 토스트로 알리고, 지금 창에서 진행했다면 콜백 화면에서 안내함
           finishSocialAuth(
             popupId,
-            { status: 'error', message: result.message },
+            {
+              status: 'error',
+              message: result.message,
+              ...(result.noticeTitle && {
+                notice: { title: result.noticeTitle, action: result.target },
+              }),
+            },
             () => setFailure(result),
           );
         }
