@@ -26,9 +26,10 @@
   margin: 0;
 }
 
+/* 로고는 PC · 태블릿 · 모바일 모두 너비 200px (높이 약 43px, .title 48px 안에 들어감) */
 .logo {
   display: block;
-  width: 150px;
+  width: 200px;
   height: auto;
 }
 
@@ -151,18 +152,10 @@
   }
 }
 
-/* 모바일에서는 로고 크기와 입력 영역의 간격을 조정함 */
+/* 모바일에서는 입력 영역의 간격을 조정함 */
 @media (max-width: 767px) {
   .container {
     padding-block: 32px;
-  }
-
-  .title {
-    height: 36px;
-  }
-
-  .logo {
-    width: 113px;
   }
 
   .field {

@@ -214,8 +214,8 @@ export default function LoginForm() {
           <Image
             src="/logo.svg"
             alt="SnapPick 로그인"
-            width={107}
-            height={23}
+            width={200}
+            height={43}
             className={styles.logo}
           />
         </h1>
