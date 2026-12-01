@@ -7,6 +7,7 @@ import { useReservationReviewEligibility } from '../hooks/useReservationReview';
 import type { ReviewBooking } from '@/features/my/reviews/types';
 import { formatDateWithWeekday } from '@/utils/dateTime';
 import { ApiError } from '@/lib/api';
+import { useToast } from '@/components/ui/ToastProvider';
 import { useConfirmReservationPurchase } from '../hooks/useConfirmReservationPurchase';
 
 import {
@@ -101,6 +102,8 @@ export default function ReservationDeliverable({
   isPhotographer,
   isCancelPending,
 }: ReservationDeliverableProps) {
+  const { showToast } = useToast();
+
   const linkId = useId();
   const expirationId = useId();
   const noticeId = useId();
@@ -323,8 +326,16 @@ export default function ReservationDeliverable({
       // 서버 요청이 성공한 경우에만 입력 영역 닫기
       setIsFormOpen(false);
       setIsEditing(false);
-    } catch {
-      // 요청 실패 시 입력값을 유지하고 오류 메시지를 표시
+    } catch (error) {
+      // 요청 실패 시 입력값을 유지하고 오류 토스트 표시
+      const message =
+        error instanceof ApiError && error.code === 'ALREADY_PURCHASE_CONFIRMED'
+          ? '구매가 확정되어 결과물을 수정할 수 없어요.'
+          : isEditing
+            ? '결과물을 수정하지 못했어요. 다시 시도해 주세요.'
+            : '결과물을 전달하지 못했어요. 다시 시도해 주세요.';
+
+      showToast(message, 'error');
     }
   };
 
@@ -364,12 +375,6 @@ export default function ReservationDeliverable({
       shootDate: booking.shootAt,
     });
   };
-
-  const mutationError = isEditing ? updateMutation.error : createMutation.error;
-  const isPurchaseConfirmedError =
-    isEditing &&
-    mutationError instanceof ApiError &&
-    mutationError.code === 'ALREADY_PURCHASE_CONFIRMED';
 
   const showForm = isFormOpen && (isEditing ? canEdit : canDeliver);
 
@@ -507,16 +512,6 @@ export default function ReservationDeliverable({
                 disabled={isSaving}
               />
             </div>
-
-            {mutationError && (
-              <p className={styles.error} role="alert">
-                {isPurchaseConfirmedError
-                  ? '구매가 확정되어 결과물을 수정할 수 없어요.'
-                  : isEditing
-                    ? '결과물을 수정하지 못했어요. 다시 시도해 주세요.'
-                    : '결과물을 전달하지 못했어요. 다시 시도해 주세요.'}
-              </p>
-            )}
 
             <div className={styles.formActions}>
               <div className={styles.formButtons}>
