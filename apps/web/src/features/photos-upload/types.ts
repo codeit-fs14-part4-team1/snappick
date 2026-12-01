@@ -41,14 +41,24 @@ export type UploadUrlsRequest = {
 };
 
 export type UploadUrlItem = {
+  index: number; //요청 files에서의 순서
   fileName: string;
   uploadKey: string;
   uploadUrl: string;
   expiresAt: string;
 };
 
+//형식·용량이 맞지 않아 URL을 못 받은 파일
+export type UploadUrlFailedItem = {
+  index: number;
+  fileName: string;
+  code: string;
+  message: string;
+};
+
 export type UploadUrlsResponse = {
   items: UploadUrlItem[];
+  failed: UploadUrlFailedItem[];
 };
 
 //POST /me/photos : registerPhotos

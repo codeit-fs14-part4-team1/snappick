@@ -17,6 +17,7 @@ import type {
   RegisterResult,
   SelectedPhoto,
   UploadFileInfo,
+  UploadUrlFailedItem,
   UploadUrlItem,
   UploadUrlsRequest,
   RegisterPhotosRequest,
@@ -291,19 +292,25 @@ export default function PhotoUploadModal({
     signal: AbortSignal,
   ): Promise<IssueResult> {
     let items: UploadUrlItem[];
+    let failed: UploadUrlFailedItem[];
     const body: UploadUrlsRequest = {
       files: toFileInfos(newPhotos.map(({ file }) => file)),
       //동의해야 선택할 수 있어서 항상 true
       policyAgreed: true,
     };
     try {
-      ({ items } = await createUploadUrls(body, fetchWithAuth));
+      ({ items, failed } = await createUploadUrls(body, fetchWithAuth));
     } catch (error) {
       return isUnauthorized(error) ? 'unauthorized' : 'failed';
     }
-    //items와 newPhotos는 순서로 짝
-    for (const [i, item] of items.entries()) {
-      const { localId, file } = newPhotos[i];
+    //URL을 못 받은 파일만 실패로 두고 나머지는 계속 올린다
+    patchPhotos(
+      failed.map(({ index }) => newPhotos[index].localId),
+      { status: 'failed' },
+    );
+    //items와 newPhotos는 index(요청 순서)로 짝
+    for (const item of items) {
+      const { localId, file } = newPhotos[item.index];
       patchPhotos([localId], { status: 'uploading' });
       try {
         await putFileToUploadUrl(
