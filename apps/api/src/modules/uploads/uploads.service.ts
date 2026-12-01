@@ -48,9 +48,31 @@ export async function assertReadyForUpload(auth: AccessTokenPayload) {
   }
 }
 
+// 파일 한 개의 형식·용량 문제. 문제가 없으면 null (PF-02, PF-03)
+function findFileProblem(file: UploadUrlsBody['files'][number]): string | null {
+  if (!UPLOAD_EXTENSIONS[file.contentType]) {
+    return 'JPG, PNG, WebP 파일만 올릴 수 있어요.';
+  }
+  if (file.fileSize === 0) {
+    return '빈 파일은 올릴 수 없어요.';
+  }
+  if (file.fileSize > MAX_FILE_SIZE) {
+    return '파일은 20MB 이하만 올릴 수 있어요.';
+  }
+  return null;
+}
+
+type FailedFile = {
+  index: number;
+  fileName: string;
+  code: 'INVALID_FILE';
+  message: string;
+};
+
 /**
  * 업로드 URL 발급 (POST /me/photos/upload-urls)
- * 형식·용량이 맞지 않는 파일이 하나라도 있으면 URL을 발급하지 않는다 (PF-02, PF-03)
+ * 형식·용량이 맞지 않는 파일은 failed로 돌려주고, 나머지 파일만 URL을 발급한다 (PF-02, PF-03)
+ * index는 요청 files에서의 순서다. 모든 파일이 맞지 않으면 400 INVALID_FILE
  */
 export async function createUploadUrls(
   photographerId: string,
@@ -65,25 +87,36 @@ export async function createUploadUrls(
     );
   }
 
-  const files = body.files.map((file) => {
-    const extension: string | undefined = UPLOAD_EXTENSIONS[file.contentType];
-    if (!extension) {
-      throw invalidFile(
-        `${file.fileName}: JPG, PNG, WebP 파일만 올릴 수 있어요.`,
-      );
+  const failed: FailedFile[] = [];
+  const files = body.files.flatMap((file, index) => {
+    const problem = findFileProblem(file);
+    if (problem) {
+      failed.push({
+        index,
+        fileName: file.fileName,
+        code: 'INVALID_FILE',
+        message: `${file.fileName}: ${problem}`,
+      });
+      return [];
     }
-    if (file.fileSize > MAX_FILE_SIZE) {
-      throw invalidFile(`${file.fileName}: 파일은 20MB 이하만 올릴 수 있어요.`);
-    }
-    return {
-      ...file,
-      key: `uploads/${photographerId}/${randomUUID()}.${extension}`,
-    };
+    const extension = UPLOAD_EXTENSIONS[file.contentType];
+    return [
+      {
+        ...file,
+        index,
+        key: `uploads/${photographerId}/${randomUUID()}.${extension}`,
+      },
+    ];
   });
+  const [firstFailed] = failed;
+  if (files.length === 0 && firstFailed) {
+    throw new HttpError(400, 'INVALID_FILE', firstFailed.message, { failed });
+  }
 
   const expiresAt = new Date(Date.now() + UPLOAD_URL_TTL_MS);
   const items = await Promise.all(
     files.map(async (file) => ({
+      index: file.index,
       fileName: file.fileName,
       uploadKey: file.key,
       uploadUrl: await storage.createUploadUrl({
@@ -96,7 +129,7 @@ export async function createUploadUrls(
       expiresAt: expiresAt.toISOString(),
     })),
   );
-  return { items };
+  return { items, failed };
 }
 
 const UPLOAD_KEY =

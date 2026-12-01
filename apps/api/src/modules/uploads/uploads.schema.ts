@@ -21,10 +21,11 @@ export const uploadUrlsBodySchema = z.object({
           .min(1, '파일 이름이 필요해요.')
           .max(255, '파일 이름이 너무 길어요.'),
         contentType: z.string('파일 형식이 필요해요.'),
+        // 빈 파일·용량 초과는 그 파일만 failed로 돌려주도록 서비스에서 본다
         fileSize: z
           .number('파일 크기가 필요해요.')
           .int('파일 크기가 올바르지 않아요.')
-          .positive('빈 파일은 올릴 수 없어요.'),
+          .nonnegative('파일 크기가 올바르지 않아요.'),
       }),
       '올릴 파일 목록이 필요해요.',
     )

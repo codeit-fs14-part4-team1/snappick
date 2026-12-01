@@ -245,6 +245,31 @@ describe('UPLOAD BE · 업로드 주소 발급 POST /me/photos/upload-urls', () 
     ]);
     expect(res.status).toBe(200);
   });
+
+  it('UPLOAD-BE-05c 묶음 중 일부만 맞지 않으면 그 파일만 failed, 나머지는 URL을 받는다', async () => {
+    const p = await readyPhotographer();
+    const body = await png();
+    const res = await uploadUrls(p.token, [
+      fileSpec(body, 'a.png'),
+      { fileName: 'b.gif', contentType: 'image/gif', fileSize: 1000 },
+      { fileName: 'empty.png', contentType: 'image/png', fileSize: 0 },
+      { fileName: 'big.png', contentType: 'image/png', fileSize: MAX + 1 },
+      fileSpec(body, 'e.png'),
+    ]);
+    expect(res.status).toBe(200);
+    expect(
+      res.body.items.map((entry: { index: number }) => entry.index),
+    ).toEqual([0, 4]);
+    expect(res.body.failed).toMatchObject([
+      { index: 1, fileName: 'b.gif', code: 'INVALID_FILE' },
+      { index: 2, fileName: 'empty.png', code: 'INVALID_FILE' },
+      { index: 3, fileName: 'big.png', code: 'INVALID_FILE' },
+    ]);
+    const last = res.body.items[1];
+    expect(
+      (await putFile(last.uploadUrl, body, 'image/png')).status,
+    ).toBeLessThan(300);
+  });
 });
 
 // ---------------------------------------------------------------------------
