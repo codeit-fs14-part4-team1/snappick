@@ -45,6 +45,7 @@ resource "aws_s3_bucket_cors_configuration" "images" {
     allowed_origins = [
       "http://localhost:3000",
       "https://snappick-alpha.vercel.app",
+      "https://snappick.me",
     ]
     max_age_seconds = 3000
   }

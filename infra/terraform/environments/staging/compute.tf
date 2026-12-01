@@ -5,6 +5,7 @@ resource "aws_elastic_beanstalk_application" "api" {
 
 resource "aws_elastic_beanstalk_environment" "api" {
   depends_on = [
+    aws_iam_policy.api_db_secret,
     aws_iam_role_policy_attachment.api_db_secret,
   ]
 
@@ -96,7 +97,7 @@ resource "aws_elastic_beanstalk_environment" "api" {
   setting {
     namespace = "aws:elasticbeanstalk:application:environment"
     name      = "ORIGIN"
-    value     = "https://snappick-alpha.vercel.app"
+    value     = "https://snappick.me,https://snappick-alpha.vercel.app"
   }
 
   setting {
