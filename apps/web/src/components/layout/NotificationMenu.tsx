@@ -1,6 +1,12 @@
 'use client';
 
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -10,6 +16,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/context/AuthContext';
+import InfiniteScrollTrigger from '@/components/ui/InfiniteScrollTrigger';
 import { useToast } from '@/components/ui/ToastProvider';
 import { queryKeys } from '@/lib/queryKeys';
 import { formatDate, formatTime, isSameDate } from '@/utils/dateTime';
@@ -67,6 +74,7 @@ export default function NotificationMenu({
 }: NotificationMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuBodyRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const { fetchWithAuth } = useAuth();
   const { showToast } = useToast();
@@ -89,6 +97,10 @@ export default function NotificationMenu({
       return page;
     },
   });
+  const { fetchNextPage, isFetching } = notifications;
+  const loadMoreNotifications = useCallback(() => {
+    if (!isFetching) void fetchNextPage({ cancelRefetch: false });
+  }, [fetchNextPage, isFetching]);
   const readNotification = useMutation({
     mutationFn: async (notificationId: string) => {
       const result = await fetchWithAuth<{ read: boolean }>(
@@ -194,7 +206,7 @@ export default function NotificationMenu({
             알림
           </p>
 
-          <div className={styles.menuBody}>
+          <div ref={menuBodyRef} className={styles.menuBody}>
             {notifications.isPending && (
               <p role="status" className={styles.loadingMessage}>
                 알림을 불러오는 중이에요
@@ -267,20 +279,16 @@ export default function NotificationMenu({
                 읽음 처리에 실패했어요. 알림을 다시 선택해 주세요.
               </p>
             )}
-            {notifications.hasNextPage && (
-              <div className={styles.feedback}>
-                <button
-                  type="button"
-                  disabled={notifications.isFetching}
-                  onClick={() => void notifications.fetchNextPage()}
-                >
-                  {notifications.isFetchingNextPage
-                    ? '불러오는 중…'
-                    : notifications.isFetchNextPageError
-                      ? '이전 알림 다시 불러오기'
-                      : '이전 알림 더 보기'}
-                </button>
-              </div>
+            {(notifications.hasNextPage ||
+              notifications.isFetchNextPageError) && (
+              <InfiniteScrollTrigger
+                root={menuBodyRef}
+                hasNextPage={notifications.hasNextPage}
+                isFetchingNextPage={notifications.isFetchingNextPage}
+                isError={notifications.isFetchNextPageError}
+                onLoadMore={loadMoreNotifications}
+                compact
+              />
             )}
           </div>
         </div>
