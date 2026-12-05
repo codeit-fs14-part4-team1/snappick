@@ -1,229 +1,240 @@
-# SnapPick
+# 📸 SnapPick (스냅픽)
 
-SnapPick은 사진 스타일 탐색 및 사진작가 예약 플랫폼입니다. 사용자는 사진을 둘러보며 원하는 스타일을 찾고, 그 사진을 찍은 작가에게 견적을 받아 촬영을 예약할 수 있습니다.
+**AI 취향 추천으로 원하는 사진 스타일을 찾고, 그 사진을 찍은 작가와 바로 연결되는 스냅 촬영 매칭 서비스**
 
-> 코드잇 Part 4 1팀 · 구현 기간: 2026-10-21 ~ 2026-12-03
+🔗 **서비스 바로가기: [snappick.me](https://snappick.me)**<br />
+📒 **팀 노션: [SnapPick Product Wiki](https://app.notion.com/p/seoralee/3f7353ea812c8034af68f087f83cf983?v=9d2353ea812c828287c288f1ca21432d)**
 
-## 목표 기능
+> 코드잇 스프린트 풀스택 14기 Part 4 · 1팀 · 2026.10.21 ~ 2026.12.03
 
-다음은 SnapPick이 제공하려는 핵심 사용자 경험입니다. **현재 저장소에는 아직 구현되지 않았으며**, 세부 정책은 개발 과정에서 바뀔 수 있습니다.
+<br />
 
-- **사진 탐색:** 스타일 태그, 키워드 검색, 정렬로 사진 피드를 탐색
-- **작가 포트폴리오:** 작가별 포트폴리오 사진과 촬영 상품 확인
-- **견적 및 예약:** 작가와 견적을 주고받고 예약 상태를 확인
-- **채팅 및 알림:** 예약 관련 협의와 상태 변경 알림
+## 목차
 
-현재 구현 범위는 [개발 현황](#개발-현황)을 참고해 주세요.
+- [서비스 소개](#서비스-소개)
+- [핵심 기능: AI](#-핵심-기능-ai)
+- [주요 기능](#주요-기능)
+- [기술 스택](#기술-스택)
+- [아키텍처](#아키텍처)
+- [프로젝트 구조](#프로젝트-구조)
+- [협업 방식](#협업-방식)
+- [팀원](#팀원)
+
+<br />
+
+## 서비스 소개
+
+스냅 사진을 찍고 싶을 때 대부분은 "이런 느낌"의 사진을 먼저 떠올립니다. 하지만 기존에는 작가를 먼저 고르고, 포트폴리오를 하나씩 열어 보며 스타일을 맞춰 봐야 했습니다.
+
+SnapPick은 순서를 바꿨습니다. **사진에서 시작해서 작가로 갑니다.**
+
+1. 피드에서 마음에 드는 **사진**을 고르면
+2. 그 사진을 찍은 **작가**의 프로필과 촬영 상품을 보고
+3. **채팅으로 문의 → 견적 → 결제 → 예약**까지 한 곳에서 끝냅니다.
+
+좋아요를 누를수록 **AI가 취향을 학습해** 내 스타일에 맞는 사진을 먼저 보여 줍니다.
+
+<br />
+
+## ✨ 핵심 기능: AI
+
+### AI 취향 추천 피드 · GenRec-Lite
+
+넷플릭스의 추천 알고리즘 **GenRec** 논문의 원리를 참고하여 적용한 **GenRec-Lite**입니다.
+
+> 📄 논문 원문: [GenRec: An LLM-Backed Recommendation Ranker at Netflix](https://arxiv.org/html/2608.10257v2) (arXiv 2608.10257v2, 2026.08)
+
+
+GenRec은 사용자의 행동 기록을 LLM이 읽기 좋은 글로 정리하고, LLM이 그 글을 읽은 뒤 전체 콘텐츠에 한 번에 점수를 매깁니다. 스냅픽은 이 원리를 **모델 학습 없이** LLM API와 임베딩으로 옮겼습니다.
+
+```mermaid
+flowchart LR
+  subgraph P["사진 쪽 · 업로드할 때 미리"]
+    P1["사진"] --> P2["LLM 캡션<br/>17개 항목"] --> P3["임베딩"] --> P4["사진 벡터"]
+  end
+  subgraph U["사용자 쪽 · 좋아요가 쌓일 때"]
+    U1["최근 좋아요 16장"] --> U2["LLM이 취향 묶음과<br/>취향 문장 작성"] --> U3["임베딩"] --> U4["사용자 벡터"]
+  end
+  P4 --> S["취향 유사도<br/>+ 비즈니스 점수"]
+  U4 --> S
+  S --> F["추천순 피드"]
+```
+
+| 단계 | 내용 |
+| --- | --- |
+| **사진 벡터** | 사진이 올라오면 LLM이 피사체부터 분위기까지 17개 항목으로 캡션을 쓰고, `text-embedding-3-small`(128차원)로 벡터화합니다. 업로드 직후 처리하고, 놓친 사진은 5분마다 다시 처리합니다. |
+| **사용자 벡터** | 최근 좋아요 16장을 LLM이 읽고 취향을 최대 2갈래로 묶어 취향 문장을 씁니다. 이 문장을 같은 임베딩 모델로 벡터화해 사진 벡터와 비교합니다. 좋아요가 4장 미만이면 좋아한 사진 벡터의 평균을 씁니다. |
+| **비즈니스 점수** | 행동 가중치(좋아요 · 저장 · 예약), 시간 감쇠, 작가 평점 보정, 신규 작가 보너스를 더해 인기와 신뢰도를 반영하고 새 작가에게도 노출 기회를 줍니다. |
+| **최종 정렬** | 취향 유사도와 비즈니스 점수를 섞어 정렬합니다. 취향 정보가 없는 사용자는 비즈니스 점수만으로 정렬합니다. |
+
+**설계 과정에서 검증한 것**
+
+- 사용자 벡터 알고리즘 4가지(단순 평균 · K-means · K-means + 캡션 · LLM 묶음)를 같은 데이터로 비교 실험해 LLM 방식을 채택했습니다.
+- 좋아요 장수 실험에서 16장부터 정확도가 더 오르지 않아, 30장 대비 토큰을 61%만 쓰도록 16장으로 정했습니다.
+- 비용 장치: 좋아요가 일정 개수 이상 바뀌었을 때만 취향을 다시 만들고, 사용자별 · 전체 하루 생성 횟수를 제한합니다.
+
+<br />
+
+## 주요 기능
+
+### 👀 비회원
+
+- 🔍 **둘러보기**: 로그인 없이 사진 피드와 작가 프로필 구경하기
+- 🔗 **공유**: 사진 · 작가 프로필 링크를 공유하고, 받은 링크로 바로 열어 보기
+- 🙌 **로그인 안내**: 좋아요 · 문의처럼 회원 기능을 누르면 로그인 · 가입으로 자연스럽게 연결
+
+### 🙋 사용자
+
+- 🔍 **사진 탐색**: 카테고리 · 스타일 · 지역 필터와 키워드 검색으로 원하는 사진 찾기
+- ✨ **AI 취향 추천**: 좋아요한 사진을 바탕으로 내 취향에 맞는 사진을 먼저 보여 주는 추천순 피드<br />(넷플릭스의 추천 알고리즘 GenRec 논문의 원리를 참고하여 적용한 **GenRec-Lite**)
+- ❤️ **MY 픽**: 좋아요한 사진과 저장한 작가를 한곳에서 모아 보기
+- 💬 **문의 · 결제**: 작가와 실시간 채팅으로 문의하고, 받은 견적을 토스페이먼츠로 결제해 바로 예약
+- 📅 **예약 관리**: 예약 내역과 촬영일 확인, 취소 요청, 결과물 확인 · 구매 확정
+- ⭐ **리뷰**: 촬영 후 리뷰 작성, 작가 프로필에서 AI가 정리한 리뷰 요약 확인
+- 🔔 **알림**: 견적 도착 · 예약 확정 · 촬영 일정을 알림으로 받기
+- 🔐 **간편 로그인**: 이메일 또는 Google · 네이버 · 카카오 계정으로 가입 · 로그인
+
+### 📷 작가
+
+- 🖼️ **프로필 · 포트폴리오**: 작가 소개와 촬영 상품 등록, 포트폴리오 사진 여러 장 업로드 · 관리
+- 💬 **문의 응대 · 견적**: 실시간 채팅으로 상담하고 채팅 안에서 견적서 · 재견적 보내기
+- 📅 **예약 관리**: 네이버 지도로 촬영 장소 지정, 결과물 전달, 취소 요청 확정 · 반려
+- ⭐ **리뷰 관리**: 리뷰에 답글 달기, AI 리뷰 요약으로 고객이 느낀 강점 한눈에 보기
+- 🔔 **알림**: 새 문의 · 결제 · 예약 · 촬영 일정을 알림으로 받기
+
+<br />
 
 ## 기술 스택
 
-이 저장소는 Next.js 웹 애플리케이션과 Express API 서버를 함께 관리하는 pnpm Workspace 모노레포입니다.
+| 구분 | 기술 |
+| --- | --- |
+| **Frontend** | Next.js 16 (App Router), React 19, TypeScript, TanStack Query, Socket.IO Client, CSS Modules |
+| **Backend** | Node.js 24, Express 5, TypeScript, Prisma 7, Zod, Socket.IO, JWT · argon2 |
+| **Database** | PostgreSQL (Amazon RDS) |
+| **AI** | OpenAI API (LLM: 사진 캡션 · 취향 문장 · 리뷰 요약 / Embeddings: `text-embedding-3-small`) |
+| **외부 연동** | 토스페이먼츠, 네이버 지도, Google · 네이버 · 카카오 OAuth |
+| **Infra** | AWS (Elastic Beanstalk, RDS, S3, CloudFront, Secrets Manager), Terraform, Vercel |
+| **CI/CD** | GitHub Actions (CI, API 자동 배포) |
+| **Test** | Vitest, Supertest |
+| **Code Quality** | ESLint, Prettier, Husky, lint-staged, commitlint |
 
-| 구분          | 기술                                                              |
-| ------------- | ----------------------------------------------------------------- |
-| Frontend      | Next.js 16 (App Router), React 19, TypeScript 5, TanStack Query 5 |
-| Backend       | Node.js 24, Express 5, TypeScript 5, Prisma 7                     |
-| Database      | PostgreSQL                                                        |
-| 패키지 매니저 | pnpm 10 Workspace                                                 |
-| 코드 품질     | ESLint 9, Prettier 3                                              |
-| Git hook      | Husky 9, lint-staged 17, commitlint 21                            |
-| CI            | GitHub Actions                                                    |
-| 개발 실행     | tsx (API 개발 서버의 watch 실행)                                  |
+<br />
 
-## 시작하기
+## 아키텍처
 
-### 사전 요구사항
+```mermaid
+flowchart LR
+  U["사용자 브라우저"]
 
-- Node.js `>=24.16.0 <25` (`.nvmrc`: `24.16.0`)
-- pnpm `>=10 <11` (`packageManager`: `pnpm@10.34.7`)
-- PostgreSQL: 현재 실행에는 필요하지 않습니다. [데이터베이스](#데이터베이스)를 참고해 주세요.
+  subgraph EXT["외부 서비스"]
+    VERCEL["Vercel<br/>Next.js 웹"]
+    TOSS["토스페이먼츠"]
+    OPENAI["OpenAI API"]
+  end
 
-### 1. 저장소 Clone
+  subgraph AWS["AWS · Terraform"]
+    CF["CloudFront"]
+    S3["S3<br/>이미지"]
+    subgraph VPC["VPC"]
+      EB["Elastic Beanstalk<br/>Express API · Socket.IO"]
+      RDS[("RDS<br/>PostgreSQL")]
+    end
+  end
 
-```bash
-git clone https://github.com/codeit-fs14-part4-team1/snappick.git
-cd snappick
+  GHA["GitHub Actions"]
+
+  U -->|"페이지"| VERCEL
+  U -->|"API · 채팅"| EB
+  U -->|"이미지 보기"| CF --> S3
+  U -->|"사진 업로드"| S3
+  EB --> RDS
+  EB --> S3
+  EB -->|"결제 승인"| TOSS
+  EB -->|"캡션 · 추천 · 요약"| OPENAI
+  GHA -->|"배포"| EB
 ```
 
-### 2. Node.js 및 pnpm 버전 확인
-
-```bash
-node --version
-pnpm --version
-```
-
-nvm을 사용한다면 저장소 루트에서 `.nvmrc`에 지정된 버전으로 전환할 수 있습니다.
-
-```bash
-nvm install
-nvm use
-```
-
-pnpm이 없거나 버전이 다르다면 npm으로 프로젝트에서 지정한 버전을 설치합니다.
-
-```bash
-npm install --global pnpm@10.34.7
-```
-
-설치 후 버전을 다시 확인합니다.
-
-```bash
-pnpm --version
-```
-
-### 3. 의존성 설치
-
-저장소 루트에서 실행합니다.
-
-```bash
-pnpm install
-```
-
-설치 과정에서 `prepare` 스크립트가 실행되어 Husky Git hook도 함께 설정됩니다.
-
-### 4. 환경변수 설정
-
-각 앱의 `.env.example`을 복사해 로컬 환경변수 파일을 만듭니다.
-
-```bash
-cp apps/web/.env.example apps/web/.env.local
-cp apps/api/.env.example apps/api/.env
-```
-
-| 앱  | 변수                       | 예시 값                                              | 설명                                 |
-| --- | -------------------------- | ---------------------------------------------------- | ------------------------------------ |
-| web | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:4000`                              | 브라우저에서 요청할 API 서버 주소    |
-| api | `PORT`                     | `4000`                                               | API 서버 포트                        |
-| api | `DATABASE_URL`             | `postgresql://USER:PASSWORD@localhost:5432/snappick` | PostgreSQL 연결 URL                  |
-| api | `ORIGIN`                   | `http://localhost:3000`                              | CORS에서 허용할 웹 애플리케이션 주소 |
-
-환경에 맞게 값을 수정합니다. `.env` 및 `.env.local` 파일은 `.gitignore`에 포함되어 있으며 Git에 커밋하지 않습니다.
-
-### 5. 개발 서버 실행
-
-```bash
-pnpm dev
-```
-
-기본 환경변수를 사용할 경우 다음 주소에서 실행됩니다.
-
-- Web: http://localhost:3000
-- API: http://localhost:4000
-- API 상태 확인: http://localhost:4000/health
-
-`/health`는 다음과 같이 응답합니다.
-
-```json
-{ "status": "ok", "service": "SnapPick API" }
-```
-
-### 데이터베이스
-
-PostgreSQL과 Prisma 설정은 초기 단계입니다.
-
-- `apps/api/prisma/schema.prisma`에는 PostgreSQL datasource와 Prisma Client generator만 정의되어 있고, 데이터 모델과 마이그레이션은 아직 없습니다.
-- API 서버는 아직 데이터베이스에 연결하지 않으므로 PostgreSQL 없이도 `pnpm dev`와 `/health` 확인이 가능합니다.
-- `DATABASE_URL`은 `apps/api/prisma.config.ts`에서 Prisma CLI가 사용합니다.
-- Prisma Client 생성, 마이그레이션, 시드 데이터용 스크립트는 아직 `package.json`에 정의되어 있지 않습니다.
+<br />
 
 ## 프로젝트 구조
+
+pnpm Workspace 기반 모노레포입니다. 프론트엔드는 **기능(feature) 단위**, 백엔드는 **도메인 모듈 단위**로 나눴습니다.
 
 ```text
 snappick/
 ├── apps/
-│   ├── web/                    # Next.js 웹 애플리케이션
+│   ├── web/                  # Next.js 프론트엔드
 │   │   └── src/
-│   │       ├── app/            # App Router 페이지, 레이아웃, Provider
-│   │       └── lib/            # API 요청 유틸리티
-│   └── api/                    # Express API 서버
-│       ├── prisma/             # Prisma 스키마
-│       ├── prisma.config.ts    # Prisma CLI 설정
-│       └── src/                # Express 앱 및 서버 진입점
-├── .github/                    # CI 워크플로, Issue 및 PR 템플릿
-├── .husky/                     # Git hook
-├── commitlint.config.mjs       # 커밋 메시지 규칙
-├── lint-staged.config.mjs      # 커밋 전 검사 대상과 명령
-├── package.json                # 공통 스크립트와 개발 도구
-└── pnpm-workspace.yaml         # Workspace 패키지 범위와 pnpm 설정
+│   │       ├── app/          # 라우팅 (App Router)
+│   │       ├── features/     # 기능별 화면 · API · 훅 (feed, chats, payments, ...)
+│   │       ├── components/   # 공통 UI · 레이아웃
+│   │       └── lib/          # API 클라이언트, Query Key
+│   └── api/                  # Express 백엔드
+│       ├── prisma/           # 스키마 · 마이그레이션 · 시드 데이터
+│       ├── tests/            # API 테스트
+│       └── src/
+│           ├── modules/      # 도메인 모듈 (routes · controller · service · schema)
+│           ├── middlewares/  # 인증 · 에러 처리
+│           └── lib/          # Prisma, 저장소(로컬 · S3)
+├── packages/shared/          # FE · BE 공통 enum
+├── infra/terraform/          # AWS 인프라 코드
+└── .github/                  # CI · 배포 워크플로, 이슈 · PR 템플릿
 ```
 
-`pnpm-workspace.yaml`은 `apps/*`와 `packages/*`를 Workspace 패키지로 등록합니다. 각 앱은 자체 `package.json`, TypeScript, ESLint 설정을 가지며, 루트 스크립트는 `pnpm --filter` 또는 `pnpm -r`로 각 앱의 스크립트를 실행합니다.
+<br />
 
-- `apps/web` (패키지명 `web`): Next.js App Router 기반 웹 애플리케이션입니다. 현재 기본 화면, TanStack Query Provider와 API 요청 유틸리티가 구성되어 있습니다.
-- `apps/api` (패키지명 `api`): Express API 애플리케이션입니다. 현재 CORS 및 JSON 미들웨어와 `/health` 엔드포인트가 구성되어 있습니다.
-- `packages/*`: 향후 공용 패키지를 위한 경로로 등록되어 있지만, 현재 디렉터리와 공용 패키지는 없습니다.
+## 협업 방식
 
-## 주요 명령어
+### 브랜치
 
-모든 명령어는 저장소 루트에서 실행합니다.
+`main`(배포) ← `develop`(통합) ← 작업 브랜치
 
-| 명령어              | 설명                                        |
-| ------------------- | ------------------------------------------- |
-| `pnpm dev`          | web과 api 개발 서버를 병렬로 실행           |
-| `pnpm dev:web`      | web 개발 서버만 실행                        |
-| `pnpm dev:api`      | api 개발 서버만 실행                        |
-| `pnpm format`       | 저장소 전체 파일을 Prettier로 포맷          |
-| `pnpm format:check` | 포맷 변경 없이 Prettier 규칙 준수 여부 확인 |
-| `pnpm lint`         | 각 Workspace의 ESLint 검사 실행             |
-| `pnpm typecheck`    | 각 Workspace의 TypeScript 타입 검사 실행    |
-| `pnpm build`        | 빌드 스크립트가 있는 모든 Workspace 빌드    |
-
-## 개발 및 협업 프로세스
-
-### 브랜치 전략
-
-- `main`: 배포 기준 브랜치
-- `develop`: 개발 통합 브랜치
-- 작업 브랜치: `develop`에서 분기하고 작업 종류에 맞는 접두사를 사용
-  - `feat/<kebab-case>`: 새로운 기능
-  - `fix/<kebab-case>`: 버그 수정
-  - `chore/<kebab-case>`: 설정, 의존성, 문서 등 기타 작업
+| 접두사 | 용도 |
+| --- | --- |
+| `feat/` | 새 기능 |
+| `fix/` | 버그 수정 |
+| `chore/` | 설정 · 문서 · 기타 |
 
 ### Pull Request
 
-1. 작업 브랜치에서 변경 후 `develop`을 대상으로 Pull Request를 생성합니다.
-2. GitHub Actions CI가 포맷, 린트, 타입 검사, 빌드를 실행합니다.
-3. 리뷰를 거쳐 `develop`에 병합합니다.
-4. 배포할 변경 사항은 검증을 거쳐 `main`에 반영합니다.
+1. 작업 브랜치에서 `develop`으로 PR을 엽니다.
+2. GitHub Actions가 포맷 · 린트 · 타입 검사 · 빌드를 실행합니다.
+3. **CI 통과 + 리뷰어 2명 승인** 후 병합합니다.
 
-병합 전 **CI 통과**와 **리뷰어 최소 2명의 승인**을 받는 것을 팀 협업 정책으로 운영합니다. 이 정책은 현재 GitHub 브랜치 보호 규칙으로 강제되지 않으므로, 병합하는 사람이 직접 조건 충족 여부를 확인합니다.
+### 자동화
 
-Issue와 Pull Request는 `.github`의 템플릿(작업 이슈, 버그 이슈, PR)을 사용합니다.
+| 자동화 | 내용 |
+| --- | --- |
+| **리뷰어 자동 지정** | PR을 열면 FE · BE 페어 1명과 같은 직군 1명을 리뷰어로 자동 지정합니다. |
+| **QA 이슈 → Notion 동기화** | `qa` 라벨 이슈를 열거나 닫으면 Notion의 QA 이슈 DB와 기능별 QA 체크리스트에 상태가 자동으로 반영됩니다. |
+| **API 자동 배포** | `develop`에 API 변경이 병합되면 GitHub Actions가 빌드해 Elastic Beanstalk에 배포합니다. |
+
+### 문서화
+
+요구사항 · 정책 · ERD · API 명세는 Notion에서 관리합니다. 정책이 바뀌면 **정책 변경 이력**에 바뀐 내용과 이유를 남기고, 영향을 받는 문서 수정을 **문서 업데이트 이력**으로 연결해 추적합니다.
 
 ### 커밋 메시지
 
-[Conventional Commits](https://www.conventionalcommits.org/) 형식을 사용합니다.
-
-```text
-<type>: <한글 작업 내용>
-```
-
-예시:
+[Conventional Commits](https://www.conventionalcommits.org/) 형식을 따르며, commitlint가 커밋할 때 검사합니다.
 
 ```text
 feat: 사진 검색 필터 추가
 fix: API 주소 환경변수 적용 오류 수정
-chore: ESLint 설정 정리
 ```
 
-`type`은 `@commitlint/config-conventional`의 규칙을 따르며 `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`를 사용할 수 있습니다. 한글 제목을 위해 `subject-case` 규칙은 비활성화되어 있습니다.
+<br />
 
-### 자동 검사
+## 팀원
 
-| 도구           | 실행 시점                                       | 역할                                                                                          |
-| -------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Husky          | `git commit` 시                                 | `pre-commit`, `commit-msg` hook을 실행                                                        |
-| lint-staged    | `pre-commit` hook                               | staged 파일 중 JS/TS에는 ESLint(`--fix`)와 Prettier, JSON·CSS·Markdown·YAML에는 Prettier 적용 |
-| commitlint     | `commit-msg` hook                               | 커밋 메시지가 Conventional Commits 형식인지 검사                                              |
-| GitHub Actions | `develop`·`main` 대상 PR 및 두 브랜치에 push 시 | `pnpm install --frozen-lockfile` 후 포맷 검사, 린트, 타입 검사, 빌드 실행                     |
+기능 단위로 **FE·BE 페어**를 짜서 화면과 API를 같이 만들었습니다. PR 리뷰어도 페어 상대가 자동으로 지정됩니다.
 
-Git hook은 로컬 환경에서 실행되며 `--no-verify`로 건너뛸 수 있습니다. GitHub Actions CI는 저장소에서 같은 검사를 다시 실행해 확인합니다.
+| 기능팀 | 파트 | 이름 | 담당 |
+| --- | --- | --- | --- |
+| **사진 · 탐색 · 포트폴리오** | FE | 이서라 (팀장) | 탐색 피드 · 검색·필터·정렬 · 이미지 상세 · 사진 업로드·관리 · MY 픽 · **AI 추천: 사용자 취향 LLM 분석·사용자 벡터** |
+| | BE | 윤용일 | 피드·사진 API · 업로드·이미지 처리 · MY 픽·알림 API · **AI 리뷰 요약 · AI 추천: 사진 벡터** · 목데이터 |
+| **문의 · 채팅 · 견적 · 결제** | FE | 김예인 (FE 파트장) | 문의·채팅 화면 · 견적·재견적 카드 · 결제 · 리뷰 내역 · 지도 연동 · 알림 드롭다운 |
+| | BE | 황영일 | 실시간 채팅 · 견적 버전 관리 · 결제 승인·중복 결제 방지 · 결제 후 예약 생성 · 실시간 알림 |
+| **인증 · 프로필 · 예약** | FE | 이서윤 | 가입·로그인·소셜 로그인 · 작가 프로필 · 예약 목록·상세·취소 · 결과물·구매 확정 · 마이페이지 |
+| | BE | 조순 (BE 파트장) | 인증·권한 · 예약 상태 전이·자동 변경 스케줄러 · 리뷰·평점 · 소셜 로그인·계정 연동 · **AI 추천: 피드 정렬 로직** |
 
-## 개발 현황
-
-현재 저장소에는 서비스 개발을 위한 기본 환경이 구성되어 있습니다.
-
-- 구성 완료: pnpm Workspace 모노레포, Next.js 웹 앱 초기 구조, Express API 초기 구조와 `/health` 엔드포인트, ESLint·Prettier, Git hook, GitHub Actions CI
-- 미구현: [목표 기능](#목표-기능)에 적은 서비스 기능, 데이터 모델과 마이그레이션, 인증, 테스트, 배포 구성
-
-상세한 역할 분담, 일정, 기획 및 기술 결정 문서는 팀 내부 Notion에서 관리하며 외부에 공개되어 있지 않습니다.
+> 공통: 이서라 — GitHub 저장소 세팅 · AWS 인프라 · 배포 관리
